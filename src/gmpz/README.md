@@ -98,7 +98,7 @@ Remember, when `c` is returned, it is `c` itself, not a separate copy.
 
 **Which methods take what.**
 
-* Dyadic arithmetic (Add, Sub, Mul, Div, DivRem, Gcd, Lcm, Pow, PowM, Invert, And, Or, Xor, Cmp…, Jacobi): `[a] c.Op b`; the left operand defaults to the receiver.
+* Dyadic arithmetic (Add, Sub, Mul, MulM, Div, DivRem, Gcd, Lcm, Pow, PowM, Invert, And, Or, Xor, Cmp…, Jacobi): `[a] c.Op b`; the left operand defaults to the receiver.
 * Left argument required: Res and Shift.
 * **Niladic, in place:** Neg, Abs, Com, Inc, Dec. To set `c` to `−b`, write: `(c.Set b).Neg`; to set `c` to `|b`, write: `(c.Set b).Abs`.
 * **Right argument only** (a value is built from it, so it does not default to the receiver): Fac, NextPrime, PrevPrime, Rand, RandB, ProbabPrime. To use the receiver, pass it: `c.NextPrime c`.
@@ -113,6 +113,7 @@ Remember, when `c` is returned, it is `c` itself, not a separate copy.
 | <code>[a]&nbsp;c.Add&nbsp; b</code> | `c ← a + b` |  |
 | <code>[a]&nbsp;c.Sub&nbsp; b</code> | `c ← a − b` |  |
 | <code>[a]&nbsp;c.Mul&nbsp; b</code> | `c ← a × b` |  |
+| <code>[a]&nbsp;c.MulM&nbsp;b&nbsp;m</code> | `c ← m\|a×b` | Modular multiplication&mdash; not intrinsic (not part of GMP library). If`m=0`, signals `divZÊ`. |
 | <code>[a]&nbsp;c.Div&nbsp; b</code> | `c ← ⌊a ÷ b` | Floored (rounds toward ¯∞), like APL's `⌊a÷b`. Signals `divZÊ` if b is 0\. |
 | <code>rem←&nbsp;[a]&nbsp;c.DivRem&nbsp;m</code> | `c ← ⌊a÷m`, <br>`rem← m\|a` | Same floored quotient as Div. The remainder is returned as a new *gmpz* object (shy), not as an APL integer. The divisor may be a *gmpz*, an APL integer or a string — it does not have to fit in 64 bits (the fast unsigned path is used only when it is a non-negative APL integer ≤ `¯1+2*64`. divZÊ if `m` is 0. |
 | <code>m&nbsp;c.Res&nbsp;b</code> | `c ← m\|b` | APL residue, floored (sign follows `m`). 0\|b is `b`. Dyadic only. |
@@ -121,7 +122,7 @@ Remember, when `c` is returned, it is `c` itself, not a separate copy.
 | <code>[a]&nbsp;c.Divexact &nbsp;b</code> | `c ← a ÷ b` | Fast division that is only valid when `b` divides `a` exactly (otherwise the result is undefined). `divZÊ` if `b=0`.\. |
 | <code>[a]&nbsp;c.Pow &nbsp;n</code> | `c ← a*n` | `n` must be a non-negative APL integer (not a string or gmpz), and must fit in a C unsigned long (powÊ otherwise). |
 | <code>[a]&nbsp;c.Pow&nbsp; ÷n</code> | `a* ÷n` | Same as `⌊a*÷n` for `a≥0`;\. `n` must be a positive integer. <br>If `a<0`, `n` must be odd  and the result is the real solution to `⌊a*÷n`. |
-| <code>[a]&nbsp;c.PowM&nbsp; e&nbsp; m</code> | `c ← m\|a*e` | Modular exponentiation&mdash;: efficient. `e` and `m` may be gmpz, integer or string. <br>If `e<0` or `m<0`, signals`powÊ`; if`m=0`, signals `divZÊ`. |
+| <code>[a]&nbsp;c.PowM&nbsp;e&nbsp;m</code> | `c ← m\|a*e` | Modular exponentiation&mdash;: efficient. `e` and `m` may be gmpz, integer or string. <br>If `e<0` or `m<0`, signals`powÊ`; if`m=0`, signals `divZÊ`. |
 | <code>rc←&nbsp;[a]&nbsp;c.Invert&nbsp; m</code> | `c ← a⁻¹ mod m` | Returns 1 if the inverse exists, 0 if not (then `c` is meaningless). `m` must be a positive integer.  If `m<0`, signals`powÊ`; if`m=0`, signals `divZÊ`. |
 | <code>i&nbsp;c.Shift&nbsp;b</code> | `c ← b × 2*i` | Binary shift. `i>0` left, `i<0` right (truncating toward `0`). Dyadic only. `i`may be an integer, an integer string or a gmpz; non-integers signal `shiftÊ`. |
 | <code>i&nbsp;c.ShiftFloor&nbsp;b</code> | <code>c&nbsp;←&nbsp;⌊b&nbsp;×&nbsp;2*i</code> | Like Shift, but a right shift *floors* (toward ¯∞): `¯1 c.ShiftFloor ¯7` is `¯4`, where Shift gives `¯3`. Same for non-negative `b`. |
@@ -305,33 +306,49 @@ GI wraps the methods so they read like APL primitives. Arguments are never modif
     7 <GI x                        ⍝ comparison → 0/1
 ```
 
-| Dyadic | Meaning | Monadic | Meaning |
+<small>
+
+| Dyadic | Meaning | Monadic | Meaning<  |
 | :---- | :---- | :---- | :---- |
-| <code>a&nbsp;+GI&nbsp;b</code> | `a+b` | `-GI b` | negate |
-| <code>a&nbsp;-GI&nbsp;b</code> | `a−b` | `\|GI b` | absolute value |
-| <code>a&nbsp;×GI&nbsp;b</code> | `a×b` | `?GI b` | random number: if `b>0`, in \[`0`,&nbsp;`b`); if `b<0`, in \[`0`,&nbsp;`2*\|b`) (`RandB`).<small>`b` may not be `0`.</small> |
-| <code>a&nbsp;÷GI&nbsp;b</code> | `⌊a÷b` (floored) | `!GI b` | factorial |
-| <code>a ÷∘\|GI b</code> | division and remainder: a 2-vector of new gmpz's, <small>see note \[1\].</small> | `×GI b` | signum (APL int) |
-| <code>a&nbsp;*GI&nbsp;b</code> | `a*b` (`b` may be `÷n`) | `<GI b` | `b−1` |
-| <code>a&nbsp;∨GI&nbsp;b</code> | <small>greatest common divisor</small>, `a∨b` | `>GI b` | `b+1` |
-| <code>a&nbsp;∧GI&nbsp;b</code> | <small>lowest common multiple</small>, `a∧b` | `≢GI b` | string length (`b.StrLen`, an APL int) |
-| <code>a \|GI b</code> | `a\|b` (`a` is the modulus) | `⍎GI b` | `b` as an APL int (`IntDF`); signals an error if it does not fit |
-| <code>a&nbsp;⌽GI&nbsp;b</code> | shift `b` by `a` bits, `a` a pos. or neg. int | <code>⎕VFI&nbsp;GI&nbsp;b</code> | `ok int` as `b.VFI`, never errors |
-| <code>a&nbsp;*∘\|GI&nbsp;(b&nbsp;m)</code> | `m\|a*b` (PowM) | <code>a&nbsp;×∘\|GI&nbsp;(b&nbsp;m)</code> | `m\|a×b`. Not an intrinsic; uses Mul and Mod|
-| <code>a&nbsp;⍳GI&nbsp;i</code> | position of the lowest bit of `a` equal to `i` (`0` or `1`); `¯1+2*64` if none (APL int) |  `⎕UCS GI b` | `b` a *gmpz*: Convert gmp int to APL Unicode string via *UTF-8*;<br>`b` a char or int vector: Convert string `s` (or `⎕UCS s`) to a *gmpz* int via *UTF-8*. |
-| <code>a&nbsp;⌷GI&nbsp;b</code> | bit `a` of `b` (`b.Bit[a]`; APL `0`or `1`). <small>Access low-order bits first.</small> See note \[2\]. | `⌷GI b` | `b` as a two's complement bit vector, `b.Bits`. <small>Sign bit and high-order bits first.</small> See note \[2\].|
-| <code>a&nbsp;!GI&nbsp;b</code> | `a!b` as in APL: `b` choose `a` (`3!GI 5` is `10`) | `~GI b` | bitwise NOT of `b`, i.e. `¯1−b` |
-| <code>a&nbsp;⌈GI&nbsp;b</code> | the larger of `a` and `b` | <code>a&nbsp;⌊GI&nbsp;b</code> | the smaller of `a` and `b` |
-| <code>a&nbsp;<GI&nbsp;b</code> | Compare APL `⍺<b`.  | `≤ = ≥ > ≠` | Like `a<GI b`, returning `0` or `1` |
-| <code>a&nbsp;⊥GI&nbsp;b</code> | *"decode to APL"* `b` (gmpz, int or int string) as an APL *string* in base `a` |`⊥GI b` | *"decode to APL"* `b` as an APL int string |
-| <code>a&nbsp;⊤GI&nbsp;b</code> | *"encode to gmpz"* a copy of the numeric string `b` read in base `a` | `⊤GI b` | *"encode to gmpz"* a copy of the numeric object `b` in base 10 |
-| <code>a&nbsp;≢GI&nbsp;b</code> | length of the string of `b` in base `a` (APL int) | `a ○GI b`|If `a=1`, find *next* prime after `b`;<br> If `a=¯1`, find prime *previous* to `b`;<br>If `a=0`, check if `b` is probably a prime (with the default number of iterations: 24).<br><small>The glyph `○` is the APL *circle*</small>. |
+| <code>a&nbsp;+GI&nbsp;b</code> | `a+b` | | |
+| <code>a&nbsp;-GI&nbsp;b</code> | `a−b` | `-GI b` | negate |
+| <code>a&nbsp;×GI&nbsp;b</code> | `a×b` |  `×GI b` | signum (APL int) |
+| | |  `?GI b` | random number:<br><small>if `b>0`, in \[`0`,&nbsp;`b`);<br>if `b<0`, in \[`0`,&nbsp;`2*\|b`) (`RandB`).`b` may not be `0`.</small> | | |
+| <code>a&nbsp;÷GI&nbsp;b</code> | `⌊a÷b` (floored) | | |
+| <code>a&nbsp;!GI&nbsp;b</code> | `a!b` as in APL: `b` choose `a` (`3!GI 5` is `10`) | `!GI b` | factorial |
+| <code>a ÷∘\|GI b</code> | division and remainder: a 2-vector of new gmpz's, <small>see note \[1\].</small> | | | 
+| <code>a&nbsp;*GI&nbsp;b</code> | `a*b` <small>(`b` may be `÷n`)</small> |
+| <code>a&nbsp;<GI&nbsp;b</code> | Like APL `⍺<b`.  | `<GI b` | `b−1` |
+| `≤ = ≥ > ≠` | Like `a<GI b`, returning `0` or `1` | `>GI b` | `b+1` |
+| <code>a&nbsp;∨GI&nbsp;b</code> | <small>greatest common divisor</small>, `a∨b` |
+| <code>a&nbsp;∧GI&nbsp;b</code> | <small>lowest common multiple</small>, `a∧b` | | |
+| <code>a \|GI b</code> | `a\|b` (`a` is the modulus) |  `\|GI b` | absolute value |
+| <code>a&nbsp;≢GI&nbsp;b</code> | length of the string of `b` in base `a` (APL int) | `≢GI b` | string length (`b.StrLen`, an APL int) |
+| | | `⍎GI b` | `b` as an APL int (`IntDF`); signals an error if it does not fit | 
+| | | <code>⎕VFI&nbsp;GI&nbsp;b</code> | `ok int` as `b.VFI`, never errors |
+| <code>a&nbsp;⌽GI&nbsp;b</code> | shift `b` by `a` bits, `a` a pos. or neg. int |
+| <code>a&nbsp;*∘\|GI&nbsp;(b&nbsp;m)</code> | `m\|a×b` (MulM) | |
+| <code>a&nbsp;×∘\|GI&nbsp;(b&nbsp;m)</code> | `m\|a×b`. Not an intrinsic; uses Mul and Mod| |
+| <code>m&nbsp;\|∘*GI&nbsp;(a&nbsp;b)</code> | `m\|a*b` (PowM) | 
+| <code>m&nbsp;\|∘×GI&nbsp;(a&nbsp;b)</code> | `m\|a×b`.| | | 
+| <code>a&nbsp;+∘×\|GI&nbsp;(b&nbsp;c)</code> | `a+←b×c` (AddMul) |
+| <code>a&nbsp;-∘×\|GI&nbsp;(b&nbsp;c)</code> | `a-←b×c` (SubMul) |
+| <code>a&nbsp;⍳GI&nbsp;i</code> | position of the lowest bit of `a` equal to `i` (`0` or `1`); `¯1+2*64` if none (APL int) | 
+| | |  `⎕UCS GI b` | `b` a *gmpz*: Convert gmp int to APL Unicode string via *UTF-8*;<br>`b` a char or int vector: Convert string `s` (or `⎕UCS s`) to a *gmpz* int via *UTF-8*. |
+| <code>a&nbsp;⌷GI&nbsp;b</code> | bit `a` of `b` (`b.Bit[a]`; APL `0`or `1`). <small>Access low-order bits first. See note \[2\].</small>| `⌷GI b` | `b` as a two's complement bit vector, `b.Bits`. <small>Sign bit and high-order bits first.</small> See note \[2\].|
+| | | `~GI b` | bitwise NOT of `b`, i.e. `¯1−b` |
+| <code>a&nbsp;⌈GI&nbsp;b</code> | the larger of `a` and `b`  |
+| <code>a&nbsp;⌊GI&nbsp;b</code> | the smaller of `a` and `b` |
+| <code>a&nbsp;⊥GI&nbsp;b</code> | ***decode:*** convert obj `b` ***to an APL integer string*** in base `a` |`⊥GI b` | ***decode:*** convert obj `b` to an APL integer string in base `10` |
+| <code>a&nbsp;⊤GI&nbsp;b</code> | ***encode:*** convert the base `a` object `b` to a gmpz  | `⊤GI b` | ***encode:*** convert the base `10` object `b`  to a gmpz |
+| `a ○GI b`<br>`○` <small><small>is the APL *circle*</small></small>|<code>a=&nbsp;1</code>: <small> find *next* prime after `b`</small>;<br>`a=¯1`: <small>find prime *previous* to `b`</small>;<br><code>a=&nbsp;0</code>: <small>check if `b` is probably a prime (with default iterations: 24)</small></small> |  `○GI b` | Is `b` probably a prime? |
 
 Note \[1\]: `(mpz mpz)← a ÷∘|GI b` returns two gmpz's: `( (⌊a÷b), (⌊b|a) )` (calls `DivRem`).
 
 Note \[2\]: `⌷GI` accesses APL boolean values. Compare `⌷` applied to a *gmpz* object, which returns a base-10 string.
 
 Use *gmpz* methods directly when you want to avoid allocating a new object per operation. An unsupported glyph signals `unknownÊ`.
+</small>
 
 ## **9\.  Errors**
 
