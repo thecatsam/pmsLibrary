@@ -175,10 +175,9 @@
    ui32_max← { ⎕FR← 645 ⋄ ¯1+ 2*32 } 0   
  :Field Public  Shared ReadOnly UI32_MAX← ui32_max             ⍝ Stored as 32-bit. See use(s) berlow.
  :Field Public  Shared ReadOnly I128_MAX← ¯1+ 10*34            ⍝ Largest 34-digit integer: Dyalog's decimal floats outreach GMP's long/UL
- :Field Public  Shared ReadOnly ∆STATICS← 'statics'            ⍝ Used for :HOLDing in main routines 
+ :Field Public  Shared ReadOnly statHold← 'statics'            ⍝ Used for :HOLDing in main routines 
    
- :Field Private Shared          rsInstance← ⎕NULL              ⍝ Random # state var (a randState, created on first use)
- :Field Private Shared          ∆RAND← 'randState'             ⍝ Used for holding where randState might change.
+ :Field Private Shared          rsShared← ⎕NULL                ⍝ Random # state var (a randState, created on first use)
    
  :Field Public  Shared ReadOnly RAW← ()                        ⍝ Namespace holding all bound GMP and libc routines
    
@@ -193,12 +192,15 @@
    ⍝       (DEBUG≥2 traces it) and uses the outer lib, error variables and DmxSig.
    ⍝ Call:    rs← ⎕NEW randState                               ⍝ Not directly called by user. See fns Rand, RandB.
    ⍝ When rs goes out of scope, the storage is released.
+    :Field Private Shared    classHold←0
     :Field Public  Instance  DEBUG←0 
     :Field Private Instance  r⍙ptr← 0
+    :Field Public  Instance  hold 
     :Field Public  Instance  seeds← (?¯1+ 2* ##.WINDOWS⊃63 32) 0 ⍝ Order: newseed oldseed. A seed fits in a UL.
       ∇ Init0 ; ok
        :Access Public
          :Implements Constructor
+         hold← 'randState',⍕classHold⊣ classHold+← 1 
          ok← 0
          :IF 0≠ ##.⎕NC 'DEBUG' ⋄ DEBUG← ##.DEBUG= 2 ⋄ :EndIf 
          :Trap 0
@@ -656,7 +658,7 @@
    ⍝  (strings, negative or large APL integers) only for the duration of a call.
    ⍝  Consequence: the scratch values are meaningless between calls.
    ⍝  Thread safety: every method that uses the scratch objects wraps that use in
-   ⍝  :Hold ∆STATICS … :EndHold, so concurrent threads queue for them. Anything that
+   ⍝  :Hold statHold … :EndHold, so concurrent threads queue for them. Anything that
    ⍝  calls Ptr0/Ptr1/Ptr2 or Mpz0 MUST do so inside such a :Hold.
    ⍝  InitStatics is only DEFINED here; it is called near the end of the file (see MAINTAINERS).
       ∇ {ok}← InitStatics ; _
@@ -697,7 +699,7 @@
    ⍝    Returns ⎕THIS.
       ∇ mpz← {nzFlag} (fn1 _Dyad_ fn2) (a b) ; aP; bP
          :If 900⌶⍬ ⋄ nzFlag← 0 ⋄ :EndIf                        ⍝ Must b be non-zero, no matter the type?
-         :Hold ∆STATICS
+         :Hold statHold
             aP← Ptr0 a
             :If IsUI b                                         ⍝ APL unsigned integer in UL range, use fast path
                :If nzFlag ⋄ :Andif 0= b ⋄ ⎕SIGNAL divZÊ ⋄ :EndIf
@@ -825,7 +827,7 @@
        :Access Public Shared
          ⎕TRAP← ∆TRAP
          :If 900⌶⍬ ⋄ base← 10 ⋄ :EndIf
-         :Hold ∆STATICS
+         :Hold statHold
             x← Mpz0 b                                          ⍝ b itself if a gmpz; else statics[0] holding b
             str← x.GetInBase base
          :EndHold
@@ -858,7 +860,7 @@
             v← RAW.Int ⍙ptr
             len← (n- (n>1)∧ (|v)< base*n-1) + v<0              ⍝ n=1 is exact (guards 0)
          :Else
-            :Hold ∆STATICS 
+            :Hold statHold 
                ptr0← statics[0].ptr                            ⍝ class "scratch" mpz objects 
                {}RAW.UiPow ptr0 base (n-1)                     ⍝ t← base*n-1
                len← (n- 0> RAW.CmpAbs ⍙ptr ptr0) + ¯1= PSignum ⍙ptr
@@ -968,7 +970,7 @@
          ⎕TRAP← ∆TRAP
          :If 900⌶⍬ ⋄ a← ⎕THIS ⋄ :EndIf
          rem← ⎕NEW ∆THIS                                       ⍝ remainder returned as a new gmpz
-         :Hold ∆STATICS
+         :Hold statHold
             aP← Ptr0 a
             :If IsUI b
                ⎕SIGNAL divZÊ/⍨ 0= b
@@ -990,7 +992,7 @@
       ∇ {mpz}← mod Res b ; modP; bP; ⎕TRAP
        :Access Public
          ⎕TRAP← ∆TRAP
-         :Hold ∆STATICS
+         :Hold statHold
             bP← Ptr1 b
             :If IsUI mod
                :Select mod
@@ -1078,7 +1080,7 @@
       ∇ bool← Divisible b ; bP; ⎕TRAP
        :Access Public
          ⎕TRAP← ∆TRAP
-         :Hold ∆STATICS
+         :Hold statHold
             bP← Ptr1 b
             bool← 0≠ RAW.Divisible ⍙ptr bP
          :EndHold
@@ -1114,7 +1116,7 @@
       ∇ {mpz}← {a} Pow exp ; aP; inv; ⎕TRAP
        :Access Public
          ⎕TRAP← ∆TRAP
-         :Hold ∆STATICS
+         :Hold statHold
             :If 900⌶⍬ ⋄ aP← ⍙ptr ⋄ :Else ⋄ aP← Ptr0 a ⋄ :EndIf
             :If IsInt exp
                ⎕SIGNAL powÊ/⍨ (exp<0) ∨ exp>UL_MAX             ⍝ Pow (pow_ui) takes a non-negative UL exponent
@@ -1146,7 +1148,7 @@
          ⎕TRAP← ∆TRAP
          :If 900⌶⍬ ⋄ a← ⎕THIS ⋄ :EndIf
          exp mod← exp_mod                                      ⍝ Unpack exponent and modulus
-         :Hold ∆STATICS
+         :Hold statHold
             aP← Ptr0 a                                         ⍝ Base -> statics[0] if not a gmpz
             expP← Ptr1 exp                                     ⍝ Exponent -> statics[1]
             modP← Ptr2 mod                                     ⍝ Modulus -> statics[2]
@@ -1166,7 +1168,7 @@
        :Access Public
          ⎕TRAP← ∆TRAP
          :If 900⌶⍬ ⋄ a← ⎕THIS ⋄ :EndIf
-         :Hold ∆STATICS
+         :Hold statHold
             aP← Ptr0 a ⋄ modP← Ptr1 mod
             ⎕SIGNAL divZÊ/⍨ 0= PSignum modP                    ⍝ Modulus cannot be zero
             ⎕SIGNAL powÊ/⍨ 0> PSignum modP                     ⍝ Modulus cannot be negative
@@ -1179,7 +1181,7 @@
       ∇ rc← {a} Jacobi b ; aP; bP; ⎕TRAP
        :Access Public
          ⎕TRAP← ∆TRAP
-         :Hold ∆STATICS
+         :Hold statHold
             :If 900⌶⍬ ⋄ aP← ⍙ptr ⋄ :Else ⋄ aP← Ptr0 a ⋄ :EndIf
             bP← Ptr1 b
             ⎕SIGNAL badAplÊ/⍨ ~RAW.TstBit bP 0
@@ -1212,7 +1214,7 @@
        :Access Public
          ⎕TRAP← ∆TRAP
          mpz← ⎕THIS
-         :Hold ∆STATICS
+         :Hold statHold
             {}RAW.NextPrime ⍙ptr (Ptr1 b)
          :EndHold
       ∇
@@ -1222,7 +1224,7 @@
       ∇ {mpz}← PrevPrime b ; rc; ⎕TRAP
        :Access Public
          ⎕TRAP← ∆TRAP
-         :Hold ∆STATICS
+         :Hold statHold
             rc← RAW.PrevPrime ⍙ptr (Ptr1 b)
          :EndHold
          ⎕SIGNAL noPrevPrimeÊ/⍨ 0= rc
@@ -1235,7 +1237,7 @@
       ∇ mpz_rc← PrevPrime2 b ; rc; ⎕TRAP
        :Access Public
          ⎕TRAP← ∆TRAP
-         :Hold ∆STATICS
+         :Hold statHold
             rc← RAW.PrevPrime ⍙ptr (Ptr1 b)
          :EndHold
          mpz_rc← ⎕THIS rc
@@ -1249,7 +1251,7 @@
          ⎕TRAP← ∆TRAP
          k← ToInt k
          ⎕SIGNAL badUIntÊ/⍨ ~IsUI k
-         :Hold ∆STATICS
+         :Hold statHold
             :If 900⌶⍬ ⋄ nP← ⍙ptr ⋄ :Else ⋄ nP← Ptr0 n ⋄ :EndIf
             {}RAW.Bin ⍙ptr nP k
          :EndHold
@@ -1279,7 +1281,7 @@
        :Access Public
          ⎕TRAP← ∆TRAP
          rem← ⎕NEW ∆THIS
-         :Hold ∆STATICS
+         :Hold statHold
             bP← Ptr1 b
             ⎕SIGNAL sqrtNegÊ/⍨ 0> PSignum bP
             {}RAW.SqrtRem ⍙ptr rem.ptr bP
@@ -1293,7 +1295,7 @@
          :If 900⌶⍬ ⋄ a← ⎕THIS ⋄ :EndIf
          s← ⎕NEW ∆THIS
          t← ⎕NEW ∆THIS
-         :Hold ∆STATICS
+         :Hold statHold
             aP← Ptr0 a ⋄ bP← Ptr1 b
             {}RAW.GcdExt ⍙ptr s.ptr t.ptr aP bP
          :EndHold
@@ -1317,7 +1319,7 @@
        :Access Public
          ⎕TRAP← ∆TRAP
          b m← b_m
-         :Hold ∆STATICS
+         :Hold statHold
             :If 900⌶⍬ ⋄ aP← ⍙ptr ⋄ :Else ⋄ aP← Ptr0 a ⋄ :EndIf
             bP← Ptr1 b
             mP← Ptr2 m
@@ -1356,7 +1358,7 @@
          :EndIf
          h← ToInt h                                            ⍝ h: how much to shift (gmpz / string / APL int)
          ⎕SIGNAL shiftÊ/⍨ (|h)>UL_MAX                          ⍝ Shift amount must fit in a UL
-         :Hold ∆STATICS
+         :Hold statHold
             bP← Ptr1 b
             :Select ×h
              :Case  1 ⋄ {}RAW.ShiftL ⍙ptr bP h                 ⍝ left shift: a multiplication by 2*h
@@ -1375,7 +1377,7 @@
       ∇ {mpz}← {a} And b ; aP; ⎕TRAP
        :Access Public
          ⎕TRAP← ∆TRAP
-         :Hold ∆STATICS
+         :Hold statHold
             :If 900⌶⍬ ⋄ aP← ⍙ptr ⋄ :Else ⋄ aP← Ptr0 a ⋄ :EndIf
             {}RAW.And ⍙ptr aP (Ptr1 b)
          :EndHold
@@ -1384,7 +1386,7 @@
       ∇ {mpz}← {a} Or b ; aP; ⎕TRAP
        :Access Public
          ⎕TRAP← ∆TRAP
-         :Hold ∆STATICS
+         :Hold statHold
             :If 900⌶⍬ ⋄ aP← ⍙ptr ⋄ :Else ⋄ aP← Ptr0 a ⋄ :EndIf
             {}RAW.Or ⍙ptr aP (Ptr1 b)
          :EndHold
@@ -1393,7 +1395,7 @@
       ∇ {mpz}← {a} Xor b ; aP; ⎕TRAP
        :Access Public
          ⎕TRAP← ∆TRAP
-         :Hold ∆STATICS
+         :Hold statHold
             :If 900⌶⍬ ⋄ aP← ⍙ptr ⋄ :Else ⋄ aP← Ptr0 a ⋄ :EndIf
             {}RAW.Xor ⍙ptr aP (Ptr1 b)
          :EndHold
@@ -1418,7 +1420,7 @@
       ∇ n← {a} HamDist b ; aP; ⎕TRAP
        :Access Public
          ⎕TRAP← ∆TRAP
-         :Hold ∆STATICS
+         :Hold statHold
             :If 900⌶⍬ ⋄ aP← ⍙ptr ⋄ :Else ⋄ aP← Ptr0 a ⋄ :EndIf
             n← RAW.HamDist aP (Ptr1 b)
          :EndHold
@@ -1434,7 +1436,7 @@
          ∆io← (⊃⎕RSI).⎕IO
          ix← ∆io-⍨ ToInt ix                                    ⍝ now 0-origin
          ⎕SIGNAL badBitIxÊ/⍨ (ix<0)∨(ix>UL_MAX)
-         :Hold ∆STATICS
+         :Hold statHold
             :If 900⌶⍬ ⋄ aP← ⍙ptr ⋄ :Else ⋄ aP← Ptr0 a ⋄ :EndIf
             bit← RAW.TstBit aP ix
          :EndHold
@@ -1492,7 +1494,7 @@
          ∆io← (⊃⎕RSI).⎕IO
          p0← ∆io-⍨ ToInt p0
          ⎕SIGNAL badBitIxÊ/⍨ (p0<0)∨(p0>UL_MAX)
-         :Hold ∆STATICS
+         :Hold statHold
             :If 900⌶⍬ ⋄ aP← ⍙ptr ⋄ :Else ⋄ aP← Ptr0 a ⋄ :EndIf
             p← ⍙Scan aP p0 bit
          :EndHold
@@ -1503,7 +1505,7 @@
        :Access Public
          ⎕TRAP← ∆TRAP
          ∆io← (⊃⎕RSI).⎕IO
-         :Hold ∆STATICS
+         :Hold statHold
             :If 900⌶⍬ ⋄ aP← ⍙ptr ⋄ :Else ⋄ aP← Ptr0 a ⋄ :EndIf
             p← ⍙Scan aP 0 bit
          :EndHold
@@ -1581,7 +1583,7 @@
             :If val= RAW.TstBit ptr ix                         ⍝ Do nothing if the sign bit isn't changing.
                :Return                                        
             :EndIf 
-            :Hold ∆STATICS 
+            :Hold statHold 
                tPtr← Ptr0 0                                    ⍝ Get a pre-allocated  object's ptr.
                _← RAW.SetBit tPtr ix                           ⍝ Sets tPtr to 2^ix   
                :If val= 0 
@@ -1712,7 +1714,7 @@
       ∇ rc← {a} Cmp b ; aP; ⎕TRAP
        :Access Public
          ⎕TRAP← ∆TRAP
-         :Hold ∆STATICS
+         :Hold statHold
             :If 900⌶⍬ ⋄ aP← ⍙ptr ⋄ :Else ⋄ aP← Ptr0 a ⋄ :EndIf
             :If IsInt b ⋄ :Andif ( NEG_IL_MAX≤ b ) ∧  b≤ IL_MAX
                rc← ×RAW.CmpI aP b
@@ -1777,14 +1779,17 @@
    ⍝   b: a valid mpz, integer, or integer string.
    ⍝ An alias to c is returned (shy).
    ⍝ Very fast.  Errors: randÊ if b ≤ 0 (GMP urandomm aborts on a non-positive bound).
-      ∇ {mpz}← Rand b ; bP; ⎕TRAP
+      ∇ {mpz}← {rsI} Rand b ; bP; ⎕TRAP
        :Access Public
          ⎕TRAP← ∆TRAP
-         :Hold ∆RAND 
-            :If ⎕NULL≡rsInstance ⋄ rsInstance← ⎕NEW randState ⋄ :EndIf
+         :IF 900⌶0 
+              :If ⎕NULL≡rsShared ⋄rsShared← ⎕NEW randState ⋄ :EndIf
+              rsI← rsShared 
+         :EndIf 
+         :Hold rsI.hold 
             bP← Ptr0 b
             ⎕SIGNAL randÊ/⍨ 0≥ PSignum bP
-            {}RAW.URandomM ⍙ptr rsInstance.ptr bP
+            {}RAW.URandomM ⍙ptr rsI.ptr bP
          :EndHold
          :If (⊃⎕RSI).⎕IO
             {}RAW.AddU ⍙ptr ⍙ptr 1
@@ -1796,14 +1801,17 @@
    ⍝   nbits: number of bits of binary range (integer, integer string or gmpz).
    ⍝ An alias to c is returned (shy).
    ⍝ Errors: randÊ if nbits < 0 (GMP urandomb aborts on a negative bit count).
-      ∇ {mpz}← RandB nbits ; ⎕TRAP
+      ∇ {mpz}← {rsI} RandB nbits ; ⎕TRAP
        :Access Public
          ⎕TRAP← ∆TRAP
-         :Hold ∆RAND 
-            :If ⎕NULL≡rsInstance ⋄ rsInstance← ⎕NEW randState ⋄ :EndIf
+         :IF 900⌶0 
+              :If ⎕NULL≡rsShared ⋄rsShared← ⎕NEW randState ⋄ :EndIf
+              rsI← rsShared 
+         :EndIf 
+         :Hold rsI.hold 
             nbits← ToInt nbits
             ⎕SIGNAL randÊ/⍨ (nbits<0) ∨ (nbits>UL_MAX)
-            {}RAW.URandomB ⍙ptr rsInstance.ptr nbits
+            {}RAW.URandomB ⍙ptr rsI.ptr nbits
          :EndHold 
          :If (⊃⎕RSI).⎕IO
             {}RAW.AddU ⍙ptr ⍙ptr 1
@@ -1818,17 +1826,20 @@
    ⍝ At initialisation, the random seed is ?UL_MAX (with ⎕FR=1287), i.e. seeded from
    ⍝ a random APL integer, based on system entropy (⎕RL using RNG2).
    ⍝ If you want predictable sequences (out of a larger range), reset it using RandSeed.
-      ∇ {old}← RandSeed u8 ; ⎕TRAP
+      ∇ {old}← {rsI} RandSeed u8 ; ⎕TRAP
        :Access Public Shared
          ⎕TRAP← ∆TRAP
-         :Hold ∆RAND 
-            :If ⎕NULL≡rsInstance ⋄ rsInstance← ⎕NEW randState ⋄ :EndIf
+         :IF 900⌶0 
+              :If ⎕NULL≡ rsShared ⋄ rsShared← ⎕NEW randState ⋄ :EndIf
+              rsI← rsShared 
+         :EndIf
+         :Hold rsI.hold 
             u8← ToInt u8
             ⎕SIGNAL randSeedÊ/⍨ ~IsUI u8
             :If u8= 0 ⋄ u8← 1+ ?WINDOWS⊃(¯2+2*63) (¯1+2*32) ⋄ :EndIf   ⍝ 1 to UL_MAX.
-            {}RAW.RandSeedU rsInstance.ptr u8                  ⍝ rsInstance.ptr is its C-language pointer
-            old← ⍕⊃rsInstance.seeds
-            rsInstance.seeds← 2↑ u8, rsInstance.seeds
+            {}RAW.RandSeedU rsI.ptr u8                 
+            old← ⍕⊃rsI.seeds
+            rsI.seeds← 2↑ u8, rsI.seeds
          :EndHold 
       ∇
    ⍝:EndSection Random
