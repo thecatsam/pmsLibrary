@@ -14,7 +14,10 @@ LoadGmpz
 
 CR← ⎕UCS 13
 CRt← CR, (4⍴' ')
-⎕← 'To run both',CRt,'∘ test methods, and ',CRt,'∘ performance tests,',CR,'execute:',CRt,(⍕⎕THIS),'.Run'
+⎕← 'To run gmpz tests...'
+⎕← '1. Test methods:',CRt,(⍕⎕THIS),'.TestMethods 1'
+⎕← '2. Performance Tests:',CRt,(⍕⎕THIS),'.PerformanceTests' 
+⎕← '3. ALL Tests:',CRt,(⍕⎕THIS),'.Run'
 ⎕DF '[*GmpzTest*]'
 
 ∇ Run    ;res 
@@ -79,17 +82,17 @@ lh← 0⌈ 0.5× pw- ≢headline
    Say← {}
 :EndIf
 
-total← pass← 0
+total← pass← count← 0
 
 rep← ⍬
 ⍝ Chk: monadic dfn, argument is (name expected actual), each enclosed.
 ⍝ Returns '  PASS: name' or '**FAIL: name — expected: ... — got: ...'
-Chk← {
+Chk← { count+← 1 
    nm exp act← ⍵
-  exp≡act: '  PASS: ',nm
-   '**FAIL: ',nm,' — expected: ',(⍕exp),' — got: ',(⍕act)
+  exp≡act: (3 0⍕count),'  PASS: ',nm
+   (3 0⍕count),'**FAIL: ',nm,' — expected: ',(⍕exp),' — got: ',(⍕act)
 }
-IsPass← {'PASS'≡4↑2↓⍵}
+IsPass← {1∊ 'PASS:'⍷⍵}
 ⍝ Big constants are written as strings, so the result does not depend on the ⎕FR in force when this
 ⍝ function was fixed (long numeric literals are tokenised at fix time).
 big← '123456789012345678901234567890'
@@ -1413,7 +1416,7 @@ r← pass fail total
 ⍝ 2. EFFICIENCY & LOCK-CONTENTION BENCHMARKS
 ⍝ =========================================================================
 
-∇ res←Contention
+∇ res←Contention; i; j 
   ⍝ Convenience entry point running all contention & scaling suites
   ⎕←'--- A. Scratch Lock Contention (Pure gmpz vs. String/Int) ---'
   ⎕←BenchScratchContention (1 2 4 8) 20000
@@ -1423,10 +1426,11 @@ r← pass fail total
   ⎕←BenchLongHoldBlocking 4 5000
   ⎕←'--- D. Global RandState Contention ---'
   ⎕←BenchRandContention (1 2 4 8) 20000
-  ⎕←'--- E1. Multi-Core Isolate Scaling (4 Threads vs. 4 OS Isolates) ---'
-  ⎕←BenchIsolateScaling 4 40
-  ⎕←'--- E2. Multi-Core Isolate Scaling (6 Threads vs. 6 OS Isolates) ---'
-  ⎕←BenchIsolateScaling 6 40
+  :FOR i :in 1 2 3
+       j← 4 6 10⌷⍨ i-1 
+      ⎕←'--- E',(⍕i),'. Multi-Core Isolate Scaling (',(⍕j),' Threads vs. ',(⍕j),' OS Isolates) ---'
+      ⎕←BenchIsolateScaling j 40
+  :EndFor 
   res←'Benchmarks complete.'
 ∇
 
@@ -1562,7 +1566,7 @@ r← pass fail total
 ⍝ --- Benchmark E: Multi-Core Isolate Scaling (Threads vs. OS Isolates) ---
 ∇ res←BenchIsolateScaling(nWorkers nIters);isoNS;isos;seed;seedStr;offsets;t0;tWorkers;tRes;tMs;futures;iRes;iMs;match
   ⍝ Load Dyalog's built-in isolate workspace into a local sub-namespace
-  isoNS←⎕NS ''
+  isoNS←() 
   'isolate' isoNS.⎕CY 'isolate'
 
   ⍝ Build 1536-bit seed and distinct offsets per worker
