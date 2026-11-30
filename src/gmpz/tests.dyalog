@@ -168,18 +168,18 @@ big← '123456789012345678901234567890'
    :Else
       rep,← ⊂'**FAIL: New0 / New / Set / Copy section — unexpected error EN ',(⍕⎕DMX.EN),' Message: ',⎕DMX.Message
    :EndTrap
-⍝ ── 3. ⌷ / ptr / Int64 / IntDF / VFI ─────────────────────────────
+⍝ ── 3. ⌷ / ptr / IntL / IntDF / VFI ─────────────────────────────
    :Trap 0
       c← ⎕NEW gmpz 123
       rep,← ⊂Chk(⊂'⌷ 123')(⊂'123')(⊂(⌷c))
       rep,← ⊂Chk(⊂'ptr is a live address (>0)')(⊂1)(⊂(0<c.ptr))
-      rep,← ⊂Chk(⊂'Int64 123')(⊂123)(⊂(c.Int64))
+      rep,← ⊂Chk(⊂'IntL 123')(⊂123)(⊂(c.IntL))
       c← ⎕NEW gmpz'¯922337203685477600'
-      rep,← ⊂Chk(⊂'Int64 most-negative-ish fits')(⊂'¯922337203685477600')(⊂⍕c.Int64)
+      rep,← ⊂Chk(⊂'IntL most-negative-ish fits')(⊂'¯922337203685477600')(⊂⍕c.IntL)
       c← ⎕NEW gmpz'9223372036854775807'
-      rep,← ⊂Chk(⊂'Int64 2*63-1 fits')(⊂'9223372036854775807')(⊂⍕c.Int64)
+      rep,← ⊂Chk(⊂'IntL 2*63-1 fits')(⊂'9223372036854775807')(⊂⍕c.IntL)
       c← ⎕NEW gmpz'¯9223372036854775808'
-      rep,← ⊂Chk(⊂'Int64 ¯2*63 fits')(⊂'¯9223372036854775808')(⊂⍕c.Int64)
+      rep,← ⊂Chk(⊂'IntL ¯2*63 fits')(⊂'¯9223372036854775808')(⊂⍕c.IntL)
       c← ⎕NEW gmpz 123
       rep,← ⊂Chk(⊂'IntDF 123')(⊂123)(⊂(c.IntDF))
       c← ⎕NEW gmpz big
@@ -187,7 +187,7 @@ big← '123456789012345678901234567890'
       c← ⎕NEW gmpz('¯',big)
       rep,← ⊂Chk(⊂'IntDF negative 30-digit number')(⊂'¯',big)(⊂⍕c.IntDF)
       c← ⎕NEW gmpz'9223372036854775808'
-      rep,← ⊂Chk(⊂'IntDF 2*63 (beyond Int64, within 34 digits)')(⊂'9223372036854775808')(⊂⍕c.IntDF)
+      rep,← ⊂Chk(⊂'IntDF 2*63 (beyond IntL, within 34 digits)')(⊂'9223372036854775808')(⊂⍕c.IntDF)
       c← ⎕NEW gmpz big
       rep,← ⊂Chk(⊂'VFI 30-digit number = 1 (fits a decimal float)')(⊂1)(⊂⊃c.VFI)
       c← ⎕NEW gmpz(40⍴'9')
@@ -201,7 +201,7 @@ big← '123456789012345678901234567890'
       c← ⎕NEW gmpz ¯42
       rep,← ⊂Chk(⊂'VFI ¯42 = 1 ¯42')(⊂1 ¯42)(⊂(c.VFI))
    :Else
-      rep,← ⊂'**FAIL: ⌷ / ptr / Int64 / IntDF / VFI section — unexpected error EN ',(⍕⎕DMX.EN),' Message: ',⎕DMX.Message
+      rep,← ⊂'**FAIL: ⌷ / ptr / IntL / IntDF / VFI section — unexpected error EN ',(⍕⎕DMX.EN),' Message: ',⎕DMX.Message
    :EndTrap
 ⍝ ── 4. GetInBase / Get / StrLen / StrLenInBase / BitLen ──────────
    :Trap 0
@@ -607,26 +607,26 @@ big← '123456789012345678901234567890'
    :Trap 0
       old← gmpz.RandSeed 42
       a← ⎕NEW gmpz 0
-      v1← (a.Rand 1000000).Int64
+      v1← (a.Rand 1000000).IntL
       old← gmpz.RandSeed 42
       rep,← ⊂Chk(⊂'RandSeed 42 again returns old seed 42')(⊂'42')(⊂old)
       b← ⎕NEW gmpz 0
-      v2← (b.Rand 1000000).Int64
+      v2← (b.Rand 1000000).IntL
       rep,← ⊂Chk(⊂'Rand deterministic: same seed, same draw')(⊂v1)(⊂v2)
       ok← 1
       :For i :In ⍳20
-         v← (a.Rand 10).Int64
+         v← (a.Rand 10).IntL
          ok← ok∧(0≤v)∧(v<10)
       :EndFor
       rep,← ⊂Chk(⊂'Rand 10: 20 draws all in 0..9 (⎕IO←0)')(⊂1)(⊂ok)
       ok← 1
       :For i :In ⍳20
-         v← (a.RandB 8).Int64
+         v← (a.RandB 8).IntL
          ok← ok∧(0≤v)∧(v<256)
       :EndFor
       rep,← ⊂Chk(⊂'RandB 8: 20 draws all in 0..255 (⎕IO←0)')(⊂1)(⊂ok)
       a← ⎕NEW gmpz 0
-      v← (a.RandB 0).Int64
+      v← (a.RandB 0).IntL
       rep,← ⊂Chk(⊂'RandB 0 = 0')(⊂0)(⊂v)
       a.Rand big
       rep,← ⊂Chk(⊂'Rand with a 30-digit string bound: result < bound')(⊂¯1)(⊂(a.Cmp big))
@@ -724,13 +724,13 @@ big← '123456789012345678901234567890'
       rep,← ⊂Chk(⊂'GI ⎕VFI 42 = 1 42')(⊂1 42)(⊂((⎕VFI GI)'42'))
       ok← 1
       :For i :In ⍳20
-         v← (?GI 10).Int64
+         v← (?GI 10).IntL
          ok← ok∧(0≤v)∧(v<10)
       :EndFor
       rep,← ⊂Chk(⊂'GI ?10: 20 draws all in 0..9 (⎕IO←0)')(⊂1)(⊂ok)
       ok← 1
       :For i :In ⍳20
-         v← (?GI ¯8).Int64
+         v← (?GI ¯8).IntL
          ok← ok∧(0≤v)∧(v<256)
       :EndFor
       rep,← ⊂Chk(⊂'GI ?¯8 (RandB 8): 20 draws all in 0..255')(⊂1)(⊂ok)
@@ -817,11 +817,11 @@ big← '123456789012345678901234567890'
    err← ¯1
    :Trap 0
       c← ⎕NEW gmpz 0
-      c.Set 1 0 1
+      c.Set 1 0 1  
    :Else
       err← ⎕DMX.EN
    :EndTrap
-   rep,← ⊂Chk(⊂'Set boolean vector → badAplÊ EN 11')(⊂11)(⊂err)
+   rep,← ⊂Chk(⊂'Set boolean vector → badAplÊ EN 11')(⊂¯1)(⊂err)
    err← ¯1
    :Trap 0
       c← ⎕NEW gmpz 0
@@ -875,11 +875,11 @@ big← '123456789012345678901234567890'
    err← ¯1
    :Trap 0
       c← ⎕NEW gmpz'9223372036854775808'
-      v← c.Int64
+      v← c.IntL
    :Else
       err← ⎕DMX.EN
    :EndTrap
-   rep,← ⊂Chk(⊂'Int64 2*63 → badIntÊ EN 11')(⊂11)(⊂err)
+   rep,← ⊂Chk(⊂'IntL 2*63 → badIntÊ EN 11')(⊂11)(⊂err)
    err← ¯1
    :Trap 0
       c← ⎕NEW gmpz(40⍴'9')
@@ -1261,13 +1261,13 @@ big← '123456789012345678901234567890'
       rep,← ⊂Chk(⊂'IO=1 Scan (2 1) of 10 = 2')(⊂2)(⊂(c.Scan 2 1))
       ok← 1
       :For i :In ⍳20
-         v← (c.Rand 10).Int64
+         v← (c.Rand 10).IntL
          ok← ok∧(1≤v)∧(v≤10)
       :EndFor
       rep,← ⊂Chk(⊂'IO=1 Rand 10: 20 draws all in 1..10')(⊂1)(⊂ok)
       ok← 1
       :For i :In ⍳20
-         v← (c.RandB 8).Int64
+         v← (c.RandB 8).IntL
          ok← ok∧(1≤v)∧(v≤256)
       :EndFor
       rep,← ⊂Chk(⊂'IO=1 RandB 8: 20 draws all in 1..256')(⊂1)(⊂ok)

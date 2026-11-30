@@ -8,101 +8,115 @@
 ## **0\. Setup**
 
 ```
-]load gmpz/gmpz
-⎕FR ⎕PP← 1287 34        ⍝  Optional. (See notes below).
+   ]load gmpz/gmpz
+[*GMPZ*]
+   ⎕FR ⎕PP← 1287 34        ⍝  Optional. (See notes below).
 ```
 
-* Dyalog APL v20 or later (64-bit) and the GMP shared library (libgmp).
-* GMP 6.3 or later is required — PrevPrime uses **mpz\_prevprime**, which does not exist in earlier GMP versions; the *gmpz* class binds all its routines on load (an older library fails with gmpLoadÊ).
-* Inside the class, `⎕IO ⎕ML ⎕PP ⎕FR` are `0 1 34 1287`. 
-* Set `⎕FR←1287` in your own session if you want to pass 64-bit integers to *gmpz* routines. Numeric literals of more than 16 digits are read using the `⎕FR` in force when the code is fixed or entered, so for big constants in saved code, ***use strings.***
+* Requires Dyalog APL v20 or later (64-bit)
+* Requires the GMP 6.3 shared library (*libgmp*) or later.
+   * Install it from https://gmplib.org/ in a standard location so `gmpz` can find it.
+   * `PrevPrime` uses **mpz\_prevprime**, which does not exist in earlier GMP versions; an older library fails with signal `gmpLoadÊ`.
+* Inside the class, (`⎕IO ⎕ML ⎕PP ⎕FR)← 0 1 34 1287`. 
+* Some routines like `Add` will use 64-bit integers directly (without conversion), which may be more efficient.
+   * Set `⎕FR←1287` in your own session if you want to pass 64-bit integers directly to *gmpz* routines. Numeric literals of more than 16 digits are read using the `⎕FR` in force when the code is fixed or entered, so for big constants in saved code, ***use strings.***
 
 ## **1\.  Creating and reading values**
 
 ```
-   a← ⎕NEW gmpz                         ⍝ 0
-   a← ⎕NEW gmpz ¯2                      ⍝ from an APL integer
-   a← ⎕NEW gmpz '1234567 89012345678'   ⍝ from a string ('¯' => '-'). Blanks ok!
-   a← ⎕NEW gmpz ('bee cafe' 16)         ⍝ from a hexadecimal string (base 16)
-   a← ⎕NEW gmpz ('10101110' 2)          ⍝ from a string in base 2 (see also Bits).
-   a← gmpz.New0                         ⍝ Alternative: new object, value 0
-   a b c← gmpz.New¨ 0 1 2               ⍝ Initialise a, b, and c as 0 1 2
-   a← gmpz.New '999999999'              ⍝ Alternative: new object from a value
-   b← 16 gmpz.New 'ff'                  ⍝ ... works with a base on the left
-   16 b.Set 'bee cafe'                  ⍝ Set b to a new string value (in base 16)
+   a← ⎕NEW gmpz                         ⍝ a set to 0
+   a← gmpz.New0                         ⍝ Also: a set to 0
+   b← gmpz.New ¯2                       ⍝ b set to ¯2 from an APL integer
+   a← ⎕NEW gmpz '¯1234567 89012345678'  ⍝ from a string: (¯) or (-) ok. 
+   a← ⎕NEW gmpz '2 345 678'             ⍝ Blanks after 1st digit ok (and ignored)!
+   a← ⎕NEW gmpz ('bee cafe' 16)         ⍝ from a hex string 0XBEECAFE
+   ⌷a                                   ⍝ show value of a in decimal string form
+174
+   b← 16 gmpz.New 'bee cafe'            ⍝ Also: from a hex string 0XBEECAFE
+   a← ⎕NEW gmpz ('10101110' 2)          ⍝ from a signed string in base 2 (174 dec.)
+   a b c← gmpz.New¨ 0 1 2               ⍝ Initialise 3 items: a, b, and c as 0 1 2
+⍝  
    b.Set a                              ⍝ copy the value of another gmpz into b
-   b.Bits← 1 0 1 0 1 1 1 0 ...          ⍝ copy APL bits efficiently into a (2s complement)
-   c← a.Copy                            ⍝ a new, independent gmpz with a's value
-   ⌷b                                   ⍝ value of b in string form
+   16 b.Set 'bee cafe'                  ⍝ Set b to a new string value (in base 16)
+   b.Bits←0 1 0 1 0 1 1 1 0             ⍝ b reset from booleans in twos complement (174 dec.)
+   c← a.Copy                            ⍝ c, a new, independent gmpz copying a's value
+   ⌷c                                   ⍝ Show value of c in decimal string form
+174 
 ```
 
-**Assignment aliases.** `b← a` makes `b` and `a` the *same* object, so `b.Inc` changes `a` too. Use `b← a.Copy` for an independent copy.
+**Assignment aliases *vs* copies.** <br>`b← a` makes `b` and `a` the *same* object, so `b.Inc` changes `a` too. Use `b← a.Copy` for an independent copy.
 
 | Call | Result |
 | :----------------------------------------- | :---- |
 | <code>str←&nbsp;⌷a</code> | `a` in base 10 as a string (any length). |
-| <code>a.Set&nbsp; value</code><br><code>base &nbsp;a.Set &nbsp;value</code> | Overwrite `a` with `value` (`base` requires a string argument, `base ∊` `2`…`62`, default `10`). <br>Returns `a` itself (shy), so calls can be chained: `(a.Set value).Signum`   |
-| <code>c←&nbsp;a.Copy</code> | A new *gmpz* integer with the same value. |
-| <code>int←&nbsp;a.Int64</code> | `a`, a C-language *long* (Unix: 64-bits; Windows: 32-bits), as an APL integer. Error `badIntÊ`, if it doesn't fit. |
-| <code>int←&nbsp;a.IntDF</code> | `a` as an APL integer in decimal-float form: exact up to 34 digits (±`¯1+10*34`). Error `badIntÊ`, if it can't be represented exactly. |
-| <code>ok&nbsp;int←&nbsp;a.VFI</code> | `1 n` if a fits in 34 digits (see IntDF), else `0 0`. Never errors. |
+| `a← ⎕NEW gmpz` <br>`a← gmpz.New0` | Create *gmpz* object `a`, with value `0`. |
+| `a← ⎕NEW gmpz value`<br>`a← gmpz.New value` | Create *gmpz* object `a`, setting its value to `value`. See `a.Set` below for details on `value`. |
+| <code>a.Set&nbsp; value</code> | Set the *current* value of `a` to `value`:<br>∘  a *gmpz* object,<br>∘  an APL *integer*,<br>∘  a *float* or *decimal float* with an integer value,<br>∘  an *integer string* suitable for base `10`, or<br>∘  an APL *boolean vector* with at least 2 items (`11=⎕DR value`).<br>If *boolean*, it is interpreted as a (large) twos-complement integer whose leading bit is the sign (`1` for negative numbers). Returns `a` itself (shy), so calls can be chained:<br>&emsp;`(a.Set value).Signum`   |
+| <code>base &nbsp;a.Set &nbsp;strValue</code> | Overwrite `a` with `strValue`, a numeric string appropriate for the base `base`.  `base ∊` `2`…`62`. |
+| <code>c←&nbsp;a.Copy</code> | A new *gmpz* integer `c` with the same value as `a`. |
+| <code>int←&nbsp;a.IntL</code> | `a`, a C-language *long* (Unix: 64-bits; Windows: 32-bits), as an APL integer. Error `badIntÊ`, if it doesn't fit.  Always returns a decimal float (`⎕DR` is `1287`).|
+| <code>int←&nbsp;a.IntDF</code> | `a` as an APL integer in decimal-float form: exact up to 34 digits (±`¯1+10*34`). Error `badIntÊ`, if it can't be represented exactly. Always returns a decimal float (`⎕DR` is `1287`).|
+| <code>ok&nbsp;int←&nbsp;a.VFI</code> | `1 n` if a fits in 34 decimal digits (see IntDF), else `0 0`. Never errors. Like Apl `⎕VFI`. |
 | <code>str←&nbsp;a.GetInBase&nbsp;n</code> | `a` as a string in base `n` (2 ≤ `n` ≤ 62). |
-| <code>str←&nbsp;[base]&nbsp;gmpz.Get&nbsp;b</code> | `b` (a *gmpz*, an APL integer or a *decimal* string) as a string in the base (default 10). |
-| <code>int←&nbsp;a.StrLen</code> | Number of characters in `⌷a`, including the leading *minus* `¯`. Same as `≢⌷a`, without the overhead of building the string. |
-| <code>int←&nbsp;a.StrLenInBase&nbsp;n</code> | Same as `≢a.GetInBase n`, for 2 ≤ n ≤ 62. |
-| <code>int←&nbsp;a.BitLen</code> | Minimum number of bits to hold `a` in two's complement, *including the sign bit*: 0 is 1, 7 is 4, 8 is 5, ¯8 is 4, ¯1 is 1. Equals `≢a.Bits`, but *faster*. |
-| <code>int←&nbsp;a.Signum</code> | ¯1, 0 or 1. |
+| `⌷a` <br>`a.String` | `a` returned as a string in base 10. | 
+| <code>str←&nbsp;[base]&nbsp;gmpz.Get&nbsp;b</code> | `str`, a string in the base (default 10); `b` (a *gmpz*, an APL integer or a *decimal* string) ). |
+| <code>int←&nbsp;a.StrLen</code> | Number of characters in `⌷a`, including any leading *minus sign* (`¯`). Same as `≢⌷a`, without the overhead of building the string. |
+| <code>int←&nbsp;a.StrLenInBase&nbsp;n</code> | Same as `≢a.GetInBase n` but faster. 2 ≤ `n` ≤ 62. |
+| <code>int←&nbsp;a.BitLen</code> | Minimum number of bits to hold `a` in two's complement, *including the sign bit*. Equals `≢a.Bits`, but *faster*. |
+| <code>int←&nbsp;a.Signum</code> | The sign of object `a`:`¯1`, `0`, or `1`. |
 | <code>f←&nbsp;a.Float</code> | `a` as an approximate APL float: `2*64` is `18446744073709552000.` Signals `badIntÊ` if `a` has more than 1024 bits. |
 | <code>bool←&nbsp;a.Even</code>, <code>a.Odd</code> | 1 or 0 (explicitly returned). |
 | <code>bool←&nbsp;a.Bit[i1&nbsp;i2…]</code> | Read bits at specified indices from low- to high-order bits.  See §5 for details. |
 | <code>a.Bit[i1&nbsp;i2…]←&nbsp;bool</code> | Writes bits at specified indices from low- to high-order bits.  See §5 for details.  |
 | <code>bool←&nbsp;a.Bits</code> | `a`'s value efficiently returned as a boolean vector in two's complement, sign bit first. `a.Bits`  is equivalent to `⌽a.Bit[⍳a.Bitlen]`, but substantially faster. |
-|  <code>a.Bits←&nbsp;bool</code> | `a`'s value efficiently set (replaced) from a boolean vector (leading bit is the sign). |
+| <code>saveB← a.Bits</code><br> ...<br><code>aNew← gmpz.New saveB</code> | Let's save *gmpz* `a` efficiently as an APL bit string `save`.<br> *... Do other work, expunge `a`, log off, etc. ...*<br>Now, restore `a`'s value as `newA`.  |
 | `a.ImportUnicode s` | `s` is an APL char vector (also allowed: `is← ⎕UCS s`) to import into a *gmpz* integer via the *UTF‑8* encoding. |
 | `s← a.ExportUnicode` | Returns `s`, an APL char vector (Unicode string) converted from a *gmpz* integer via *UTF‑8*. |
 | <code>int←&nbsp;a.ptr</code> | Address of the underlying *gmpz* object. Use with care to avoid ___destabilizing___ APL. |
 
-**Int64 or IntDF?** Int64 is the machine integer (fast, 64-bit). IntDF is "as big as an APL *decimal float* can hold exactly" (34 digits) and needs `⎕FR←1287` in your session to display or compute with such values exactly. Use `VFI` to test safely.
+**IntL or IntDF?** IntL is the machine *long* integer (64-bit on Unix or Mac; 32-bit on Windows). IntDF can be as big as an APL *decimal float* can hold exactly (34 digits). To display or manipulate in APL, set  <code>⎕FR&nbsp;⎕PP←1287&nbsp;34</code> in your session. Use `VFI` to test safely.
 
-**Memory:** A *gmpz* object and its GMP storage are allocated for you. They are freed automatically when the object goes out of scope, when `⎕EX` is executed on the object, when the workspace is cleared, or when the session ends. The random-number state is created the first time you call Rand, RandB or RandSeed.
+**Memory:** A *gmpz* object and its GMP storage are allocated for you. They are freed automatically when the object goes out of scope, when `⎕EX` is executed on the object, when the workspace is cleared, or when the session ends. The random-number state is created the first time you call Rand, RandB or RandSeed; it is similarly managed.
 
-**Tracing.** Set `DEBUG←1` in the class source to trace allocations and frees; `DEBUG←2` also traces the random state allocations and frees and the library binding for each *gmpz *function.
+**Tracing.** Set `DEBUG←1` in the class source to trace allocations and frees; `DEBUG←2` also traces the random state object allocations/frees and displays the library binding for each *gmpz *function.
 
-**Not saved with the workspace.** Objects hold raw C pointers: they should ***not*** be used after a `)SAVE`, `)LOAD`, or `⎕OR`: you ***must*** create them in each session to safely continue.  (You can import and export them efficiently as APL booleans or as strings).
+**Not saved with the workspace.** *gmpz* objects hold raw C pointers: they should ***never*** be used after a `)LOAD` or `⎕OR` and never loaded via `)COPY` or `⎕CY`: you ***must*** create them anew in each session to safely continue.  (You can import and export them efficiently as APL booleans or as strings).
 
-**Resources.** GMP stops the whole process if it runs out of memory. Methods such as Fac, Pow, Shift and RandB accept arguments up to `¯1+2*64`, so a mistyped argument (say `c.Fac 1E12`) will end your session *with prejudice*. Check sizes first.
+**Resources.** When making calls, check argument sizes carefully: GMP stops the whole process if it runs out of memory. Methods such as `Fac`, `Pow`, `Shift` and `RandB` will gleefully accept arguments up to `¯1+2*64` that may require exabytes of data, so a mistyped argument (say `c.Fac 1E12`) will end your session *with prejudice*. 
 
 ## **2\.  The operating model**
 
-Most methods are in place. The receiver `c` is overwritten by the result and returned (shy).
+Most methods operate in place on a `gmpz` class instance. Here, the receiver `c` is overwritten by the result and returned (shy).
 
 ```
-   c.Add b             ⍝ c ← c + b
-   a c.Add b           ⍝ c ← a + b     Here, c is only the destination)
-   ⌷(c.Set 5).Inc      ⍝ c => 5 => 6.  '6' is returned!
+   c← gmpz.New ⎕D[?100⍴10]     ⍝ c is some big number
+   c.Add b                     ⍝ c ← c + b.
+   a c.Add b                   ⍝ c ← a + b.    c's prior value is overwritten.
+   ⌷(c.Set 5).Inc              ⍝ c => 5 => 6.  '6' is returned!
 ```
 
 Operands (a, b) may each be:
 
 * a *gmpz* object (used directly, never copied);
 * an APL integer (positive or negative, a whole-number scalar of up to 34 digits when `⎕FR←1287`; beyond a C long, it is converted through its decimal string — return a string directly for anything bigger);
-* an APL minus sign '¯' is accepted as a minus sign on input and returned on string output. 
+* Both APL and standard minus signs '`¯-`' are accepted on input; the APL sign '`¯`' is returned on string output. 
 
-An operand may repeat another operand or the receiver: `c c.Mul c` is safe.
+An operand may repeat another operand or the receiver: `c c.Mul c` is safe: it means `c← c×c` just like `c.Mul c`.
 
-Non-gmpz operands are copied into three hidden scratch *gmpz* objects, so don't rely on their values between calls. All class-level shared state—the scratch objects, `RandState`, and the `GI` operator—is thread-safe (`:Hold` serializes access to the scratch objects and random state, while `GI` allocates a fresh result per call without shared state). Only concurrent mutations on the *same* `gmpz instance require caller-side synchronization.
+Non-gmpz operands are copied into hidden scratch *gmpz* objects for efficiency. All `gmpz` calls (including those via APL-style operator `GI`)
+are thread-safe via APL `:Hold`.  Concurrent mutations of your own `gmpz` objects are your responsibility.
 
 A non-integer APL number signals `badAplÊ`, as does a numeric vector (including a boolean vector). A single scalar 0 or 1 is just an integer.
 
 Remember, when `c` is returned, it is `c` itself, not a separate copy.
 
-**Which methods take what.**
+**Which methods take what:**
 
-* Dyadic arithmetic (Add, Sub, Mul, MulM, Div, DivRem, Gcd, Lcm, Pow, PowM, Invert, And, Or, Xor, Cmp…, Jacobi): `[a] c.Op b`; the left operand defaults to the receiver.
-* Left argument required: Res and Shift.
-* **Niladic, in place:** Neg, Abs, Com, Inc, Dec. To set `c` to `−b`, write: `(c.Set b).Neg`; to set `c` to `|b`, write: `(c.Set b).Abs`.
-* **Right argument only** (a value is built from it, so it does not default to the receiver): Fac, NextPrime, PrevPrime, Rand, RandB, ProbabPrime. To use the receiver, pass it: `c.NextPrime c`.
-* **Mutating bit methods** (SetBit, ClrBit, Flip) act on the receiver only. To change a bit of another gmpz, call the method on that object.
+* Dyadic arithmetic (`Add, Sub, Mul, MulM, Div, DivRem, Gcd, Lcm, Pow, PowM, Invert, And, Or, Xor, Cmp…, Jacobi)`: <br>`[a] c.Op b`; the left operand defaults to the receiver.
+* Left argument required: `Res` and `Shift`.
+* **Niladic, in place:** `Neg, Abs, Com, Inc, Dec`. To set `c` to `−b`, write: `(c.Set b).Neg`; to set `c` to `|b`, write: `(c.Set b).Abs`.
+* **Right argument only** (a value is built from it, so it does not default to the receiver): `Fac, NextPrime, PrevPrime, Rand, RandB, ProbabPrime`. To use the receiver, pass it: `c.NextPrime c`.
+* **Mutating bit methods** (`SetBit, ClrBit, Flip`) act on the receiver only. To change a bit of another gmpz, call the method on that object (or a `Copy` of it).
 
 ## **3\.  Arithmetic methods (in place)**
 
@@ -113,10 +127,10 @@ Remember, when `c` is returned, it is `c` itself, not a separate copy.
 | <code>[a]&nbsp;c.Add&nbsp; b</code> | `c ← a + b` |  |
 | <code>[a]&nbsp;c.Sub&nbsp; b</code> | `c ← a − b` |  |
 | <code>[a]&nbsp;c.Mul&nbsp; b</code> | `c ← a × b` |  |
-| <code>[a]&nbsp;c.MulM&nbsp;b&nbsp;m</code> | `c ← m\|a×b` | Modular multiplication&mdash; not intrinsic (not part of GMP library). If`m=0`, signals `divZÊ`. |
+| <code>[a]&nbsp;c.MulM&nbsp;b&nbsp;m</code> | `c ← m\|a×b` | Modular multiplication is not part of GMP library, so intermediates are space-intensive. If`m=0`, signals `divZÊ`. |
 | <code>[a]&nbsp;c.Div&nbsp; b</code> | `c ← ⌊a ÷ b` | Floored (rounds toward ¯∞), like APL's `⌊a÷b`. Signals `divZÊ` if b is 0\. |
-| <code>rem←&nbsp;[a]&nbsp;c.DivRem&nbsp;m</code> | `c ← ⌊a÷m`, <br>`rem← m\|a` | Same floored quotient as Div. The remainder is returned as a new *gmpz* object (shy), not as an APL integer. The divisor may be a *gmpz*, an APL integer or a string — it does not have to fit in 64 bits (the fast unsigned path is used only when it is a non-negative APL integer ≤ `¯1+2*64`. divZÊ if `m` is 0. |
-| <code>m&nbsp;c.Res&nbsp;b</code> | `c ← m\|b` | APL residue, floored (sign follows `m`). 0\|b is `b`. Dyadic only. |
+| <code>rem←&nbsp;[a]&nbsp;c.DivRem&nbsp;m</code> | `c ← ⌊a÷m`, <br>`rem← m\|a` | Same floored quotient as `Div`. The remainder is returned as a new *gmpz* object (shy), not as an APL integer. The divisor may be a *gmpz*, an APL integer or a string — it does not have to fit in 64 bits (the fast unsigned path is used only when it is a non-negative APL integer ≤ `¯1+2*64`. divZÊ if `m` is 0. |
+| <code>m&nbsp;c.Res&nbsp;b</code> | `c ← m\|b` | APL residue, floored (sign follows `m`). `0\|b` is `b` as defined by APL. Dyadic only. |
 | <code>[a]&nbsp;c.Gcd&nbsp; b</code> | `c ← a∨b` | `≥0`.\. Greatest common divisor. |
 | <code>[a]&nbsp;c.Lcm&nbsp; b</code> | `c ← a∧b` | `≥0`.\. Lowest common multiple. |
 | <code>[a]&nbsp;c.Divexact &nbsp;b</code> | `c ← a ÷ b` | Fast division that is only valid when `b` divides `a` exactly (otherwise the result is undefined). `divZÊ` if `b=0`.\. |
@@ -227,13 +241,7 @@ When a searched-for bit is not found, Iota and Scan return `gmpz.INFINITE` (`¯1
 
 ## **6\.  Random numbers**
 
-Uses GMP's Mersenne Twister; its state is created on first use of a random number function and seeded from system entropy by default (it can be changed via RandSeed). Rand and RandB are `⎕IO`-sensitive:
-
-| ⎕IO | Range for `Rand n` | Range for `RandB e` |
-| :-- | :---------------------- | :---------------------- |
-| `1` |  `1` through `n`   | `2*1`=>`2` through `2*e`  |
-| `0` |  `0` through `n-1` | `2*0`=>`1` through `¯1+2*e` |
-Table 6.0: `⎕IO` for Rand and RandB 
+Uses GMP's Mersenne Twister; its state is created on first use of a random number function and seeded from system entropy by default (it can be changed via RandSeed). Rand and RandB are `⎕IO`-sensitive.
 
 ```
    c← ⎕NEW gmpz '123456789012345678901234567890'
@@ -245,11 +253,19 @@ Table 6.0: `⎕IO` for Rand and RandB
 
 | Method | Meaning |
 | :---- | :---- |
-| <code>r.Rand&nbsp;n</code>  | Produces random numbers up to `n` (`⎕IO←0`). See **Table 6.0** above. Honours `⎕IO`. |
-| <code>r.RandB&nbsp;e</code> | Produces random numbers up to `2*e` (`⎕IO←0`). See **Table 6.0** above. Honours `⎕IO`. |
-| <code>gmpz.RandSeed&nbsp;u</code> | Seeds with an unsigned 64-bit `u`; returns the old seed (shy) as a string. <br>`RandSeed 0` reseeds from system entropy. |
+| <code>{rso} r.Rand&nbsp;n</code>  | Produces random numbers from `0` up to `n-1` (`⎕IO←0`) or `1` up to `n` (`⎕IO←1`).  Honours `⎕IO`. Optional `rso` is a ***random state object***, described below. ||
+| <code>{rso} r.RandB&nbsp;e</code> | Produces random numbers from  `(2*0)`...`(¯1+2*e)`, if `⎕IO=0`, or `(2*1)`...`(2*e)`, if `⎕IO=1`. Honours `⎕IO`. |
+| <code>{rso}&nbsp;gmpz.RandSeed&nbsp;seedU8</code> | Seeds with an unsigned 64-bit `seedU8`; returns the old seed (shy) as a string. `RandSeed 0` reseeds from system entropy. |
 
-Only one random state exists for all objects; reseeding anywhere affects every later Rand and RandB.
+By default, there is a shared *random-state object*, `rso`, for all calls 
+to methods `Rand, RandB,` and `RandSeed`;
+all calls to these methods for any object alters that shared state. The user can establish any number of additional
+`rso`'s using the call 
+
+&emsp;&ensp;<code>rso← RSNew seedU8</code>, where <code>seedU8</code> is an unsigned integer.
+
+`RSNew` creates a new `rso` and calls `RandSeed seedU8` (see above).
+That new `rso` can be passed as the *left* argument to each of the methods above. ***Non-shared `rso`'s are explored no further here.***
 
 ## **7\.  Primes and number theory**
 
@@ -266,8 +282,7 @@ Only one random state exists for all objects; reseeding anywhere affects every l
 
 * `c.ProbabPrime n` performs `n` iterations of various tests to increase the confidence that the number `c` is prime. By default, when `n` is shown as `0` or `⍬`, `24` such tests are conducted; reasonable values of `n` are typically between `15` and `50`. ProbabPrime returns `2` (**definitely prime**), `1` (**possibly prime**), or `0` (**not prime**).
 
-* PrevPrime relies on GMP's mpz\_prevprime (GMP 6.3+), which sets `c` to the greatest prime strictly less than `n`.  
-If there is no such prime (`n` is `2`), PrevPrime signals `noPrevPrimeÊ`.
+* PrevPrime relies on GMP's mpz\_prevprime (GMP 6.3+), which sets `c` to the greatest prime strictly less than `n`. If there is no such prime (`n` is `2`), PrevPrime signals `noPrevPrimeÊ`.
 
 * PrevPrime2 returns `mpz rc` where `rc` is the `ProbabPrime` return code. If there is no previous prime, the result is `2 0`.
 
@@ -361,7 +376,7 @@ Errors in public methods are trapped and re-signalled up the line, so ⎕DMX poi
 | badInitÊ | 11 | Unable to create object |
 | badAplÊ | 11 | Invalid APL value (not a whole-number scalar, or too many digits), or a base outside 2…62 |
 | badObjÊ | 11 | Can't convert to a gmpz (e.g. bad string, released object) |
-| badIntÊ | 11 | Doesn't fit the requested APL integer type (Int64: C long; IntDF: 34 digits) |
+| badIntÊ | 11 | Doesn't fit the requested APL integer type (IntL: C long; IntDF: 34 digits) |
 | badBitsÊ | 11 | Bits← vector contains something other than 0 and 1 |
 | badBitValÊ | 11 | Bit value must be 0 or 1 |
 | badBitIxÊ | 3 | Invalid bit index (below ⎕IO, or too large) |
@@ -391,7 +406,7 @@ Errors in public methods are trapped and re-signalled up the line, so ⎕DMX poi
 6. Use `⌷a` to see the final (string) value. It is more efficient to keep working with gmpz objects, so that no unnecessary conversions to and from strings are needed.
 7. Strings may use the high minus `¯` on input; it is converted to `-` by gmpz utilities.
 8. The base (2 through 62) can be specified when importing numeric strings; it is not allowed for other operand types.
-9. `a.Int64` only succeeds when the value fits a C long (signed 64-bit); `a.IntDF` allows up to 34 digits. Use **VFI** to test safely. Set `⎕FR←1287` in your session if you manipulate integers beyond `2*53`.
+9. `a.IntL` only succeeds when the value fits a C long (signed 64-bit); `a.IntDF` allows up to 34 digits. Use **VFI** to test safely. Set `⎕FR←1287` in your session if you manipulate integers beyond `2*53`.
 10. Copy, don't assign: `b←a` aliases; `b←a.Copy` copies.
 11. `⎕IO`: only the bit-position methods (Bit, TestBit, SetBit, ClrBit, Flip, Iota, Scan) and Rand/RandB depend on `⎕IO`.
 12. Objects are lost on `)SAVE`/`)LOAD`; huge arguments can exhaust memory and stop the session (see §1).
