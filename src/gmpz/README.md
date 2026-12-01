@@ -1,6 +1,6 @@
 ## ***gmpz***: A Dyalog APL class with an APL-style helper operator *GI*
 
-* Backed by GMP mpz calls (libgmp)  •  Nov 2026 Edition (2026-11-17)
+* Backed by GMP mpz calls (libgmp)  •  Nov 2026 Edition (2026-11-30)
 * For Dyalog APL v20 or later (developed with v21) and GMP 6.3 or later. 
 * [Tested on macOS; designed for macOS, Linux, and Windows]
 
@@ -46,106 +46,113 @@
 
 **Assignment aliases *vs* copies.** <br>`b← a` makes `b` and `a` the *same* object, so `b.Inc` changes `a` too. Use `b← a.Copy` for an independent copy.
 
-| Call | Result |
-| :----------------------------------------- | :---- |
-| <code>str←&nbsp;⌷a</code> | `a` in base 10 as a string (any length). |
-| `a← ⎕NEW gmpz` <br>`a← gmpz.New0` | Create *gmpz* object `a`, with value `0`. |
-| `a← ⎕NEW gmpz value`<br>`a← gmpz.New value` | Create *gmpz* object `a`, setting its value to `value`. See `a.Set` below for details on `value`. |
-| <code>a.Set&nbsp; value</code> | Set the *current* value of `a` to `value`:<br>∘  a *gmpz* object,<br>∘  an APL *integer*,<br>∘  a *float* or *decimal float* with an integer value,<br>∘  an *integer string* suitable for base `10`, or<br>∘  an APL *boolean vector* with at least 2 items (`11=⎕DR value`).<br>If *boolean*, it is interpreted as a (large) twos-complement integer whose leading bit is the sign (`1` for negative numbers). Returns `a` itself (shy), so calls can be chained:<br>&emsp;`(a.Set value).Signum`   |
-| <code>base &nbsp;a.Set &nbsp;strValue</code> | Overwrite `a` with `strValue`, a numeric string appropriate for the base `base`.  `base ∊` `2`…`62`. |
-| <code>c←&nbsp;a.Copy</code> | A new *gmpz* integer `c` with the same value as `a`. |
-| <code>int←&nbsp;a.IntL</code> | `a`, a C-language *long* (Unix: 64-bits; Windows: 32-bits), as an APL integer. Error `badIntÊ`, if it doesn't fit.  Always returns a decimal float (`⎕DR` is `1287`).|
-| <code>int←&nbsp;a.IntDF</code> | `a` as an APL integer in decimal-float form: exact up to 34 digits (±`¯1+10*34`). Error `badIntÊ`, if it can't be represented exactly. Always returns a decimal float (`⎕DR` is `1287`).|
-| <code>ok&nbsp;int←&nbsp;a.VFI</code> | `1 n` if a fits in 34 decimal digits (see IntDF), else `0 0`. Never errors. Like Apl `⎕VFI`. |
-| <code>str←&nbsp;a.GetInBase&nbsp;n</code> | `a` as a string in base `n` (2 ≤ `n` ≤ 62). |
-| `⌷a` <br>`a.String` | `a` returned as a string in base 10. | 
-| <code>str←&nbsp;[base]&nbsp;gmpz.Get&nbsp;b</code> | `str`, a string in the base (default 10); `b` (a *gmpz*, an APL integer or a *decimal* string) ). |
-| <code>int←&nbsp;a.StrLen</code> | Number of characters in `⌷a`, including any leading *minus sign* (`¯`). Same as `≢⌷a`, without the overhead of building the string. |
-| <code>int←&nbsp;a.StrLenInBase&nbsp;n</code> | Same as `≢a.GetInBase n` but faster. 2 ≤ `n` ≤ 62. |
-| <code>int←&nbsp;a.BitLen</code> | Minimum number of bits to hold `a` in two's complement, *including the sign bit*. Equals `≢a.Bits`, but *faster*. |
-| <code>int←&nbsp;a.Signum</code> | The sign of object `a`:`¯1`, `0`, or `1`. |
-| <code>f←&nbsp;a.Float</code> | `a` as an approximate APL float: `2*64` is `18446744073709552000.` Signals `badIntÊ` if `a` has more than 1024 bits. |
-| <code>bool←&nbsp;a.Even</code>, <code>a.Odd</code> | 1 or 0 (explicitly returned). |
-| <code>bool←&nbsp;a.Bit[i1&nbsp;i2…]</code> | Read bits at specified indices from low- to high-order bits.  See §5 for details. |
-| <code>a.Bit[i1&nbsp;i2…]←&nbsp;bool</code> | Writes bits at specified indices from low- to high-order bits.  See §5 for details.  |
-| <code>bool←&nbsp;a.Bits</code> | `a`'s value efficiently returned as a boolean vector in two's complement, sign bit first. `a.Bits`  is equivalent to `⌽a.Bit[⍳a.Bitlen]`, but substantially faster. |
-| <code>saveB← a.Bits</code><br> ...<br><code>aNew← gmpz.New saveB</code> | Let's save *gmpz* `a` efficiently as an APL bit string `save`.<br> *... Do other work, expunge `a`, log off, etc. ...*<br>Now, restore `a`'s value as `newA`.  |
-| `a.ImportUnicode s` | `s` is an APL char vector (also allowed: `is← ⎕UCS s`) to import into a *gmpz* integer via the *UTF‑8* encoding. |
-| `s← a.ExportUnicode` | Returns `s`, an APL char vector (Unicode string) converted from a *gmpz* integer via *UTF‑8*. |
-| <code>int←&nbsp;a.ptr</code> | Address of the underlying *gmpz* object. Use with care to avoid ___destabilizing___ APL. |
+| Syntax | Result |
+| :---- | :---- |
+| `str← ⌷c`<br>`str← c.String` | `c` in base 10 as a string (any length). `⌷` is the default property. |
+| `c← ⎕NEW gmpz`<br>`c← gmpz.New0` | Create a **new** *gmpz* object `c`, with value `0`. |
+| <code>c←&nbsp;⎕NEW&nbsp;gmpz&nbsp;b</code><br><code>c←&nbsp;gmpz.New&nbsp;b</code><br><code>c←&nbsp;base&nbsp;gmpz.New&nbsp;b</code> | Create a **new** *gmpz* object `c` from `b` (see `c.Set` for what `b` may be). With `base`, `b` must be a string in that base (2…62). `⎕NEW gmpz (b base)` is the same. |
+| `{c}← {base} c.Set b` | Overwrite `c` with `b`: a *gmpz* object, an APL *integer*, a *float*/*decimal float* with an integer value, an *integer string* (base 10, or `base` if given), or an APL *boolean vector* of at least 2 items (two's complement, leading bit is the sign). Returns `c` itself (shy **alias**), so calls chain: `(c.Set 5).Inc`. |
+| `d← c.Copy` | A **new**, independent *gmpz* `d` with the same value as `c`. (Plain `d← c` only aliases.) |
+| `int← c.IntL` | `c` as a C *long* (Unix: 64-bit; Windows: 32-bit) APL integer. Error `badIntÊ` if it doesn't fit. Always a decimal float (`⎕DR` 1287). |
+| `int← c.IntDF` | `c` as an APL integer in decimal-float form: exact up to 34 digits (±`¯1+10*34`). Error `badIntÊ` if it can't be represented exactly. Always a decimal float (`⎕DR` 1287). |
+| `ok int← c.VFI` | `1 n` if `c` fits in 34 decimal digits (see `IntDF`), else `0 0`. Never errors. Like APL `⎕VFI`. |
+| `str← c.GetInBase n` | `c` as a string in base `n` (2 ≤ `n` ≤ 62). |
+| <code>str←&nbsp;{base}&nbsp;gmpz.Get&nbsp;b</code> | `b` (a *gmpz*, an APL integer or a *decimal* string) as a string in `base` (default 10). |
+| `int← c.StrLen` | Number of characters in `⌷c`, including any leading *minus sign* (`¯`). Same as `≢⌷c`, without building the string. |
+| <code>int←&nbsp;c.StrLenInBase&nbsp;n</code> | Same as `≢c.GetInBase n` but faster. 2 ≤ `n` ≤ 62. |
+| `int← c.BitLen` | Minimum bits to hold `c` in two's complement, *including the sign bit*. Equals `≢c.Bits`, but *faster*. |
+| `int← c.Signum` | The sign of `c`: `¯1`, `0`, or `1`. |
+| `f← c.Float` | `c` as an approximate APL float. Signals `badIntÊ` if `c` has more than 1024 bits. |
+| `bool← c.Even`<br>`bool← c.Odd` | 1 or 0 (visible). |
+| `bool← c.Bit[i1 i2…]` | Read bits at the given indices. See §5. |
+| `c.Bit[i1 i2…]← bool` | Write bits at the given indices. See §5. |
+| `bool← c.Bits` | All of `c` as a boolean vector in two's complement, sign bit first. Equivalent to `⌽c.Bit[⍳c.BitLen]`, but faster. |
+| `c.Bits← bool` | Replace all of `c` from a two's-complement boolean vector (leading bit is the sign). `c.Bits←1` sets `¯1`; an empty vector sets `0`. Same as `c.ImportBits bool`. |
+| <code>bits←&nbsp;c.ExportBits&nbsp;w</code> | As `c.Bits` but exactly `w` bits wide (sign-extended), `w ≥ c.BitLen`. `0` means the minimum. |
+| <code>{c}←&nbsp;c.ImportBits&nbsp;bits</code> | Same as `c.Bits← bits`. Returns `c` (shy **alias**). |
+| <code>{c}←&nbsp;c.ImportUnicode&nbsp;s</code> | Import APL char vector `s` (or `⎕UCS s`) into `c` via *UTF‑8*. Returns `c` (shy **alias**). |
+| `s← c.ExportUnicode` | `c` converted to an APL char vector (Unicode string) via *UTF‑8*. |
+| `int← c.ptr` | Address of the underlying *gmpz* object. Use with care to avoid ***destabilizing*** APL. |
 
 **IntL or IntDF?** IntL is the machine *long* integer (64-bit on Unix or Mac; 32-bit on Windows). IntDF can be as big as an APL *decimal float* can hold exactly (34 digits). To display or manipulate in APL, set  <code>⎕FR&nbsp;⎕PP←1287&nbsp;34</code> in your session. Use `VFI` to test safely.
 
 **Memory:** A *gmpz* object and its GMP storage are allocated for you. They are freed automatically when the object goes out of scope, when `⎕EX` is executed on the object, when the workspace is cleared, or when the session ends. The random-number state is created the first time you call Rand, RandB or RandSeed; it is similarly managed.
 
-**Tracing.** Set `DEBUG←1` in the class source to trace allocations and frees; `DEBUG←2` also traces the random state object allocations/frees and displays the library binding for each *gmpz *function.
+**Tracing.** Set `gmpz.DEBUG←1` in the session to trace subsequent allocations and frees. Setting `DEBUG←2` in the class source (before loading *gmpz*)) also traces the random state object allocations/frees and displays the library binding for all *gmpz* functions.
 
-**Not saved with the workspace.** *gmpz* objects hold raw C pointers: they should ***never*** be used after a `)LOAD` or `⎕OR` and never loaded via `)COPY` or `⎕CY`: you ***must*** create them anew in each session to safely continue.  (You can import and export them efficiently as APL booleans or as strings).
+**Not saved with the workspace.** *gmpz* objects hold raw C pointers: they should ***never*** be used after a `)LOAD` or `⎕OR` and never loaded via `)COPY` or `⎕CY`: you ***must*** create them anew in each session to safely continue.  (You can import and export them efficiently as APL booleans (see `obj.Bits`) or as strings (see `⌷obj`).
 
 **Resources.** When making calls, check argument sizes carefully: GMP stops the whole process if it runs out of memory. Methods such as `Fac`, `Pow`, `Shift` and `RandB` will gleefully accept arguments up to `¯1+2*64` that may require exabytes of data, so a mistyped argument (say `c.Fac 1E12`) will end your session *with prejudice*. 
 
 ## **2\.  The operating model**
 
-Most methods operate in place on a `gmpz` class instance. Here, the receiver `c` is overwritten by the result and returned (shy).
+Most methods operate in place on a `gmpz` class instance. The receiver (the *target*) is written `c` throughout; the arguments are `a` (left) and `b` (right). Every method's syntax is given in the tables in APL trad-function form. The generic shape, with `Fn` standing for any method name, is:
+
+`{d}← {a} c.Fn b`
+
+* `{a}` — the left argument `a` is **optional**. Where a table shows `{a}`, omitting it defaults `a` to the receiver `c`. A plain `a` (no braces) is **required**.
+* `{d}←` — the result `d` is **shy** (not displayed in the session). A plain `d←` result is visible.
+* **`{c}←` — the result is the receiver `c` itself: an *alias*, not a copy.** The method overwrites `c` in place and returns that same object (shy), so calls **chain**: `c.Copy.SetBit 5` copies `c`, sets bit 5 of the copy, and returns that copy; `(c.Set 5).Inc` sets `c` to 5 then increments it. Only `New`, `New0` and `Copy` (and the shy `rem`/`st`/`rso` results below) return a *new* object.
+* Shy results that are **not** the receiver use a different name: `rem` (DivRem, SqrtRem — a new *gmpz*), `st` (GcdExt — a pair of new *gmpz*'s), `rso` (RSNew — a new random-state object), `old` (RandSeed — a string).
 
 ```
    c← gmpz.New ⎕D[?100⍴10]     ⍝ c is some big number
    c.Add b                     ⍝ c ← c + b.
-   a c.Add b                   ⍝ c ← a + b.    c's prior value is overwritten.
-   ⌷(c.Set 5).Inc              ⍝ c => 5 => 6.  '6' is returned!
+   a c.Add b                   ⍝ c ← a + b.  c's value replaced.
+   ⌷(c.Set 5).Inc              ⍝ c ← 5 ⋄ c+← 1 ⋄  ⎕←'6'
 ```
 
-Operands (a, b) may each be:
+Arguments (`a`, `b`) may each be:
 
 * a *gmpz* object (used directly, never copied);
-* an APL integer (positive or negative, a whole-number scalar of up to 34 digits when `⎕FR←1287`; beyond a C long, it is converted through its decimal string — return a string directly for anything bigger);
-* Both APL and standard minus signs '`¯-`' are accepted on input; the APL sign '`¯`' is returned on string output. 
+* an APL integer (positive or negative, a whole-number scalar of up to 34 digits when `⎕FR←1287`; beyond a C long, it is converted through its decimal string — pass a string directly for anything bigger);
+* an integer string. Both APL and standard minus signs '`¯-`' are accepted on input; the APL sign '`¯`' is returned on string output.
 
-An operand may repeat another operand or the receiver: `c c.Mul c` is safe: it means `c← c×c` just like `c.Mul c`.
+An argument may repeat another argument or the receiver: `c c.Mul c` is safe: it means `c← c×c` just like `c.Mul c`. To augment `c`, use `a c.AddMul b` and `a c.SubMul b`.
 
-Non-gmpz operands are copied into hidden scratch *gmpz* objects for efficiency. All `gmpz` calls (including those via APL-style operator `GI`)
-are thread-safe via APL `:Hold`.  Concurrent mutations of your own `gmpz` objects are your responsibility.
+Non-gmpz arguments are copied into hidden scratch *gmpz* objects for efficiency. All `gmpz` calls (including those via the APL-style operator `GI`) are thread-safe via APL `:Hold`. Concurrent mutations of your own `gmpz` objects are your responsibility.
 
-A non-integer APL number signals `badAplÊ`, as does a numeric vector (including a boolean vector). A single scalar 0 or 1 is just an integer.
-
-Remember, when `c` is returned, it is `c` itself, not a separate copy.
+A non-integer APL number signals `badAplÊ`, as does a numeric vector (including a boolean vector, except where a boolean vector is the documented input, as for `Set`/`Bits`). A single scalar 0 or 1 is just an integer.
 
 **Which methods take what:**
 
-* Dyadic arithmetic (`Add, Sub, Mul, MulM, Div, DivRem, Gcd, Lcm, Pow, PowM, Invert, And, Or, Xor, Cmp…, Jacobi)`: <br>`[a] c.Op b`; the left operand defaults to the receiver.
-* Left argument required: `Res` and `Shift`.
-* **Niladic, in place:** `Neg, Abs, Com, Inc, Dec`. To set `c` to `−b`, write: `(c.Set b).Neg`; to set `c` to `|b`, write: `(c.Set b).Abs`.
-* **Right argument only** (a value is built from it, so it does not default to the receiver): `Fac, NextPrime, PrevPrime, Rand, RandB, ProbabPrime`. To use the receiver, pass it: `c.NextPrime c`.
-* **Mutating bit methods** (`SetBit, ClrBit, Flip`) act on the receiver only. To change a bit of another gmpz, call the method on that object (or a `Copy` of it).
+* **Dyadic, left argument defaults to the receiver:** `Add, Sub, Mul, MulM, Div, DivRem, Gcd, Lcm, Divexact, Pow, PowM, Invert, Jacobi, And, Or, Xor, HamDist, TestBit, Scan, Iota, Congruent, Cmp, Lt, Le, Eq, Ne, Ge, Gt, Bin` (Bin's left argument is `n`). Syntax: `{c}← {a} c.Fn b`, logically `c← a Fn b`, or `c← c Fn b` if `a` is omitted. (`Invert`, `Jacobi`, the comparisons, `TestBit`, `Scan`, `Iota`, `HamDist` and `Congruent` return a visible value instead of `{c}`; see their rows.)
+* **Dyadic, left argument required:** `Res` (`m c.Res b`), `Shift`/`ShiftFloor` (`h c.Shift b`), `AddMul`/`SubMul` (augment: `c+← a×b`, `c-← a×b`). Logically `c← a Fn b`; there is no default.
+* **Niladic, in place:** `Neg, Abs, Com, Inc, Dec, Sqrt`. To set `c` to `−b`, write `(c.Set b).Neg`; to set `c` to `|b`, write `(c.Set b).Abs`.
+* **Right argument only** (a value is built from it; it does not default to the receiver): `Fac, Fib, Primorial, NextPrime, PrevPrime, PrevPrime2, SqrtRem, Rand, RandB, ProbabPrime, Divisible`. Logically `c← Fn b`. To use the receiver's current value, pass it: `c.NextPrime c`.
+* **Mutating bit methods** (`SetBit, Flip, FlipTest`) act on the receiver only (no left argument). To change a bit of another *gmpz*, call the method on that object (or a `Copy` of it): `d← c.Copy.SetBit 25` copies `c`, sets the bit in the copy, and returns that copy. (`SetBit n 0` clears a bit; there is no separate `ClrBit` method.)
 
 ## **3\.  Arithmetic methods (in place)**
 
-`[a]`: if `a` is omitted, it defaults to the receiver `c`.
+`{a}`: if `a` is omitted, it defaults to the receiver `c`. `{c}←` returns `c` itself (shy **alias**, chainable) — see §2.
 
-| Method | APL Equivalent | Notes |
-| :----------------------------------------------------------------------------------------------- | :----------- | :---------- |
-| <code>[a]&nbsp;c.Add&nbsp; b</code> | `c ← a + b` |  |
-| <code>[a]&nbsp;c.Sub&nbsp; b</code> | `c ← a − b` |  |
-| <code>[a]&nbsp;c.Mul&nbsp; b</code> | `c ← a × b` |  |
-| <code>[a]&nbsp;c.MulM&nbsp;b&nbsp;m</code> | `c ← m\|a×b` | Modular multiplication is not part of GMP library, so intermediates are space-intensive. If`m=0`, signals `divZÊ`. |
-| <code>[a]&nbsp;c.Div&nbsp; b</code> | `c ← ⌊a ÷ b` | Floored (rounds toward ¯∞), like APL's `⌊a÷b`. Signals `divZÊ` if b is 0\. |
-| <code>rem←&nbsp;[a]&nbsp;c.DivRem&nbsp;m</code> | `c ← ⌊a÷m`, <br>`rem← m\|a` | Same floored quotient as `Div`. The remainder is returned as a new *gmpz* object (shy), not as an APL integer. The divisor may be a *gmpz*, an APL integer or a string — it does not have to fit in 64 bits (the fast unsigned path is used only when it is a non-negative APL integer ≤ `¯1+2*64`. divZÊ if `m` is 0. |
-| <code>m&nbsp;c.Res&nbsp;b</code> | `c ← m\|b` | APL residue, floored (sign follows `m`). `0\|b` is `b` as defined by APL. Dyadic only. |
-| <code>[a]&nbsp;c.Gcd&nbsp; b</code> | `c ← a∨b` | `≥0`.\. Greatest common divisor. |
-| <code>[a]&nbsp;c.Lcm&nbsp; b</code> | `c ← a∧b` | `≥0`.\. Lowest common multiple. |
-| <code>[a]&nbsp;c.Divexact &nbsp;b</code> | `c ← a ÷ b` | Fast division that is only valid when `b` divides `a` exactly (otherwise the result is undefined). `divZÊ` if `b=0`.\. |
-| <code>[a]&nbsp;c.Pow &nbsp;n</code> | `c ← a*n` | `n` must be a non-negative APL integer (not a string or gmpz), and must fit in a C unsigned long (powÊ otherwise). |
-| <code>[a]&nbsp;c.Pow&nbsp; ÷n</code> | `a* ÷n` | Same as `⌊a*÷n` for `a≥0`;\. `n` must be a positive integer. <br>If `a<0`, `n` must be odd  and the result is the real solution to `⌊a*÷n`. |
-| <code>[a]&nbsp;c.PowM&nbsp;e&nbsp;m</code> | `c ← m\|a*e` | Modular exponentiation&mdash;: efficient. `e` and `m` may be gmpz, integer or string. <br>If `e<0` or `m<0`, signals`powÊ`; if`m=0`, signals `divZÊ`. |
-| <code>rc←&nbsp;[a]&nbsp;c.Invert&nbsp; m</code> | `c ← a⁻¹ mod m` | Returns 1 if the inverse exists, 0 if not (then `c` is meaningless). `m` must be a positive integer.  If `m<0`, signals`powÊ`; if`m=0`, signals `divZÊ`. |
-| <code>i&nbsp;c.Shift&nbsp;b</code> | `c ← b × 2*i` | Binary shift. `i>0` left, `i<0` right (truncating toward `0`). Dyadic only. `i`may be an integer, an integer string or a gmpz; non-integers signal `shiftÊ`. |
-| <code>i&nbsp;c.ShiftFloor&nbsp;b</code> | <code>c&nbsp;←&nbsp;⌊b&nbsp;×&nbsp;2*i</code> | Like Shift, but a right shift *floors* (toward ¯∞): `¯1 c.ShiftFloor ¯7` is `¯4`, where Shift gives `¯3`. Same for non-negative `b`. |
-| <code>c.Neg</code> | `c ← −c` | Niladic. For `c← −b`: `(c.Set b).Neg`. |
-| <code>c.Abs</code> | `c ← \|c` | Niladic. For `c← \|b`: `(c.Set b).Abs`. |
-| <code>c.Fac&nbsp;n</code> | `c ← !n` | `n` ≥ 0; `n` may be an integer, string or gmpz. `n≤¯1+2*64` (Windows: `n≤¯1+2*32`), else `facBadÊ`. Large results are limited only by memory. |
-| <code>c.Inc</code> | `c ← c+1` | Niladic. |
-| <code>c.Dec</code> | `c ← c−1` | Niladic. |
-| <code>bool←&nbsp;c.Divisible&nbsp;b</code> | `1` if `b` divides `c`, else `0`. | If `b=0`, result is `1` (true) only if `c` is 0. Returns a non-shy result `0` or `1`. |
+| Syntax                |  Notes |
+| :------------------------------------------------------------------- | :---- |
+| <code>{c}←&nbsp;{a}&nbsp;c.Add&nbsp;b</code> | `c ← a + b` |  |
+| `{c}← {a} c.Sub b` | `c ← a − b`. |
+| `{c}← {a} c.Mul b` | `c ← a × b` |
+| <code>{c}←&nbsp;{a}&nbsp;c.MulM&nbsp;(b&nbsp;m)</code> | `c ← m\|a×b`.  Modular multiplication (not a GMP intrinsic; intermediates are space-intensive). If `m=0`, signals `divZÊ`.  |
+| `{c}← a c.AddMul b` | `c+← a×b`. Increments `c`.  |
+| `{c}← a c.SubMul b` | `c-← a×b`. Decrements `c`.  |
+| `{c}← {a} c.Div b` | `c ← ⌊a ÷ b`. Floored (rounds toward ¯∞), like APL's `⌊a÷b`. Signals `divZÊ` if `b` is 0. |
+| `rem← {a} c.DivRem b` | `c ← ⌊a÷b`, returns `rem ← b\|a`. Same floored quotient as `Div`. `rem` is a **new** *gmpz* (shy), not an APL integer and not an alias. `divZÊ` if `b` is 0. |
+| `{c}← m c.Res b` | `c ← m\|b`. APL residue, floored (sign follows `m`). `0\|b` is `b`, as in APL. |
+| `{c}← {a} c.Gcd b` | `c ← a∨b`. Greatest common divisor, `≥0`.  |
+| `{c}← {a} c.Lcm b` | `c ← a∧b`. Least common multiple, `≥0`. |
+| `{c}← {a} c.Divexact b` | `c ← a ÷ b`. Fast division, but valid only when `b` divides `a` exactly (otherwise the result is undefined). `divZÊ` if `b=0`.  |
+| `{c}← {a} c.Pow n` | `c ← a*n`. `n` must be a non-negative APL integer fitting in a C unsigned long (`powÊ` otherwise).  |
+| `{c}← {a} c.Pow ÷n` | `c ← ⌊a*÷n`. `n`-th root, truncated toward 0. `n` must be a positive integer; if `a<0`, `n` must be odd.  |
+| `{c}← c.Sqrt` | `c ← ⌊c*0.5`. Square root in place (niladic). Signals `sqrtNegÊ` if `c<0`.  |
+| `{c}← {a} c.PowM (e m)` | `c ← m\|a*e`. Modular exponentiation. `e` and `m` may be *gmpz*, integer or string. If `e<0` or `m<0`, signals `powÊ`; if `m=0`, signals `divZÊ`.  |
+| `rc← {a} c.Invert m` | `c ← a⁻¹ mod m`. Returns 1 if the inverse exists, 0 if not (then `c` is meaningless). `m` must be positive: `m<0` signals `powÊ`; `m=0` signals `divZÊ`. Visible result; `c` is overwritten. |
+| `{c}← h c.Shift b` | `c ← b × 2*h`. Binary shift. `h>0` left, `h<0` right (truncating toward 0). Left argument `h` is **required**; it may be an integer, integer string or *gmpz* (non-integers signal `shiftÊ`).  |
+| <code>{c}←&nbsp;h&nbsp;c.ShiftFloor&nbsp;b</code> | `c ← ⌊b × 2*h`. Like `Shift`, but a right shift *floors* (toward ¯∞): `¯1 c.ShiftFloor ¯7` is `¯4`, where `Shift` gives `¯3`.  |
+| `{c}← c.Neg` | `c ← −c`. Niladic. For `c← −b`: `(c.Set b).Neg`.  |
+| `{c}← c.Abs` | `c ← \|c`. Niladic. For `c← \|b`: `(c.Set b).Abs`.  |
+| `{c}← c.Fac n` | `c ← !n`. `n ≥ 0`; `n` may be an integer, string or *gmpz*, at most `¯1+2*64` (Windows: `¯1+2*32`), else `facBadÊ`.  |
+| `{c}← c.Inc` | `c+← 1`. Niladic.  |
+| `{c}← c.Dec` | `c-← 1`. Niladic.  |
+| `bool← c.Divisible b` | `1` if `b` divides `c`, else `0`. If `b=0`, the result is `1` only if `c` is 0. Visible result; `c` is unchanged. |
 
 ```
     c← ⎕NEW gmpz
@@ -166,15 +173,15 @@ Remember, when `c` is returned, it is `c` itself, not a separate copy.
 
 There are no `<` or `>` methods — use the named forms below or use `<GI`, `>GI`, etc. If `a` is omitted, it defaults to the receiver. If `b` is an APL integer in the signed 64-bit range, a fast(er) signed-integer comparison is used.
 
-| Method | APL equivalent | Returns |
+| Syntax | APL equivalent | Returns |
 | :---- | :---- | :---- |
-| <code><code>[a]&nbsp;c.Cmp &nbsp;b</code></code> | `×a−b` | `¯1, 0 or 1` |
-| <code><code>[a]&nbsp;c.Lt&nbsp; b</code></code> | `a < b` | `0 or 1` |
-| <code>[a]&nbsp;c.Le&nbsp; b</code> | `a ≤ b` | `0 or 1` |
-| <code>[a]&nbsp;c.Eq&nbsp; b</code> | `a = b` | `0 or 1` |
-| <code>[a]&nbsp;c.Ne&nbsp; b</code> | `a ≠ b` | `0 or 1` |
-| <code>[a]&nbsp;c.Ge &nbsp;b</code> | `a ≥ b` | `0 or 1` |
-| <code>[a]&nbsp;c.Gt &nbsp;b</code> | `a > b` | `0 or 1` |
+| <code>rc←&nbsp;{a}&nbsp;c.Cmp&nbsp;b</code> | `×a−b` | `¯1, 0 or 1` |
+| `rc← {a} c.Lt b` | `a < b` | `0 or 1` |
+| `rc← {a} c.Le b` | `a ≤ b` | `0 or 1` |
+| `rc← {a} c.Eq b` | `a = b` | `0 or 1` |
+| `rc← {a} c.Ne b` | `a ≠ b` | `0 or 1` |
+| `rc← {a} c.Ge b` | `a ≥ b` | `0 or 1` |
+| `rc← {a} c.Gt b` | `a > b` | `0 or 1` |
 
 ```
    c.Gt 100                       ⍝ is c > 100 ?
@@ -200,14 +207,14 @@ a.Bits                      ⍝ 0 1 0 0 1   (sign bit first, then most-significa
 
 | Form | Meaning |
 | :---- | :---- |
-| `a.Bit[n]` | Read bit (boolean value) at index `n`.  |
-| `a.Bit[n]← b` | Set  bit at index `n` to `b`, a boolean (1 or 0). |
-| `a.Bit[n1 n2 n3]` | Read  bits at indices `n1 n2 n3`. Indices may be positive or negative. Honours `⎕IO` for positive indices, which select bits from low to high. Negative indices select from the ***high-order*** bits. Index `¯1` is the first HOB, i.e. the sign. |
+| `bit← c.Bit[n]` | Read bit (boolean value) at index `n`.  |
+| `c.Bit[n]← b` | Set bit at index `n` to `b`, a boolean (1 or 0). |
+| `bits← c.Bit[n1 n2 n3]` | Read bits at indices `n1 n2 n3`. Indices may be positive or negative. Honours `⎕IO` for positive indices, which select bits from low to high. Negative indices select from the ***high-order*** bits. Index `¯1` is the first HOB, i.e. the sign. |
 | <code>a.Bit[n1&nbsp;n2&nbsp;n3]←&nbsp;1&nbsp;0&nbsp;1</code><br><code>a.Bit[n1&nbsp;n2&nbsp;n3]←&nbsp;1</code> | Set one or more bits (one value per index, or one value for all). Honours `⎕IO` for positive indices, which select bits from low to high. Negative indices select from the high-order bits. Index `¯1` is the first HOB, i.e. the sign. |
-| `a.Bits` | **All** bits as a boolean vector in two's complement, sign bit first (the reverse of `a.Bit[⍳a.BitLen]`). |
-| `a.Bits← 1 0 1` | Replace **all** the bits of object `a`; the leading bit is the sign. `a.Bits←1` sets `a` to `¯1`; an empty vector sets it to `0`). |
-| `a.ExportBits w` | As `a.Bits` but exactly `w` bits wide (sign-extended), `w ≥ a.BitLen`. `0` means the minimum. |
-| <code>a.ImportBits&nbsp;bits</code> | Same as `a.Bits← bits`. |
+| `bits← c.Bits` | **All** bits as a boolean vector in two's complement, sign bit first (the reverse of `c.Bit[⍳c.BitLen]`). |
+| `c.Bits← 1 0 1` | Replace **all** the bits of object `c`; the leading bit is the sign. `c.Bits←1` sets `c` to `¯1`; an empty vector sets it to `0`. |
+| `bits← c.ExportBits w` | As `c.Bits` but exactly `w` bits wide (sign-extended), `w ≥ c.BitLen`. `0` means the minimum. |
+| `{c}← c.ImportBits bits` | Same as `c.Bits← bits`. Returns `c` (shy **alias**). |
 
 Values assigned to bits must be `0` or `1` (else `badBitValÊ`). Setting a bit beyond the current length to 1 is valid; the object grows automatically. Clearing high-order bits shrinks it.
 
@@ -215,27 +222,27 @@ Note: Although GMP stores values internally in sign-magnitude form, all bitwise 
 
 ### **Whole-number bitwise operations**
 
-| Method | Meaning |
+| Syntax | Meaning |
 | :---- | :---- |
-| `[a] c.And b` | `c ← a ∧ b`, bit by bit |
-| `[a] c.Or b` | `c ← a ∨ b`, bit by bit |
-| `[a] c.Xor b` | `c ← a ≠ b`, bit by bit |
-| `c.Com` | `c ←` bitwise NOT of `c` (that is, `¯1−c`). Niladic, in place. |
-| <code>n←&nbsp;c.PopCount</code> | Number of 1 bits. A negative number has infinitely many, so the result is `gmpz.INFINITE` (Unix: `¯1+2*64`; Windows: `¯1+2*32`). |
-| <code>n←&nbsp;[a]&nbsp;c.HamDist&nbsp;b</code> | Hamming distance: the number of bit positions where `a` and `b` differ (`gmpz.INFINITE` (**an infinite number**) if exactly one is negative). |
+| `{c}← {a} c.And b` | `c ← a ∧ b`, bit by bit.  |
+| `{c}← {a} c.Or b` | `c ← a ∨ b`, bit by bit.  |
+| `{c}← {a} c.Xor b` | `c ← a ≠ b`, bit by bit.  |
+| `{c}← c.Com` | `c ←` bitwise NOT of `c` (that is, `¯1−c`). Niladic, in place.  |
+| `n← c.PopCount` | Number of 1 bits. A negative number has infinitely many, so the result is `gmpz.INFINITE` (Unix: `¯1+2*64`; Windows: `¯1+2*32`). Visible; `c` unchanged. |
+| <code>n←&nbsp;{a}&nbsp;c.HamDist&nbsp;b</code> | Hamming distance: the number of bit positions where `a` and `b` differ (`gmpz.INFINITE` if exactly one is negative). Visible; `c` unchanged. |
 
 ### **Bit methods (alternatives to the Bit property)**
 
 All of these honour the caller's ⎕IO for their bit positions. A position below `⎕IO` signals `badBitIxÊ`.
 
-| Method | Meaning |
+| Syntax | Meaning |
 | :---- | :---- |
-| <code>n←&nbsp;[a]&nbsp;c.TestBit&nbsp;n</code> | Returns bit `n` (`1`\|`0`). A visible result; `a` may be any operand (read-only). |
-| <code>val←&nbsp;c.SetBit&nbsp;n&nbsp;[val]</code> | Sets bit `n` to `val` (`1`\|`0`; default `1)`: `c.SetBit 5` or `c.SetBit 5 0`. Receiver only; shy. |
-| <code>bit←&nbsp;c.ClrBit&nbsp;n</code> | Clears bit `n` (sets it to `0`). Receiver only; shy. |
-| <code>bit←&nbsp;c.Flip&nbsp;n</code> | Complements bit `n`, and returns its new value. Receiver only; shy. |
-| <code>pos←&nbsp;[a]&nbsp;c.Iota&nbsp;bit</code> | Index of the lowest bit equal to bit (`0` or `1`), counted in your `⎕IO`. Visible result. |
-| <code>pos←&nbsp;[a]&nbsp;c.Scan&nbsp;(start&nbsp;bit)</code> | Like Iota, but begins the search at the index `start` (in your `⎕IO`). Visible result. |
+| `bit← {a} c.TestBit n` | Returns (visible) bit `n` (`1`\|`0`) of `a` (`c` if omitted). `a` may be a *gmpz*, APL integer, or integer string (read-only). |
+| `{c}← c.SetBit n [val]` | Sets bit `n` of `c` to `val` (`1`\|`0`; default `1`): `c.SetBit 5` or `c.SetBit 5 0` (the latter clears the bit). Returns `c` (shy **alias**, chainable: `c.Copy.SetBit 5`). Subsumes GMP's *setbit* and *clrbit*. |
+| `{c}← c.Flip n` | Complements bit `n` of `c`. Returns `c` (shy **alias**). |
+| `bit← c.FlipTest n` | Complements bit `n` of `c`, and returns the new ***value*** of that bit (visible). |
+| `pos← {a} c.Iota bit` | Returns (visible) the index of the lowest bit equal to `bit` (`0` or `1`), counted in your `⎕IO`. Like APL `a⍳bit`. |
+| <code>pos←&nbsp;{a}&nbsp;c.Scan&nbsp;(start&nbsp;bit)</code> | Like `Iota`, but begins the search at index `start` (in your `⎕IO`). |
 
 When a searched-for bit is not found, Iota and Scan return `gmpz.INFINITE` (`¯1+2*64` on *Unix* systems, `¯1+2*32` on *Windows*), *not* adjusted for `⎕IO`.
 
@@ -251,18 +258,19 @@ Uses GMP's Mersenne Twister; its state is created on first use of a random numbe
    ⌷r.RandB 256                                ⍝ r ← uniform in 0 ≤ r ≤ 2*256−1
 ```
 
-| Method | Meaning |
+| Syntax | Meaning |
 | :---- | :---- |
-| <code>{rso} r.Rand&nbsp;n</code>  | Produces random numbers from `0` up to `n-1` (`⎕IO←0`) or `1` up to `n` (`⎕IO←1`).  Honours `⎕IO`. Optional `rso` is a ***random state object***, described below. ||
-| <code>{rso} r.RandB&nbsp;e</code> | Produces random numbers from  `(2*0)`...`(¯1+2*e)`, if `⎕IO=0`, or `(2*1)`...`(2*e)`, if `⎕IO=1`. Honours `⎕IO`. |
-| <code>{rso}&nbsp;gmpz.RandSeed&nbsp;seedU8</code> | Seeds with an unsigned 64-bit `seedU8`; returns the old seed (shy) as a string. `RandSeed 0` reseeds from system entropy. |
+| `{c}← {rso} c.Rand b` | Sets `c` to a uniform random integer in `0 ≤ r < b` (`⎕IO←0`) or `1 ≤ r ≤ b` (`⎕IO←1`). Honours `⎕IO`. Optional `rso` is a ***random state object*** (see below). Returns `c` (shy **alias**). Signals `randÊ` if `b ≤ 0`. |
+| `{c}← {rso} c.RandB nbits` | Sets `c` to a uniform random integer in `0 ≤ r < 2*nbits` (`⎕IO←0`), shifted by `⎕IO` as for `Rand`. Honours `⎕IO`. Returns `c` (shy **alias**). Signals `randÊ` if `nbits < 0`. |
+| `rso← gmpz.RSNew seedU8` | Creates a **new** random-state object seeded with `seedU8` (shy result). Pass it as the left argument of `Rand`, `RandB` and `RandSeed`. |
+| <code>old←&nbsp;{rso}&nbsp;gmpz.RandSeed&nbsp;seedU8</code> | Seeds with an unsigned `seedU8`; returns the old seed (shy) as a string. `RandSeed 0` reseeds from system entropy. |
 
 By default, there is a shared *random-state object*, `rso`, for all calls 
 to methods `Rand, RandB,` and `RandSeed`;
-all calls to these methods for any object alters that shared state. The user can establish any number of additional
+all calls to these methods for any object alter that shared state. The user can establish any number of additional
 `rso`'s using the call 
 
-&emsp;&ensp;<code>rso← RSNew seedU8</code>, where <code>seedU8</code> is an unsigned integer.
+&emsp;&ensp;`rso← gmpz.RSNew seedU8`, where `seedU8` is an unsigned integer.
 
 `RSNew` creates a new `rso` and calls `RandSeed seedU8` (see above).
 That new `rso` can be passed as the *left* argument to each of the methods above. ***Non-shared `rso`'s are explored no further here.***
@@ -275,31 +283,41 @@ That new `rso` can be passed as the *left* argument to each of the methods above
    rc← c.ProbabPrime 15       ⍝ See note below.
    c.NextPrime n              ⍝ c ← next prime > n
    c.PrevPrime n              ⍝ c ← greatest prime < n. See below.
-   (c rc)← c.PrevPrime2 n     ⍝ Like PrevPrime, but also returns the result of `ProbabPrime`.
-   rc← [a] c.Jacobi b         ⍝ Jacobi symbol (a/b): ¯1, 0 or 1. b must be odd (badAplÊ if even).
-   rc← [a] c.Invert m         ⍝ modular inverse (see §3)
+   (c rc)← c.PrevPrime2 n     ⍝ Equiv to ⌽(c.ProbabPrime 0)(c.PrevPrime n)
+   rc← {a} c.Jacobi b         ⍝ Jacobi symbol (a/b): ¯1, 0 or 1. 
+                              ⍝ b must be odd (badAplÊ if even).
+   rc← {a} c.Invert m         ⍝ modular inverse (see §3)
 ```
+
+| Syntax | Meaning |
+| :---- | :---- |
+| <code>rc←&nbsp;c.ProbabPrime&nbsp;reps</code> | Tests the receiver `c`. Returns `2` (definitely prime), `1` (probably prime), or `0` (not prime), visible. `reps` is required: `⍬` or `0` means the default 24; 15–50 is usual. |
+| `{c}← c.NextPrime b` | Sets `c` to the next (pseudo)prime greater than `b`. Returns `c` (shy **alias**). |
+| `{c}← c.PrevPrime b` | Sets `c` to the greatest (pseudo)prime strictly less than `b`. Returns `c` (shy **alias**). Signals `noPrevPrimeÊ` if there is none (`b ≤ 2`). |
+| `(c rc)← c.PrevPrime2 b` | Like `PrevPrime`, but returns the pair `c rc` (visible): `c` is the receiver (an **alias**, overwritten) and `rc` is the certainty (`2`/`1`, or `0` with `c` meaningless if there is no previous prime). Never signals `noPrevPrimeÊ`. |
+| `rc← {a} c.Jacobi b` | Jacobi symbol `(a/b)`: `¯1`, `0` or `1` (visible). `b` must be odd (`badAplÊ` if even). `c` is unchanged. |
+| `rc← {a} c.Invert m` | Modular inverse; see §3. |
 
 * `c.ProbabPrime n` performs `n` iterations of various tests to increase the confidence that the number `c` is prime. By default, when `n` is shown as `0` or `⍬`, `24` such tests are conducted; reasonable values of `n` are typically between `15` and `50`. ProbabPrime returns `2` (**definitely prime**), `1` (**possibly prime**), or `0` (**not prime**).
 
-* PrevPrime relies on GMP's mpz\_prevprime (GMP 6.3+), which sets `c` to the greatest prime strictly less than `n`. If there is no such prime (`n` is `2`), PrevPrime signals `noPrevPrimeÊ`.
+* `PrevPrime` relies on GMP's mpz\_prevprime (GMP 6.3+), which sets `c` to the greatest prime strictly less than `n`. If there is no such prime (`n` is `2`), PrevPrime signals `noPrevPrimeÊ`.
 
-* PrevPrime2 returns `mpz rc` where `rc` is the `ProbabPrime` return code. If there is no previous prime, the result is `2 0`.
+* `PrevPrime2` returns `mpz rc` where `rc` is the `ProbabPrime` return code. If there is no previous prime, the result is `2 0`.
 
-* For ProbabPrime, Jacobi (when `a` is omitted), and Divisible, `c` is the number being tested.
+* For `ProbabPrime`, `Jacobi` (when `a` is omitted), and `Divisible`, `c` is the number being tested.
 
 ### **Further number theory**
 
-| Method | Meaning |
+| Syntax | Meaning |
 | :---- | :---- |
-| <code>[n]&nbsp;c.Bin&nbsp;k</code> | `c ← n choose k` (n defaults to c; n may be negative — the generalised binomial). k a non-negative integer (badUIntÊ otherwise). APL's `k!n` is `n c.Bin k`. |
-| <code>c.Fib&nbsp;n</code> | `c ←` the n-th Fibonacci number (`Fib 0` is 0, `Fib 1` is 1). |
-| <code>c.Primorial&nbsp;n</code> | `c ←` the product of all primes ≤ n. |
-| <code>rem←&nbsp;c.SqrtRem&nbsp;b</code> | Sets `c ← ⌊√b` and (shyly) returns a new gmpz `rem ← b − c*2`. Signals `sqrtNegÊ` if `b<0`. |
-| <code>st←&nbsp;[a]&nbsp;c.GcdExt&nbsp;b</code> | Extended gcd: `c ← a∨b`, and the (shy) pair `st← s t` of new gmpz's with `(a×s)+(b×t) = c`. |
-| <code>bool←&nbsp;c.IsSquare</code> | Is `c` a perfect square? (`0` is a perfect square; negative integers are not.) |
-| <code>bool←&nbsp;c.IsPower</code> | True if `c` is a perfect power `c ≡ x*k`, where `x>0` and `k>1`. (GMP defines `0` and `1` as perfect powers; `x<0`, only if `k` is an odd power.) |
-| <code>bool←&nbsp;[a]&nbsp;c.Congruent&nbsp;(b&nbsp;m)</code> | Is `a ≡ b (mod m)`? With `m=0`, true only if `a=b`. |
+| `{c}← {n} c.Bin k` | `c ← n choose k` (`n` defaults to `c`; `n` may be negative — the generalised binomial). `k` a non-negative integer (`badUIntÊ` otherwise). APL's `k!n` is `n c.Bin k`.  |
+| `{c}← c.Fib n` | `c ←` the n-th Fibonacci number (`Fib 0` is 0, `Fib 1` is 1).  |
+| `{c}← c.Primorial n` | `c ←` the product of all primes ≤ n.  |
+| `rem← c.SqrtRem b` | Sets `c ← ⌊√b` and returns a **new** *gmpz* `rem ← b − c*2` (shy). Signals `sqrtNegÊ` if `b<0`. |
+| `st← {a} c.GcdExt b` | Extended gcd: sets `c ← a∨b` and returns the pair `st ← s t` of **new** *gmpz* coefficients (shy), such that `(a×s)+(b×t) = c`. |
+| `bool← c.IsSquare` | Is `c` a perfect square? (`0` is a perfect square; negative integers are not.) Visible; `c` unchanged. |
+| `bool← c.IsPower` | True if `c` is a perfect power `c ≡ x*k`, where `x>0` and `k>1`. (GMP defines `0` and `1` as perfect powers; `x<0` only if `k` is an odd power.) Visible; `c` unchanged. |
+| <code>bool←&nbsp;{a}&nbsp;c.Congruent&nbsp;(b&nbsp;m)</code> | Is `a ≡ b (mod m)`? With `m=0`, true only if `a=b`. Visible; `c` unchanged. |
 
 ```
    c← ⎕NEW gmpz
@@ -321,49 +339,47 @@ GI wraps the methods so they read like APL primitives. Arguments are never modif
     7 <GI x                        ⍝ comparison → 0/1
 ```
 
-<small>
 
-| Dyadic | Meaning | Monadic | Meaning<  |
+| Dyadic | Meaning | Monadic | Meaning  |
 | :---- | :---- | :---- | :---- |
-| <code>a&nbsp;+GI&nbsp;b</code> | `a+b` | | |
-| <code>a&nbsp;-GI&nbsp;b</code> | `a−b` | `-GI b` | negate |
-| <code>a&nbsp;×GI&nbsp;b</code> | `a×b` |  `×GI b` | signum (APL int) |
-| | |  `?GI b` | random number:<br><small>if `b>0`, in \[`0`,&nbsp;`b`);<br>if `b<0`, in \[`0`,&nbsp;`2*\|b`) (`RandB`).`b` may not be `0`.</small> | | |
-| <code>a&nbsp;÷GI&nbsp;b</code> | `⌊a÷b` (floored) | | |
-| <code>a&nbsp;!GI&nbsp;b</code> | `a!b` as in APL: `b` choose `a` (`3!GI 5` is `10`) | `!GI b` | factorial |
-| <code>a ÷∘\|GI b</code> | division and remainder: a 2-vector of new gmpz's, <small>see note \[1\].</small> | | | 
-| <code>a&nbsp;*GI&nbsp;b</code> | `a*b` <small>(`b` may be `÷n`)</small> |
-| <code>a&nbsp;<GI&nbsp;b</code> | Like APL `⍺<b`.  | `<GI b` | `b−1` |
+| `a +GI b` | `a+b` | | |
+| `a -GI b` | `a−b` | `-GI b` | negate |
+| `a ×GI b` | `a×b` |  `×GI b` | signum (APL int) |
+| | |  `?GI b` | random number:<br><small>if `b>0`, in \[`0`,&nbsp;`b`);<br>if `b<0`, in \[`0`,&nbsp;`2*\|b`) (`RandB`).<br>if `b=0`, returns the current random seed.</small> | | |
+| `a ÷GI b` | `⌊a÷b` (floored) | | |
+| `a ÷∘\|GI b` | division and remainder: a 2-vector of new gmpz's, <small>see note \[1\].</small> | | | 
+| `a !GI b` | `a!b` as in APL: `b` choose `a` (`3!GI 5` is `10`) | `!GI b` | factorial |
+| `a *GI b` | `a*b` <small>(`b` may be `÷n`)</small> |
+| `a <GI b` | Like APL `⍺<b`.  | `<GI b` | `b−1` |
 | `≤ = ≥ > ≠` | Like `a<GI b`, returning `0` or `1` | `>GI b` | `b+1` |
-| <code>a&nbsp;∨GI&nbsp;b</code> | <small>greatest common divisor</small>, `a∨b` |
-| <code>a&nbsp;∧GI&nbsp;b</code> | <small>lowest common multiple</small>, `a∧b` | | |
-| <code>a \|GI b</code> | `a\|b` (`a` is the modulus) |  `\|GI b` | absolute value |
-| <code>a&nbsp;≢GI&nbsp;b</code> | length of the string of `b` in base `a` (APL int) | `≢GI b` | string length (`b.StrLen`, an APL int) |
+| `a ∨GI b` | <small>greatest common divisor</small>, `a∨b` |
+| `a ∧GI b` | <small>lowest common multiple</small>, `a∧b` | | |
+| `a \|GI b` | `a\|b` (`a` is the modulus) |  `\|GI b` | absolute value |
+| `a ≢GI b` | length of the string of `b` in base `a` (APL int) | `≢GI b` | string length (`b.StrLen`, an APL int) |
 | | | `⍎GI b` | `b` as an APL int (`IntDF`); signals an error if it does not fit | 
 | | | <code>⎕VFI&nbsp;GI&nbsp;b</code> | `ok int` as `b.VFI`, never errors |
-| <code>a&nbsp;⌽GI&nbsp;b</code> | shift `b` by `a` bits, `a` a pos. or neg. int |
-| <code>a&nbsp;*∘\|GI&nbsp;(b&nbsp;m)</code> | `m\|a×b` (MulM) | |
-| <code>a&nbsp;×∘\|GI&nbsp;(b&nbsp;m)</code> | `m\|a×b`. Not an intrinsic; uses Mul and Mod| |
-| <code>m&nbsp;\|∘*GI&nbsp;(a&nbsp;b)</code> | `m\|a*b` (PowM) | 
-| <code>m&nbsp;\|∘×GI&nbsp;(a&nbsp;b)</code> | `m\|a×b`.| | | 
-| <code>a&nbsp;+∘×\|GI&nbsp;(b&nbsp;c)</code> | `a+←b×c` (AddMul) |
-| <code>a&nbsp;-∘×\|GI&nbsp;(b&nbsp;c)</code> | `a-←b×c` (SubMul) |
-| <code>a&nbsp;⍳GI&nbsp;i</code> | position of the lowest bit of `a` equal to `i` (`0` or `1`); `¯1+2*64` if none (APL int) | 
+| `a ⌽GI b` | shift `b` by `a` bits, `a` a pos. or neg. int |
+| `a *∘\|GI (e m)` | `m\|a*e` (PowM) | |
+| `a ×∘\|GI (b m)` | `m\|a×b`. Not an intrinsic; uses Mul and Mod| |
+| `m \|∘*GI (a b)` | `m\|a*b` (PowM) | 
+| `m \|∘×GI (a b)` | `m\|a×b`.| | | 
+| `a +∘×GI (b1 b2)` | `a+b1×b2` (AddMul; fresh result) |
+| `a -∘×GI (b1 b2)` | `a-b1×b2` (SubMul; fresh result) |
+| `a ⍳GI i` | position of the lowest bit of `a` equal to `i` (`0` or `1`); `¯1+2*64` if none (APL int) | 
 | | |  `⎕UCS GI b` | `b` a *gmpz*: Convert gmp int to APL Unicode string via *UTF-8*;<br>`b` a char or int vector: Convert string `s` (or `⎕UCS s`) to a *gmpz* int via *UTF-8*. |
-| <code>a&nbsp;⌷GI&nbsp;b</code> | bit `a` of `b` (`b.Bit[a]`; APL `0`or `1`). <small>Access low-order bits first. See note \[2\].</small>| `⌷GI b` | `b` as a two's complement bit vector, `b.Bits`. <small>Sign bit and high-order bits first.</small> See note \[2\].|
+| `a ⌷GI b` | bit `a` of `b` (`b.Bit[a]`; APL `0`or `1`). <small>Access low-order bits first. See note \[2\].</small>| `⌷GI b` | `b` as a two's complement bit vector, `b.Bits`. <small>Sign bit and high-order bits first.</small> See note \[2\].|
 | | | `~GI b` | bitwise NOT of `b`, i.e. `¯1−b` |
-| <code>a&nbsp;⌈GI&nbsp;b</code> | the larger of `a` and `b`  |
-| <code>a&nbsp;⌊GI&nbsp;b</code> | the smaller of `a` and `b` |
-| <code>a&nbsp;⊥GI&nbsp;b</code> | ***decode:*** convert obj `b` ***to an APL integer string*** in base `a` |`⊥GI b` | ***decode:*** convert obj `b` to an APL integer string in base `10` |
-| <code>a&nbsp;⊤GI&nbsp;b</code> | ***encode:*** convert the base `a` object `b` to a gmpz  | `⊤GI b` | ***encode:*** convert the base `10` object `b`  to a gmpz |
-| `a ○GI b`<br>`○` <small><small>is the APL *circle*</small></small>|<code>a=&nbsp;1</code>: <small> find *next* prime after `b`</small>;<br>`a=¯1`: <small>find prime *previous* to `b`</small>;<br><code>a=&nbsp;0</code>: <small>check if `b` is probably a prime (with default iterations: 24)</small></small> |  `○GI b` | Is `b` probably a prime? |
+| `a ⌈GI b` | the larger of `a` and `b`  |
+| `a ⌊GI b` | the smaller of `a` and `b` |
+| `a ⊥GI b` | ***decode:*** convert obj `b` ***to an APL integer string*** in base `a` |`⊥GI b` | ***decode:*** convert obj `b` to an APL integer string in base `10` |
+| `a ⊤GI b` | ***encode:*** convert the base `a` object `b` to a gmpz  | `⊤GI b` | ***encode:*** convert the base `10` object `b`  to a gmpz |
+| <code>a&nbsp;○GI&nbsp;b</code><br><code>○</code> <small><small>is the APL *circle*</small></small>|<code>a=&nbsp;1</code>: <small> returns *next* prime after `b`</small>;<br>`a=¯1`: <small>returns prime *previous* to `b`</small>;<br><code>a=&nbsp;0</code>: <small>determines if `b` is probably a prime (iter'ns:: 24) |  `○GI b` | Is `b`  probably prime (iter'ns: 24)? Returns an APL int: `2` (probably), `1` (may be), `0` (not) prime.|
 
 Note \[1\]: `(mpz mpz)← a ÷∘|GI b` returns two gmpz's: `( (⌊a÷b), (⌊b|a) )` (calls `DivRem`).
 
 Note \[2\]: `⌷GI` accesses APL boolean values. Compare `⌷` applied to a *gmpz* object, which returns a base-10 string.
 
 Use *gmpz* methods directly when you want to avoid allocating a new object per operation. An unsupported glyph signals `unknownÊ`.
-</small>
 
 ## **9\.  Errors**
 
@@ -393,22 +409,21 @@ Errors in public methods are trapped and re-signalled up the line, so ⎕DMX poi
 | randSeedÊ | 11 | Seed can't be converted to an unsigned integer |
 | randÊ | 11 | Arg must be positive (Rand bound ≤ 0, or RandB bits `< 0`) |
 | randStateÊ | 11 | Unable to initialise random # state |
-| randActiveÊ | 911 | Internal logic error: only one randState instance is allowed. |
 | unknownÊ | 11 | Unsupported glyph in GI |
 
 ## **10\.  Quick reference and gotchas**
 
-1. In `a c.Op b`, `c` is the destination and is overwritten and `a` is the left operand; in `c.Op b` the receiver is both the left operand and the destination.
-2. Res (`|`) and Shift (`⌽`) require a left argument; most other dyadic methods default it to the receiver. Neg, Abs, Com, Inc and Dec are niladic. Fac, NextPrime, PrevPrime, Rand, RandB and ProbabPrime take only a right argument.
-3. Shy results: the in-place arithmetic methods, DivRem, Fac, SetBit, ClrBit, Flip, Rand, RandB and RandSeed print nothing in the session. Assign the result, or use `⌷` to see a value. Predicates and queries (Even, Odd, Divisible, TestBit, Iota, Scan, ProbabPrime, Cmp and friends, Signum, Jacobi, Invert) are visible.
+1. In `a c.Op b`, `c` is the destination and is overwritten and `a` is the left argument; in `c.Op b` the receiver is both the left argument and the destination.
+2. Res (`|`), Shift/ShiftFloor (`⌽`) and AddMul/SubMul require a left argument; most other dyadic methods default it to the receiver. Neg, Abs, Com, Inc, Dec and Sqrt are niladic. Fac, Fib, Primorial, NextPrime, PrevPrime, PrevPrime2, SqrtRem, Rand, RandB, ProbabPrime and Divisible take only a right argument (plus an optional `rso` for Rand/RandB).
+3. Shy results print nothing in the session: every `{c}←` in-place method (arithmetic, `Set`, `SetBit`, `Flip`, `ImportBits`, `ImportUnicode`, `Rand`, `RandB`, …) returns `c` itself as an **alias** and can be chained; `DivRem`/`SqrtRem` (`rem`), `GcdExt` (`st`), `RSNew` (`rso`) and `RandSeed` (`old`) return shy *new* values. Assign the result, or use `⌷` to see a value. Predicates and queries (`Even`, `Odd`, `Divisible`, `TestBit`, `FlipTest`, `Iota`, `Scan`, `ProbabPrime`, `IsSquare`, `IsPower`, `Congruent`, `Cmp` and friends, `Signum`, `Jacobi`, `Invert`, `PopCount`, `HamDist`) are visible and leave `c` unchanged (except `Invert`, which overwrites `c`).
 4. Pow's exponent must be an APL non-negative integer `n` or `÷n` (for roots, as in APL). Negative exponents are invalid.
-5. DivRem divisors may be any supported operand type and must be non-zero (`divZÊ` if **0**).
+5. DivRem divisors may be any supported argument type and must be non-zero (`divZÊ` if **0**).
 6. Use `⌷a` to see the final (string) value. It is more efficient to keep working with gmpz objects, so that no unnecessary conversions to and from strings are needed.
 7. Strings may use the high minus `¯` on input; it is converted to `-` by gmpz utilities.
-8. The base (2 through 62) can be specified when importing numeric strings; it is not allowed for other operand types.
+8. The base (2 through 62) can be specified when importing numeric strings; it is not allowed for other argument types.
 9. `a.IntL` only succeeds when the value fits a C long (signed 64-bit); `a.IntDF` allows up to 34 digits. Use **VFI** to test safely. Set `⎕FR←1287` in your session if you manipulate integers beyond `2*53`.
 10. Copy, don't assign: `b←a` aliases; `b←a.Copy` copies.
-11. `⎕IO`: only the bit-position methods (Bit, TestBit, SetBit, ClrBit, Flip, Iota, Scan) and Rand/RandB depend on `⎕IO`.
+11. `⎕IO`: only the bit-position methods (Bit, TestBit, SetBit, Flip, FlipTest, Iota, Scan) and Rand/RandB depend on `⎕IO`.
 12. Objects are lost on `)SAVE`/`)LOAD`; huge arguments can exhaust memory and stop the session (see §1).
 13. **Thread safety:** Class-level scratch buffers, `Rand`, `RandB`, `RandSeed`, and `GI` expressions are thread-safe across Dyalog threads (`&`). If two threads mutate the ***same*** *gmpz* instance concurrently, guard access to that instance with `:Hold` (or give each thread its own copy).
 
@@ -456,7 +471,7 @@ On a Mac with 4 "performance" cores (and 6 "efficiency" cores), large GMP operat
 ## **Appendix: Example Code** 
 
 We provide two examples: one, demonstrating *gmpz* methods and the other, 
-the use of *GI* operands (functions). Both show (simplified) encryption/decryption algorithms,
+the use of the *GI* operator. Both show (simplified) encryption/decryption algorithms,
 which are natural use cases for large integer calculations. Both demonstrate: 
 
 * initialization of objects,

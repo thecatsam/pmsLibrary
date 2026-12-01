@@ -281,16 +281,16 @@ big← '123456789012345678901234567890'
    :Else
       rep,← ⊂'**FAIL: Signum / Even / Odd / Inc / Dec section — unexpected error EN ',(⍕⎕DMX.EN),' Message: ',⎕DMX.Message
    :EndTrap
-⍝ ── 6. Add / Sub / Mul (incl. big numbers, in-place, left operand) ─
+⍝ ── 6. Add / Sub / Mul (incl. big numbers, in-place, left argument) ─
    :Trap 0
       c← ⎕NEW gmpz 12
       rep,← ⊂Chk(⊂'Add 12+30')(⊂'42')(⊂(⌷(c.Add 30)))
       c← ⎕NEW gmpz 12
-      rep,← ⊂Chk(⊂'Add string operand')(⊂'42')(⊂(⌷(c.Add'30')))
+      rep,← ⊂Chk(⊂'Add string argument')(⊂'42')(⊂(⌷(c.Add'30')))
       c← ⎕NEW gmpz 12
-      rep,← ⊂Chk(⊂'Add gmpz operand')(⊂'42')(⊂(⌷(c.Add(⎕NEW gmpz 30))))
+      rep,← ⊂Chk(⊂'Add gmpz argument')(⊂'42')(⊂(⌷(c.Add(⎕NEW gmpz 30))))
       c← ⎕NEW gmpz 0
-      rep,← ⊂Chk(⊂'Left operand: 10 c.Add 32')(⊂'42')(⊂(⌷(10 c.Add 32)))
+      rep,← ⊂Chk(⊂'Left argument: 10 c.Add 32')(⊂'42')(⊂(⌷(10 c.Add 32)))
       c← ⎕NEW gmpz 50
       rep,← ⊂Chk(⊂'Sub 50-8')(⊂'42')(⊂(⌷(c.Sub 8)))
       c← ⎕NEW gmpz 0
@@ -304,12 +304,12 @@ big← '123456789012345678901234567890'
       c← ⎕NEW gmpz 42
       a← ⎕NEW gmpz 10
       c.Add a
-      rep,← ⊂Chk(⊂'In-place: receiver changed, operand unchanged')(⊂'10')(⊂(⌷a))
+      rep,← ⊂Chk(⊂'In-place: receiver changed, argument unchanged')(⊂'10')(⊂(⌷a))
       rep,← ⊂Chk(⊂'In-place: receiver is 52')(⊂'52')(⊂(⌷c))
       c← ⎕NEW gmpz 21
-      rep,← ⊂Chk(⊂'Receiver as both operands: c c.Mul c')(⊂'441')(⊂(⌷(c c.Mul c)))
+      rep,← ⊂Chk(⊂'Receiver as both arguments: c c.Mul c')(⊂'441')(⊂(⌷(c c.Mul c)))
       c← ⎕NEW gmpz 5
-      rep,← ⊂Chk(⊂'Add decimal float operand 2*70')(⊂'1180591620717411303429')(⊂(⌷(c.Add(2*70))))
+      rep,← ⊂Chk(⊂'Add decimal float argument 2*70')(⊂'1180591620717411303429')(⊂(⌷(c.Add(2*70))))
    :Else
       rep,← ⊂'**FAIL: Add / Sub / Mul section — unexpected error EN ',(⍕⎕DMX.EN),' Message: ',⎕DMX.Message
    :EndTrap
@@ -360,7 +360,7 @@ big← '123456789012345678901234567890'
    :Else
       rep,← ⊂'**FAIL: Gcd / Lcm section — unexpected error EN ',(⍕⎕DMX.EN),' Message: ',⎕DMX.Message
    :EndTrap
-⍝ ── 9. Pow / PowM / roots ────────────────────────────────────────
+⍝ ── 9. Pow / PowM / roots / Sqrt ────────────────────────────────────────
    :Trap 0
       c← ⎕NEW gmpz 2
       rep,← ⊂Chk(⊂'Pow 2*10 = 1024')(⊂'1024')(⊂(⌷(c.Pow 10)))
@@ -380,10 +380,14 @@ big← '123456789012345678901234567890'
       rep,← ⊂Chk(⊂'PowM 2*10 mod 1000 = 24')(⊂'24')(⊂(⌷(c.PowM 10 1000)))
       c← ⎕NEW gmpz 3
       rep,← ⊂Chk(⊂'PowM 3*5 mod 7 = 5')(⊂'5')(⊂(⌷(c.PowM 5 7)))
+      c← ⎕NEW gmpz 16
+      rep,← ⊂Chk(⊂'Sqrt 16 = 4 (niladic, in place)')(⊂'4')(⊂(⌷(c.Sqrt)))
+      c← ⎕NEW gmpz 17
+      rep,← ⊂Chk(⊂'Sqrt 17 truncates to 4')(⊂'4')(⊂(⌷(c.Sqrt)))
    :Else
       rep,← ⊂'**FAIL: Pow / PowM section — unexpected error EN ',(⍕⎕DMX.EN),' Message: ',⎕DMX.Message
    :EndTrap
-⍝ ── 10. Res / Invert ────────────────────────────────────────────
+⍝ ── 10. Res / Invert / MulM / AddMul / SubMul ────────────────────────────────────────────
    :Trap 0
       c← ⎕NEW gmpz 0
       rep,← ⊂Chk(⊂'Res 7|¯2 = 5 (sign follows modulus)')(⊂'5')(⊂(⌷(7 c.Res ¯2)))
@@ -404,6 +408,14 @@ big← '123456789012345678901234567890'
       c← ⎕NEW gmpz 2
       rc← c.Invert 4
       rep,← ⊂Chk(⊂'Invert 2 mod 4 has no inverse, returns 0')(⊂0)(⊂rc)
+      c← ⎕NEW gmpz 0
+      rep,← ⊂Chk(⊂'MulM dyadic: 3 c.MulM 4 100 = 12')(⊂'12')(⊂(⌷(3 c.MulM 4 100)))
+      c← ⎕NEW gmpz 3
+      rep,← ⊂Chk(⊂'MulM monadic (a defaults to c): c.MulM 4 100 = 12')(⊂'12')(⊂(⌷(c.MulM 4 100)))
+      c← ⎕NEW gmpz 10
+      rep,← ⊂Chk(⊂'AddMul: 10 + 2×3 = 16 (augments c)')(⊂'16')(⊂(⌷(2 c.AddMul 3)))
+      c← ⎕NEW gmpz 10
+      rep,← ⊂Chk(⊂'SubMul: 10 − 2×3 = 4 (augments c)')(⊂'4')(⊂(⌷(2 c.SubMul 3)))
    :Else
       rep,← ⊂'**FAIL: Res / Invert section — unexpected error EN ',(⍕⎕DMX.EN),' Message: ',⎕DMX.Message
    :EndTrap
@@ -432,38 +444,50 @@ big← '123456789012345678901234567890'
    :Else
       rep,← ⊂'**FAIL: Shift section — unexpected error EN ',(⍕⎕DMX.EN),' Message: ',⎕DMX.Message
    :EndTrap
-⍝ ── 12. TestBit / SetBit / ClrBit / Flip (⎕IO←0) ─────────────────
+⍝ ── 12. TestBit / SetBit / Flip / FlipTest (⎕IO←0) ──────────────
+⍝    Current contract (see Readme §2/§5):
+⍝      {c}← c.SetBit ix [val]  and  {c}← c.Flip ix  return c itself (shy alias, chainable);
+⍝      bit← c.FlipTest ix  returns the NEW bit value (visible);
+⍝      clearing a bit is SetBit ix 0 — there is no ClrBit method.
    :Trap 0
       c← ⎕NEW gmpz 10
       rep,← ⊂Chk(⊂'TestBit 1 of 10 = 1')(⊂1)(⊂(c.TestBit 1))
       rep,← ⊂Chk(⊂'TestBit 0 of 10 = 0')(⊂0)(⊂(c.TestBit 0))
       rep,← ⊂Chk(⊂'TestBit 3 of 10 = 1')(⊂1)(⊂(c.TestBit 3))
-      rep,← ⊂Chk(⊂'TestBit with a left operand: 5 c.TestBit 0')(⊂1)(⊂(5 c.TestBit 0))
+      rep,← ⊂Chk(⊂'TestBit with a left argument: 5 c.TestBit 0')(⊂1)(⊂(5 c.TestBit 0))
       c← ⎕NEW gmpz 10
       v← c.SetBit 0
-      rep,← ⊂Chk(⊂'SetBit 0 returns 1')(⊂1)(⊂v)
+      rep,← ⊂Chk(⊂'SetBit 0 returns c itself (shy alias)')(⊂1)(⊂(v≡c))
       rep,← ⊂Chk(⊂'SetBit 0: 10 becomes 11')(⊂'11')(⊂(⌷c))
       c← ⎕NEW gmpz 10
       v← c.SetBit 1 0
-      rep,← ⊂Chk(⊂'SetBit 1 0 returns 0')(⊂0)(⊂v)
-      rep,← ⊂Chk(⊂'SetBit 1 0: 10 becomes 8')(⊂'8')(⊂(⌷c))
-      c← ⎕NEW gmpz 10
-      v← c.ClrBit 1
-      rep,← ⊂Chk(⊂'ClrBit 1 returns 0')(⊂0)(⊂v)
-      rep,← ⊂Chk(⊂'ClrBit 1: 10 becomes 8')(⊂'8')(⊂(⌷c))
+      rep,← ⊂Chk(⊂'SetBit 1 0 (clear) returns c itself (shy alias)')(⊂1)(⊂(v≡c))
+      rep,← ⊂Chk(⊂'SetBit 1 0 (clear): 10 becomes 8')(⊂'8')(⊂(⌷c))
       c← ⎕NEW gmpz 10
       v← c.Flip 0
-      rep,← ⊂Chk(⊂'Flip 0 returns new bit 1')(⊂1)(⊂v)
+      rep,← ⊂Chk(⊂'Flip 0 returns c itself (shy alias)')(⊂1)(⊂(v≡c))
       rep,← ⊂Chk(⊂'Flip 0: 10 becomes 11')(⊂'11')(⊂(⌷c))
       c← ⎕NEW gmpz 10
       v← c.Flip 1
-      rep,← ⊂Chk(⊂'Flip 1 returns new bit 0')(⊂0)(⊂v)
+      rep,← ⊂Chk(⊂'Flip 1 returns c itself (shy alias)')(⊂1)(⊂(v≡c))
       rep,← ⊂Chk(⊂'Flip 1: 10 becomes 8')(⊂'8')(⊂(⌷c))
+      c← ⎕NEW gmpz 10
+      v← c.FlipTest 0
+      rep,← ⊂Chk(⊂'FlipTest 0 returns new bit 1')(⊂1)(⊂v)
+      rep,← ⊂Chk(⊂'FlipTest 0: 10 becomes 11')(⊂'11')(⊂(⌷c))
+      c← ⎕NEW gmpz 10
+      v← c.FlipTest 1
+      rep,← ⊂Chk(⊂'FlipTest 1 returns new bit 0')(⊂0)(⊂v)
+      rep,← ⊂Chk(⊂'FlipTest 1: 10 becomes 8')(⊂'8')(⊂(⌷c))
+      c← ⎕NEW gmpz 10
+      x← c.Copy.SetBit 0
+      rep,← ⊂Chk(⊂'Chaining: c.Copy.SetBit 0 sets bit in the copy')(⊂'11')(⊂(⌷x))
+      rep,← ⊂Chk(⊂'Chaining: original c unchanged by Copy.SetBit')(⊂'10')(⊂(⌷c))
       c← ⎕NEW gmpz 0
       c.SetBit 100
       rep,← ⊂Chk(⊂'SetBit 100 grows the object to 2*100')(⊂'1267650600228229401496703205376')(⊂(⌷c))
    :Else
-      rep,← ⊂'**FAIL: TestBit / SetBit / ClrBit / Flip section — unexpected error EN ',(⍕⎕DMX.EN),' Message: ',⎕DMX.Message
+      rep,← ⊂'**FAIL: TestBit / SetBit / Flip / FlipTest section — unexpected error EN ',(⍕⎕DMX.EN),' Message: ',⎕DMX.Message
    :EndTrap
 ⍝ ── 13. Scan / Iota (⎕IO←0) ─────────────────────────────────────
    :Trap 0
@@ -562,6 +586,10 @@ big← '123456789012345678901234567890'
       rep,← ⊂Chk(⊂'ExportBits 8 sign-extends: 5 = 0 0 0 0 0 1 0 1')(⊂0 0 0 0 0 1 0 1)(⊂(c.ExportBits 8))
       c← ⎕NEW gmpz ¯5
       rep,← ⊂Chk(⊂'ExportBits 8 sign-extends: ¯5 = 1 1 1 1 1 0 1 1')(⊂1 1 1 1 1 0 1 1)(⊂(c.ExportBits 8))
+      c← ⎕NEW gmpz 0
+      v← c.ImportBits 0 1 0 1
+      rep,← ⊂Chk(⊂'ImportBits returns c itself (shy alias)')(⊂1)(⊂(v≡c))
+      rep,← ⊂Chk(⊂'ImportBits 0 1 0 1 sets 5')(⊂'5')(⊂(⌷c))
    :Else
       rep,← ⊂'**FAIL: Bits section — unexpected error EN ',(⍕⎕DMX.EN),' Message: ',⎕DMX.Message
    :EndTrap
@@ -1091,7 +1119,7 @@ big← '123456789012345678901234567890'
       err← ⎕DMX.EN
    :EndTrap
    rep,← ⊂Chk(⊂'Shift 1.5 (non-integer shift) → shiftÊ EN 11')(⊂11)(⊂err)
-⍝ ── 27. Com / PopCount / HamDist / Float / ShiftFloor ───────────
+⍝ ── 26. Com / PopCount / HamDist / Float / ShiftFloor ───────────
    :Trap 0
       c← ⎕NEW gmpz 5
       rep,← ⊂Chk(⊂'Com 5 = ¯6')(⊂'¯6')(⊂(⌷c.Com))
@@ -1109,7 +1137,7 @@ big← '123456789012345678901234567890'
       rep,← ⊂Chk(⊂'PopCount of a negative = UL_MAX (infinitely many 1 bits)')(⊂¯1+2*gmpz.WINDOWS⊃64 32)(⊂(c.PopCount))
       c← ⎕NEW gmpz 255
       rep,← ⊂Chk(⊂'HamDist 255 15 = 4')(⊂4)(⊂(c.HamDist 15))
-      rep,← ⊂Chk(⊂'HamDist with left operand: 10 vs 12 = 2')(⊂2)(⊂(10 c.HamDist 12))
+      rep,← ⊂Chk(⊂'HamDist with left argument: 10 vs 12 = 2')(⊂2)(⊂(10 c.HamDist 12))
       c← ⎕NEW gmpz 123
       rep,← ⊂Chk(⊂'Float 123')(⊂123)(⊂(c.Float))
       c← ⎕NEW gmpz'18446744073709551616'
@@ -1125,7 +1153,7 @@ big← '123456789012345678901234567890'
    :Else
       rep,← ⊂'**FAIL: Com / PopCount / HamDist / Float / ShiftFloor section — unexpected error EN ',(⍕⎕DMX.EN),' Message: ',⎕DMX.Message
    :EndTrap
-⍝ ── 28. Bin / Fib / Primorial / SqrtRem / IsSquare / IsPower / GcdExt / Divexact / Congruent ─
+⍝ ── 27. Bin / Fib / Primorial / SqrtRem / IsSquare / IsPower / GcdExt / Divexact / Congruent ─
    :Trap 0
       c← ⎕NEW gmpz 0
       rep,← ⊂Chk(⊂'Bin 10 choose 3 = 120')(⊂'120')(⊂(⌷(10 c.Bin 3)))
@@ -1220,6 +1248,14 @@ big← '123456789012345678901234567890'
    rep,← ⊂Chk(⊂'SqrtRem negative → sqrtNegÊ EN 11')(⊂11)(⊂err)
    err← ¯1
    :Trap 0
+      c← ⎕NEW gmpz ¯4
+      c.Sqrt
+   :Else
+      err← ⎕DMX.EN
+   :EndTrap
+   rep,← ⊂Chk(⊂'Sqrt negative → sqrtNegÊ EN 11')(⊂11)(⊂err)
+   err← ¯1
+   :Trap 0
       c← ⎕NEW gmpz 0
       c.Divexact 0
    :Else
@@ -1235,7 +1271,7 @@ big← '123456789012345678901234567890'
       err← ⎕DMX.EN
    :EndTrap
    rep,← ⊂Chk(⊂'Float of a >1024-bit number → badIntÊ EN 11')(⊂11)(⊂err)
-⍝ ── 26. ⎕IO←1 — Bit / TestBit / SetBit / ClrBit / Flip / Iota / Scan / Rand ─
+⍝ ── 28. ⎕IO←1 — Bit / TestBit / SetBit / Flip / Iota / Scan / Rand ─
 ⍝    The bit-index methods and Rand/RandB honour the caller's ⎕IO. These checks run under ⎕IO←1.
 ⍝    A FAIL here means the caller's ⎕IO is not being picked up (see the ∆io← (⊃⎕RSI).⎕IO lines
 ⍝    in gmpz), not necessarily a wrong result in the origin-0 code.
@@ -1247,13 +1283,13 @@ big← '123456789012345678901234567890'
       rep,← ⊂Chk(⊂'IO=1 TestBit 2 of 10 = 1')(⊂1)(⊂(c.TestBit 2))
       rep,← ⊂Chk(⊂'IO=1 TestBit 1 of 10 = 0 (the first bit used to be rejected)')(⊂0)(⊂(c.TestBit 1))
       c← ⎕NEW gmpz 10
-      v← c.SetBit 1
+      c.SetBit 1
       rep,← ⊂Chk(⊂'IO=1 SetBit 1: 10 becomes 11')(⊂'11')(⊂(⌷c))
       c← ⎕NEW gmpz 10
-      v← c.ClrBit 2
-      rep,← ⊂Chk(⊂'IO=1 ClrBit 2: 10 becomes 8')(⊂'8')(⊂(⌷c))
+      c.SetBit 2 0
+      rep,← ⊂Chk(⊂'IO=1 SetBit 2 0 (clear): 10 becomes 8')(⊂'8')(⊂(⌷c))
       c← ⎕NEW gmpz 10
-      v← c.Flip 1
+      c.Flip 1
       rep,← ⊂Chk(⊂'IO=1 Flip 1: 10 becomes 11')(⊂'11')(⊂(⌷c))
       c← ⎕NEW gmpz 10
       rep,← ⊂Chk(⊂'IO=1 Iota 1 of 10 = 2')(⊂2)(⊂(c.Iota 1))
@@ -1313,7 +1349,7 @@ r← pass fail total
   ⎕←'1B. Shared-instance mutation & limb-realloc test: 50 threads x' nIters 'iterations...'
   okShared←TestSharedInstance 50 nIters
 
-  ⎕←' 1C. Multi-operand AB-BA deadlock safety test: 2 threads x 2000 iterations...'
+  ⎕←' 1C. Multi-argument AB-BA deadlock safety test: 2 threads x 2000 iterations...'
   okDeadlock←TestDeadlockSafety 2000
 
   ⎕←'1D. Lock-free GI operator concurrency test: 50 threads x' nIters 'iterations...'
