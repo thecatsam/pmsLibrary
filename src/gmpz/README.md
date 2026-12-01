@@ -38,7 +38,7 @@
 ⍝  
    b.Set a                              ⍝ copy the value of another gmpz into b
    16 b.Set 'bee cafe'                  ⍝ Set b to a new string value (in base 16)
-   b.Bits←0 1 0 1 0 1 1 1 0             ⍝ b reset from booleans in twos complement (174 dec.)
+   b.Bits←0 1 0 1 0 1 1 1 0             ⍝ b reset from booleans in two's complement (174 dec.)
    c← a.Copy                            ⍝ c, a new, independent gmpz copying a's value
    ⌷c                                   ⍝ Show value of c in decimal string form
 174 
@@ -51,12 +51,12 @@
 | `str← ⌷c`<br>`str← c.String` | `c` in base 10 as a string (any length). `⌷` is the default property. |
 | `c← ⎕NEW gmpz`<br>`c← gmpz.New0` | Create a **new** *gmpz* object `c`, with value `0`. |
 | <code>c←&nbsp;⎕NEW&nbsp;gmpz&nbsp;b</code><br><code>c←&nbsp;gmpz.New&nbsp;b</code><br><code>c←&nbsp;base&nbsp;gmpz.New&nbsp;b</code> | Create a **new** *gmpz* object `c` from `b` (see `c.Set` for what `b` may be). With `base`, `b` must be a string in that base (2…62). `⎕NEW gmpz (b base)` is the same. |
-| `{c}← {base} c.Set b` | Overwrite `c` with `b`: a *gmpz* object, an APL *integer*, a *float*/*decimal float* with an integer value, an *integer string* (base 10, or `base` if given), or an APL *boolean vector* of at least 2 items (two's complement, leading bit is the sign). Returns `c` itself (shy **alias**), so calls chain: `(c.Set 5).Inc`. |
+| `{c}← {base} c.Set b` | Overwrite `c` with `b`.  Returns `c` itself, so calls chain: `(c.Set 5).Inc`.<br><small>`b` is a *gmpz* object, an APL *integer*, a *float*/*decimal float* with an integer value, an *integer string* (base 10, or `base` if given), or an APL *boolean vector* of at least 2 items (two's complement, leading bit is the sign).</small> |
 | `d← c.Copy` | A **new**, independent *gmpz* `d` with the same value as `c`. (Plain `d← c` only aliases.) |
 | `int← c.IntL` | `c` as a C *long* (Unix: 64-bit; Windows: 32-bit) APL integer. Error `badIntÊ` if it doesn't fit. Always a decimal float (`⎕DR` 1287). |
 | `int← c.IntDF` | `c` as an APL integer in decimal-float form: exact up to 34 digits (±`¯1+10*34`). Error `badIntÊ` if it can't be represented exactly. Always a decimal float (`⎕DR` 1287). |
 | `ok int← c.VFI` | `1 n` if `c` fits in 34 decimal digits (see `IntDF`), else `0 0`. Never errors. Like APL `⎕VFI`. |
-| `str← c.GetInBase n` | `c` as a string in base `n` (2 ≤ `n` ≤ 62). |
+| `str← c.GetInBase n` | `c` as a string in base `n` (2 ≤ `n` ≤ 62). <small> `c.GetInBase 62` can be used to save a *gmpz*'s value efficiently in a file, without concerns about file encoding, since it only uses letters (a-z, A-Z) and digits. Its inverse is `62 c.Set`.</small> |
 | <code>str←&nbsp;{base}&nbsp;gmpz.Get&nbsp;b</code> | `b` (a *gmpz*, an APL integer or a *decimal* string) as a string in `base` (default 10). |
 | `int← c.StrLen` | Number of characters in `⌷c`, including any leading *minus sign* (`¯`). Same as `≢⌷c`, without building the string. |
 | <code>int←&nbsp;c.StrLenInBase&nbsp;n</code> | Same as `≢c.GetInBase n` but faster. 2 ≤ `n` ≤ 62. |
@@ -66,9 +66,9 @@
 | `bool← c.Even`<br>`bool← c.Odd` | 1 or 0 (visible). |
 | `bool← c.Bit[i1 i2…]` | Read bits at the given indices. See §5. |
 | `c.Bit[i1 i2…]← bool` | Write bits at the given indices. See §5. |
-| `bool← c.Bits` | All of `c` as a boolean vector in two's complement, sign bit first. Equivalent to `⌽c.Bit[⍳c.BitLen]`, but faster. |
-| `c.Bits← bool` | Replace all of `c` from a two's-complement boolean vector (leading bit is the sign). `c.Bits←1` sets `¯1`; an empty vector sets `0`. Same as `c.ImportBits bool`. |
-| <code>bits←&nbsp;c.ExportBits&nbsp;w</code> | As `c.Bits` but exactly `w` bits wide (sign-extended), `w ≥ c.BitLen`. `0` means the minimum. |
+| `bool← c.Bits` | All of `c` as a boolean vector in two's complement, sign bit first. Equivalent to `⌽c.Bit[⍳c.BitLen]`, but faster. <small>A very efficient way to save *mpz* values in the workspace for use in a future session. Its inverse is `c.Bits← bool`.</small> |
+| `c.Bits← bool` | Replace all of `c` with a two's-complement boolean vector (leading bit is the sign). `c.Bits←1` sets `¯1`; an empty vector sets `0`. Same as `c.ImportBits bool`.  <small>See `bool← c.Bits`.</small>|
+| <code>bits←&nbsp;c.ExportBits&nbsp;w</code> | As `c.Bits` but exactly `w` bits wide (sign-extended), `w ≥ c.BitLen`. `0` means the minimum.  |
 | <code>{c}←&nbsp;c.ImportBits&nbsp;bits</code> | Same as `c.Bits← bits`. Returns `c` (shy **alias**). |
 | <code>{c}←&nbsp;c.ImportUnicode&nbsp;s</code> | Import APL char vector `s` (or `⎕UCS s`) into `c` via *UTF‑8*. Returns `c` (shy **alias**). |
 | `s← c.ExportUnicode` | `c` converted to an APL char vector (Unicode string) via *UTF‑8*. |
