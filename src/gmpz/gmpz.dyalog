@@ -275,7 +275,8 @@
       'gmpLoadÊ'      11 'Error loading Gmp library routine(s) (GMP 6.3 or later is required)'
       'noGmpÊ'        22 'GMP library not found'
       'noPrevPrimeÊ'  11 'There is no prime less than the argument (it must be greater than 2)'
-      'powÊ'          11 'b Power [e|÷r]: e or r invalid OR no real result'
+      'powÊ'          11 'Power: Invalid Exponent or base'
+      'powNegBaseÊ'   11 'Power: Exponent not odd taking root of neg int'
       'primeÊ'        11 'ProbabPrime reps must be a non-negative integer (⍬ or 0 for the default of 24; 15-50 is usual)'
       'propSetÊ'      11 '⍵.Bits[i] is invalid. To set an individual bit, use ⍵.Bit[n]'
    ⍝ 'randActiveÊ'  See the randState class
@@ -1135,42 +1136,30 @@
    ⍝   Thus forms like c← a*10 and c← a* ÷2 are valid.
    ⍝   Note: Even roots of negative numbers are rejected (powÊ).
    ⍝   Left argument a defaults to ⎕THIS (c).
-   ⍝  We set ⎕DCT←1E¯14 to ensure ÷3, ÷9999, passed from a ⎕FR←645 environment
-   ⍝   are viewed as integers by APL.
-   ⍝  (Root) powers like ÷9999999999999999999 pass.
-   ⍝  That's acceptable.
       ∇ {mpz}← {a} Pow exp 
-           ; aP; inv; eUI; IR; ⎕DCT; ⎕TRAP
+           ; aP; eUI; inv; ⎕TRAP
        :Access Public
          ⎕TRAP← ∆TRAP
          :Hold statHold  
-            eUI aP← { ⍺← IsUI exp ⋄  ⍵: ⍺ ⍙ptr ⋄ ⍺⍲ IsUI a:  ⍺ (Ptr0 a) ⋄ ⍺ 0} 900⌶⍬  
-            :If eUI 
-               :If ×aP                                         ⍝ a's an unsigned long.
-                  {}RAW.Pow ⍙ptr aP exp        
-               :Else                                           ⍝ exp is a non-negative integer.
-                  {}RAW.PowUU ⍙ptr a exp                       ⍝ Fast path...              
-               :EndIf 
-            :ElseIf IsNum exp 
-               IR← ≠∘⌊∧ 0∘<∧ <∘1                               ⍝ If exp in range? I.e. non-integer, 0< exp < 1
-            :Andif IR exp  
-               ⎕DCT← 1E¯10                                     ⍝ Match ⎕CT of user's likely calling env.           
-            :Andif IsUI inv←÷exp                               ⍝ Let APL = with ⎕DCT do its magic
-               :If ¯1= PSignum aP                              ⍝ If base<0, inv must be odd.
-                  ⎕SIGNAL powÊ/⍨ 1≠ 2|inv 
+            eUI aP← a ⍙PowArgs exp  
+            :If eUI           ⍝ Power >1. Use RAW.Pow/UU function.
+               {}a ⍙PowCall aP 
+            :ElseIf IsNum exp                ⍝ Apl-Style Root?
+            :AndIf ×inv← ⍙PowGetE exp         ⍝ Yes. Ensure close enough...           
+               :If ¯1= PSignum aP            ⍝ Neg base?               
+                  ⎕SIGNAL powNegBaseÊ/⍨ 1≠ 2|inv ⍝ Exp must be odd
                :EndIf  
-               :Trap 11                                        ⍝ Let Root handle bad powers
-                  {}RAW.Root ⍙ptr aP inv 
-               :Else
-                  ⎕SIGNAL powÊ
-               :EndTrap
+               {}RAW.Root ⍙ptr aP inv 
             :Else          
                ⎕SIGNAL powÊ
             :EndIf 
          :EndHold
          mpz← ⎕THIS
       ∇
-      
+      ⍙PowArgs← { eUI← IsUI ⍵ ⋄ 900⌶⍬: eUI ⍙ptr ⋄ eUI⍲ IsUI ⍺:  eUI (Ptr0 ⍺) ⋄ eUI 0}
+      ⍙PowCall← {×⍵: RAW.Pow ⍙ptr ⍵ exp ⋄ RAW.PowUU ⍙ptr ⍺ exp } 
+      ⍙PowGetE←{ ⍺← ÷⍵+0 ⋄ inv← ⌊0.5+ ⍺ ⋄ ~IsUI inv: 0 ⋄ 0= inv: 0 ⋄ 1E¯9> |⍺- inv: inv ⋄ 0 }
+   
    ⍝  {c}← c.Sqrt  →  c← ⌊√c (niladic, in place; shy alias to c). Errors: sqrtNegÊ if c<0.
       ∇ {mpz}← Sqrt ; ⎕TRAP
        :Access Public
