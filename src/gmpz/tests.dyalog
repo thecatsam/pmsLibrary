@@ -1,4 +1,4 @@
-﻿:Namespace gmpzTest
+﻿:Namespace gmpzTests
 
 ⎕PATH← '##'
 ⍝ Load gmpz at top level, if not there.

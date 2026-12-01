@@ -16,8 +16,9 @@
 ⍝    (libgmp, version 10) — GMP 6.3 or later, because PrevPrime uses mpz_prevprime
 ⍝    and all routines are bound at load time (an older libgmp fails with gmpLoadÊ).
 ⍝    LoadLib searches the usual macOS / Linux / Windows locations.
-⍝    The class sets  ⎕IO ⎕ML ⎕PP ⎕FR← 0 1 34 1287  (decimal floats, so APL
-⍝    integers up to 2*63 are exact; here 2*63 means 2 to the power 63).
+⍝    The class sets
+⍝           ⎕IO ⎕ML ⎕PP ⎕FR ⎕DCT← 0 1 34 1287 1E¯28
+⍝    using decimal floats, so APL integers up to 2*63 are exact;
 ⍝
 ⍝  CREDITS
 ⍝    Created by PMS 20261114
@@ -166,7 +167,7 @@
 ⍝ ───────────────────────────────────────────────────────────────────────────────
 ⍝  1. Settings and shared fields
 ⍝ ───────────────────────────────────────────────────────────────────────────────
-   ⎕IO ⎕ML ⎕PP ⎕FR← 0 1 34 1287                                ⍝ Class-wide settings (see header)
+   ⎕IO ⎕ML ⎕PP ⎕FR ⎕DCT← 0 1 34 1287 1E¯28                     ⍝ Class-wide settings (see header)
    ⎕RL← ⍬ 2                                                    ⍝ Use the system entropy by default for "seeds"
  :Field Public  Shared          DEBUG← 0                       ⍝ 1: trace gmpz Alloc/Free.  2: also trace randState and ⎕NA bindings
    win← 'Windows'≡7↑⊃'.'⎕WG'APLVersion'
@@ -274,7 +275,7 @@
       'gmpLoadÊ'      11 'Error loading Gmp library routine(s) (GMP 6.3 or later is required)'
       'noGmpÊ'        22 'GMP library not found'
       'noPrevPrimeÊ'  11 'There is no prime less than the argument (it must be greater than 2)'
-      'powÊ'          11 'Invalid power: neither an integer nor the inverse of one'
+      'powÊ'          11 'b Power [e|÷r]: e or r invalid OR no real result'
       'primeÊ'        11 'ProbabPrime reps must be a non-negative integer (⍬ or 0 for the default of 24; 15-50 is usual)'
       'propSetÊ'      11 '⍵.Bits[i] is invalid. To set an individual bit, use ⍵.Bit[n]'
    ⍝ 'randActiveÊ'  See the randState class
@@ -411,6 +412,7 @@
          'Neg'         'neg'            ''            'P P'
          'NextPrime'   'nextprime'      ''            'P P'
          'Pow'         'pow_ui'         ''            'P P UL'
+         'PowUU'       'ui_pow_ui'      ''            'P UL UL' ⍝ Both args UL
          'PowM'        'powm'           ''            'P P P P' ⍝ Modular exponentiation: rop← base^exp mod mod
          'PrevPrime'   'prevprime'      'I4'          'P P'    ⍝ GMP ≥ 6.3. Returns 2 definitely, 1 probably prime, 0 if none (op ≤ 2)
          'ProbabPrime' 'probab_prime_p' 'I4'          'P I4'   ⍝ 2 definitely, 1 probably, 0 not
@@ -514,7 +516,7 @@
    ⍝  at the ⎕NA call into libgmp.
       IsMpz← 326= ⎕DR
       IsNum← 0=(⊃0⍴⊢)
-      IsInt← { IsMpz ⍵: 0 ⋄ ~IsNum ⍵: 0 ⋄ 0≠ ≢⍴⍵: 0 ⋄ (⍵=⌊⍵)∧ (|⍵)≤ UI64_MAX }
+      IsInt← { IsMpz ⍵: 0 ⋄ ~IsNum ⍵: 0 ⋄ 1≠≢⍵: 0 ⋄ (⍵=⌊⍵)∧ (|⍵)≤ UI64_MAX }
       IsUI← { IsInt ⍵: (⍵≥0)∧(⍵≤UL_MAX) ⋄ 0 }                  ⍝ fits a C unsigned long
       IsStr← { IsMpz ⍵: 0 ⋄ ' '=⊃0⍴⍵ }                         ⍝ Must test IsMpz to avoid creating and destroying an mpz prototype
       Str2I← {
@@ -1127,33 +1129,44 @@
 ⍝ ───────────────────────────────────────────────────────────────────────────────
    ⍝:Section Powers, Roots, Modular Arithmetic, Primes
    ⍝ ───────────────────────────────────────────────────────────────────────────────
-   ⍝  {c}← {a} c.Pow n  →  c← a*n;  {c}← {a} c.Pow ÷n  →  c← ⌊a*÷n  (shy alias to c). Both 10*3 (power) and 10*÷3 (root)
-   ⍝    exp must be a non-negative APL integer (power) or, to within 1E¯9, the
+   ⍝  {c}← {a} c.Pow exp  →  c← a*exp. exp is in the APL style, see below.
+   ⍝    exp must be a non-negative APL integer (power) or, to within ⎕DCT, the
    ⍝    reciprocal of a positive integer (n-th root, truncated).
-   ⍝    Even roots of negative numbers are rejected (powÊ).
-   ⍝    Left argument a defaults to ⎕THIS (c).
-      ∇ {mpz}← {a} Pow exp ; aP; inv; ⎕TRAP
+   ⍝   Thus forms like c← a*10 and c← a* ÷2 are valid.
+   ⍝   Note: Even roots of negative numbers are rejected (powÊ).
+   ⍝   Left argument a defaults to ⎕THIS (c).
+   ⍝  We set ⎕DCT←1E¯14 to ensure ÷3, ÷9999, passed from a ⎕FR←645 environment
+   ⍝   are viewed as integers by APL.
+   ⍝  (Root) powers like ÷9999999999999999999 pass.
+   ⍝  That's acceptable.
+      ∇ {mpz}← {a} Pow exp 
+           ; aP; inv; eUI; IR; ⎕DCT; ⎕TRAP
        :Access Public
          ⎕TRAP← ∆TRAP
-         :Hold statHold
-            :If 900⌶⍬ ⋄ aP← ⍙ptr ⋄ :Else ⋄ aP← Ptr0 a ⋄ :EndIf
-            :If IsInt exp
-               ⎕SIGNAL powÊ/⍨ (exp<0) ∨ exp>UL_MAX             ⍝ Pow (pow_ui) takes a non-negative UL exponent
-               {}RAW.Pow ⍙ptr aP exp                           ⍝ exp is a non-negative integer.
-            :Else
-            ⍝ Integral Inverse: Do root.  exp must be (nearly) ÷ an integer, e.g. ÷3,
-            ⍝ and if the left argument is negative, the integer must be an odd number.
-               ⎕SIGNAL powÊ/⍨ IsMpz exp                        ⍝ (test IsMpz first: IsNum would ⎕NEW a prototype)
-               ⎕SIGNAL powÊ/⍨ ~IsNum exp
-               ⎕SIGNAL powÊ/⍨ 1≠ ≢,exp
-               ⎕SIGNAL powÊ/⍨ ~(exp>0)∧ exp<1
-               inv← ⌊0.5+ ÷exp
-               :If (inv≥1) ∧ (inv≤UL_MAX) ∧ (1E¯9≥ |1- exp× inv) ∧ ((¯1≠ PSignum aP) ∨ 0≠2| inv)
-                  {}RAW.Root ⍙ptr aP inv
+         :Hold statHold  
+            eUI aP← { ⍺← IsUI exp ⋄  ⍵: ⍺ ⍙ptr ⋄ ⍺⍲ IsUI a:  ⍺ (Ptr0 a) ⋄ ⍺ 0} 900⌶⍬  
+            :If eUI 
+               :If ×aP                                         ⍝ a's an unsigned long.
+                  {}RAW.Pow ⍙ptr aP exp        
+               :Else                                           ⍝ exp is a non-negative integer.
+                  {}RAW.PowUU ⍙ptr a exp                       ⍝ Fast path...              
+               :EndIf 
+            :ElseIf IsNum exp 
+               IR← ≠∘⌊∧ 0∘<∧ <∘1                               ⍝ If exp in range? I.e. non-integer, 0< exp < 1
+            :Andif IR exp  
+               ⎕DCT← 1E¯10                                     ⍝ Match ⎕CT of user's likely calling env.           
+            :Andif IsUI inv←÷exp                               ⍝ Let APL = with ⎕DCT do its magic
+               :If ¯1= PSignum aP                              ⍝ If base<0, inv must be odd.
+                  ⎕SIGNAL powÊ/⍨ 1≠ 2|inv 
+               :EndIf  
+               :Trap 11                                        ⍝ Let Root handle bad powers
+                  {}RAW.Root ⍙ptr aP inv 
                :Else
                   ⎕SIGNAL powÊ
-               :EndIf
-            :EndIf
+               :EndTrap
+            :Else          
+               ⎕SIGNAL powÊ
+            :EndIf 
          :EndHold
          mpz← ⎕THIS
       ∇
@@ -2008,7 +2021,7 @@
        :Case '|'    ⋄ res← (⎕NEW gmpz b).Abs                   ⍝ |b
        :Case '?'                                               ⍝ If b≥0, do Rand b. If b<0, do RandB -b.
          c← ⎕NEW gmpz b                                        ⍝ If 0,  the rand seed as char vec
-         res← { ⍵>0: c⊣ c.Rand c ⋄ ⍵<0: c⊣ c.Neg.RandB c ⋄  ⎕PP←34 ⋄ ⍕c.RSGet }c.Cmp 0
+         res← { ⍵>0: c⊣ c.Rand c ⋄ ⍵<0: c⊣ c.Neg.RandB c ⋄  ⎕PP← 34 ⋄ ⍕c.RSGet }c.Cmp 0
        :Case '×'    ⋄ res← (toMpz b).Signum                    ⍝ int← ×b
        :Case '!'    ⋄ res← gmpz.New0.Fac b                     ⍝ !b
        :Case '<'    ⋄ res← (gmpz.New b).Dec                    ⍝ b-1
