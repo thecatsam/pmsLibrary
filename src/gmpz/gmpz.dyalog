@@ -389,18 +389,16 @@
          'DivRem'      'fdiv_qr'        ''            'P P P P'
          'Divisible'   'divisible_p'    'I4'          'P P'
          'DivU'        'fdiv_q_ui'      ''            'P P UL'
-         'ExportU'     'export'         ''            '>U4[] >U8 I4 U8 I4 U8 P'   ⍝ Exports unsigned
-         'ExportI'     'export'         ''            '>I4[] >U8 I4 U8 I4 U8 P'   ⍝ Exports signed
-         'ExportF'     'export'         ''            '>F8[] >U8 I4 U8 I4 U8 P'   ⍝ Exports as float
+         'ExportU'     'export'         ''            '>U4[] >U8 I4 U8 I4 U8 P'    ⍝ Exports unsigned
+         'ExportI4'    'export'         ''            '>I4[] >U8 I4 U8 I4 U8 P'    ⍝ Exports signed
          'Fac'         'fac_ui'         ''            'P UL'
          'FRem'        'fdiv_r'         ''            'P P P'  ⍝ Floored remainder
          'FRemU'       'fdiv_r_ui'      ''            'P P UL' ⍝ ditto
          'Gcd'         'gcd'            ''            'P P P'
          'GcdU'        'gcd_ui'         ''            'P P UL'
          'GetStr'      'get_str'        ''            '=0C[] I4 P' ⍝ Handle null termination automatically
-         'ImportU'     'import'         ''            'P U8 I4 U8 I4 U8 <U4[]'
-         'ImportI'     'import'         ''            'P U8 I4 U8 I4 U8 <I4[]'
-         'ImportF'     'import'         ''            'P U8 I4 U8 I4 U8 <F8[]'
+         'ImportU4'    'import'         ''            'P U8 I4 U8 I4 U8 <U4[]'
+         'ImportI4'    'import'         ''            'P U8 I4 U8 I4 U8 <I4[]'
          'Init'        'init'           ''            'P'      ⍝ To zero (void)
          'IntL'         'get_si'         'IL'          'P'     ⍝ Raw get; valid only if IntFits (see IntL)
          'Invert'      'invert'         'I4'          'P P P'  ⍝ Modular inverse: rop = a^-1 mod m (returns non-zero if exists)
@@ -1718,7 +1716,7 @@
          ⍝ Sign-extend on the left to a multiple of 64 bits
             padded← ( isNeg⍴⍨ 32| -≢bits ), bits
             magWords← ⍙TwosComp⍣isNeg⊣ ⌽2⊥ ⍉(32÷⍨ ≢padded) 32⍴ padded
-            {}RAW.ImportU ⍙ptr (≢magWords) ¯1 4 0 0 magWords
+            {}RAW.ImportU4 ⍙ptr (≢magWords) ¯1 4 0 0 magWords
             :If isNeg ⋄ {}RAW.Neg ⍙ptr ⍙ptr ⋄ :EndIf
          :Else 
             ⎕SIGNAL badBitsÊ  
@@ -1727,41 +1725,45 @@
    ⍝:EndSection Bit and Bits properties
    
    ⍝:Section Thaw and Freeze Limbs without any APL-encoding
-   ⍝ freezeObj← c.Thaw — Fast binary serialization: (sign_nlimbs I8_limbs), safe across )SAVE/)LOAD.
-   ⍝    Returns a "freezeObj" consisting of (sign_nlimbs)(payload): 
-   ⍝      sign_nlimbs, 
-   ⍝          which contains the gmpz number's sign (×sign_nlimbs) and # of limbs (|sign_nlimbs)
-   ⍝      payload
-   ⍝          <nlimbs> total 64-bit "limbs", each as a floating point number in APL (not to be fiddled with)
-
-      ∇ freeze← Freeze ; sig; nwords; limbs; count; ⎕TRAP
+   ⍝ frozen← c.Thaw — Fast binary serialization:  safe across )SAVE/)LOAD.
+   ⍝    Returns a "frozen" consisting of (sLen)(tokens)
+   ⍝      sLen 
+   ⍝          which contains the gmpz number's sign (×sLen) and # of limbs (|sLen)
+   ⍝      tokens
+   ⍝          sLen tokens, each a half of a gmpz limb 
+      ⍝ nE: expected # tokens,
+   ⍝ rA: actual # acc to ExportI4
+       ∇ frozen← Freeze ; sign; nE; nA; tokens;  ⎕TRAP
        :Access Public Instance
          ⎕TRAP← ∆TRAP
-         sig← PSignum ⍙ptr
-         :If sig= 0
-            state← 0 ⍬
+         sign← PSignum ⍙ptr
+         :If sign= 0
+            frozen← 0 ⍬
          :Else
-            nwords← RAW.Size ⍙ptr
-            (limbs count)← RAW.ExportF nwords 0 ¯1 8 0 0 ⍙ptr      ⍝ Exports signed integers...
-            freeze← (sig×count) (count↑ limbs)
+            nE← 2× RAW.Size ⍙ptr     ⍝ 2 tokens for each mpz limb 
+            (tokens nA)← RAW.ExportI4 nE 0 ¯1 4 0 0 ⍙ptr       
+            frozen← (sign× nA) (nA↑ tokens)
          :EndIf
       ∇
 
-   ⍝ {c}← c.Thaw freezeObj  — Restore c from an Export, 
-   ⍝    See c.Export for the format of <freezeObj>
+   ⍝ {c}← c.Thaw frozen  — Restore c from an Export, 
+   ⍝    See c.Export for the format of <frozen>
    ⍝
-      ∇ {mpz}← Thaw freezeObj ; sCount; limbs; ⎕TRAP
+   ⍝  nA: actual number of tokens (the main payload)
+   ⍝  snE: sign× expected # of tokens
+      ∇ {mpz}← Thaw frozen ; nA; snE; tokens; ⎕TRAP
        :Access Public Instance
          ⎕TRAP← ∆TRAP
          mpz← ⎕THIS
-         sCount limbs← freezeObj 
-         :If (0=×sCount)∨ 0=≢limbs
+         snE tokens← frozen 
+         nA← ≢tokens    
+         :If ∨/ 0= snE nA   
             {}RAW.SetI ⍙ptr 0
-         :ElseIf sCount|⍛≠ ≢limbs 
-                911 ⎕SIGNAL⍨'Thaw Logic Error: The actual # of limbs did not agree with the stored count' 
-         :Else 
-            {}RAW.ImportF ⍙ptr (≢limbs) ¯1 8 0 0 limbs
-            :If sCount< 0 ⋄ {}RAW.Neg ⍙ptr ⍙ptr ⋄ :EndIf
+         :ElseIf nA≠ |snE 
+            911 ⎕SIGNAL⍨'gmpz/Thaw: Invalid frozen obj. Actual and expected lengths differ'
+         :Else    
+            {}RAW.ImportI4 ⍙ptr nA ¯1 4 0 0 tokens 
+            :If snE< 0 ⋄ {}RAW.Neg ⍙ptr ⍙ptr ⋄ :EndIf
          :EndIf
       ∇
    ⍝:EndSection Import and Export Limbs 
