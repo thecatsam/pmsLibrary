@@ -17,7 +17,7 @@
 ⍝    and all routines are bound at load time (an older libgmp fails with gmpLoadÊ).
 ⍝    LoadLib searches the usual macOS / Linux / Windows locations.
 ⍝    The class sets
-⍝           ⎕IO ⎕ML ⎕PP ⎕FR ⎕DCT← 0 1 34 1287 1E¯28
+⍝           ⎕IO ⎕ML ⎕PP ⎕FR ⎕DCT← 0 1 34 1287 0
 ⍝    using decimal floats, so APL integers up to 2*63 are exact;
 ⍝
 ⍝  CREDITS
@@ -167,7 +167,7 @@
 ⍝ ───────────────────────────────────────────────────────────────────────────────
 ⍝  1. Settings and shared fields
 ⍝ ───────────────────────────────────────────────────────────────────────────────
-   ⎕IO ⎕ML ⎕PP ⎕FR ⎕DCT← 0 1 34 1287 1E¯28                     ⍝ Class-wide settings (see header)
+   ⎕IO ⎕ML ⎕PP ⎕FR ⎕DCT← 0 1 34 1287 0                         ⍝ Class-wide settings (see header)
    ⎕RL← ⍬ 2                                                    ⍝ Use the system entropy by default for "seeds"
  :Field Public  Shared          DEBUG← 0                       ⍝ 1: trace gmpz Alloc/Free.  2: also trace randState and ⎕NA bindings
    win← 'Windows'≡7↑⊃'.'⎕WG'APLVersion'
@@ -218,7 +218,6 @@
             {}RAW.Free r⍙ptr
             r⍙ptr← 0
          :EndIf
-         active← 0                                             ⍝ Allow a second instance after the first is freed
       ∇
       ∇ p← ptr
        :Access Public
@@ -390,17 +389,18 @@
          'DivRem'      'fdiv_qr'        ''            'P P P P'
          'Divisible'   'divisible_p'    'I4'          'P P'
          'DivU'        'fdiv_q_ui'      ''            'P P UL'
-      ⍝  'Export'      'export'         ''            '>U8[] >U8 I4 U8 I4 U8 P'
-         'Export'      'export'         ''            '>U4[] >U8 I4 U8 I4 U8 P'
+         'ExportU'     'export'         ''            '>U4[] >U8 I4 U8 I4 U8 P'   ⍝ Exports unsigned
+         'ExportI'     'export'         ''            '>I4[] >U8 I4 U8 I4 U8 P'   ⍝ Exports signed
+         'ExportF'     'export'         ''            '>F8[] >U8 I4 U8 I4 U8 P'   ⍝ Exports as float
          'Fac'         'fac_ui'         ''            'P UL'
          'FRem'        'fdiv_r'         ''            'P P P'  ⍝ Floored remainder
          'FRemU'       'fdiv_r_ui'      ''            'P P UL' ⍝ ditto
          'Gcd'         'gcd'            ''            'P P P'
          'GcdU'        'gcd_ui'         ''            'P P UL'
          'GetStr'      'get_str'        ''            '=0C[] I4 P' ⍝ Handle null termination automatically
-      ⍝   'Import'      'import'         ''            'P U8 I4 U8 I4 U8 <U8[]'
-         'Import'      'import'         ''            'P U8 I4 U8 I4 U8 <U4[]'
-         
+         'ImportU'     'import'         ''            'P U8 I4 U8 I4 U8 <U4[]'
+         'ImportI'     'import'         ''            'P U8 I4 U8 I4 U8 <I4[]'
+         'ImportF'     'import'         ''            'P U8 I4 U8 I4 U8 <F8[]'
          'Init'        'init'           ''            'P'      ⍝ To zero (void)
          'IntL'         'get_si'         'IL'          'P'     ⍝ Raw get; valid only if IntFits (see IntL)
          'Invert'      'invert'         'I4'          'P P P'  ⍝ Modular inverse: rop = a^-1 mod m (returns non-zero if exists)
@@ -469,6 +469,10 @@
       :For field :In (2 3)
          (field⊃¨mpzTable)← 'UL' 'IL' ⎕R trueLongs⊣ field⊃¨mpzTable
       :EndFor
+      :IF DEBUG≥2 
+          ⎕← ' Name               ⎕NA rtype      |  fn_name  arguments'
+          ⎕← ' ¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯       ¯¯¯¯¯         ¯¯¯¯¯¯¯  ¯¯¯¯¯¯¯¯¯'
+      :EndIf 
       :For (nm gm ret sig) :In mpzTable
          :Trap 6 11 102
             pfx← 'gmpz_'/⍨ 'gmp_'≢4↑gm
@@ -517,7 +521,12 @@
    ⍝  at the ⎕NA call into libgmp.
       IsMpz← 326= ⎕DR
       IsNum← 0=(⊃0⍴⊢)
-      IsInt← { IsMpz ⍵: 0 ⋄ ~IsNum ⍵: 0 ⋄ 1≠≢⍵: 0 ⋄ (⍵=⌊⍵)∧ (|⍵)≤ UI64_MAX }
+      IsInt← {                                                 ⍝ Requires ⎕DCT← 0
+        0≠⍴⍴⍵: 0                                               ⍝ Reject non-scalars (arrays/vectors) immediately
+        (⎕DR ⍵)∊ 83 163 323: 1                              ⍝ Fast path: native 1/2/4-byte signed ints (incl scalar 1)
+        1287≠⎕DR ⍵: 0                                          ⍝ Under ⎕FR←1287, reject chars, refs (326), complex (1289), etc.
+         (⍵=⌊⍵)∧ (|⍵)≤ UI64_MAX                                ⍝ Only decimal floats reach floor/bounds check
+      }  
       IsUI← { IsInt ⍵: (⍵≥0)∧(⍵≤UL_MAX) ⋄ 0 }                  ⍝ fits a C unsigned long
       IsStr← { IsMpz ⍵: 0 ⋄ ' '=⊃0⍴⍵ }                         ⍝ Must test IsMpz to avoid creating and destroying an mpz prototype
       Str2I← {
@@ -835,16 +844,21 @@
          f← RAW.GetD ⍙ptr
       ∇
       
-   ⍝ str← c.GetInBase n  -- Retrieves c as a string in base n (visible).
-   ⍝ base∊ 2 … 62, and the result uses '¯' for negatives, like the ⌷ property.
-      ∇ str← GetInBase base ; n; ⎕TRAP
+   ⍝ str← {aplMinus} c.GetInBase n  -- Retrieves c as a string in base n (visible).
+   ⍝ base∊ 2 … 62, and 
+   ⍝    (aplMinus=1) the result uses '¯' for negatives, like the ⌷ property.  <== the default.
+   ⍝    (aplMinus=0) the result uses '-' for negatives, for exporting outside APL.
+      ∇ str← {aplMinus} GetInBase base ; buf; n; ⎕TRAP
        :Access Public
          ⎕TRAP← ∆TRAP
          base← ToInt base
          ⎕SIGNAL badAplÊ/⍨ (base<2) ∨ (base>62)
          n← 2+ RAW.SizeInBase ⍙ptr base                        ⍝ digits + possible sign + NUL
       ⍝ Create a place in APL for the null-terminated string. from GetStr
-         str← '¯'@('-'∘=)⊢ RAW.GetStr (n⍴⎕UCS 0) base ⍙ptr     ⍝ Import that result
+         str← RAW.GetStr (n⍴⎕UCS 0) base ⍙ptr    ⍝ Import that result
+         :IF 900⌶⍬ ⋄ :OrIf aplMinus
+              str← '¯'@('-'∘=)⊢ str  
+         :EndIf      
       ∇
       
    ⍝  str← {base} gmpz.Get b   (shared; base defaults to 10; visible result)
@@ -1136,38 +1150,46 @@
    ⍝   Thus forms like c← a*10 and c← a* ÷2 are valid.
    ⍝   Note: Even roots of negative numbers are rejected (powÊ).
    ⍝   Left argument a defaults to ⎕THIS (c).
-      ∇ {mpz}← {a} Pow exp 
-           ; aP; eUI; inv; ⎕TRAP
+      ∇ {mpz}← {a} Pow exp ; eUI; ⎕TRAP
        :Access Public
          ⎕TRAP← ∆TRAP
-         :Hold statHold  
-            eUI aP← a ⍙PowArgs exp  
-            :If eUI           ⍝ Power >1. Use RAW.Pow/UU function.
-               {}a ⍙PowCall aP 
-            :ElseIf IsNum exp                ⍝ Apl-Style Root?
-            :AndIf ×inv← ⍙PowGetE exp         ⍝ Yes. Ensure close enough...           
-               :If ¯1= PSignum aP            ⍝ Neg base?               
-                  ⎕SIGNAL powNegBaseÊ/⍨ 1≠ 2|inv ⍝ Exp must be odd
-               :EndIf  
-               {}RAW.Root ⍙ptr aP inv 
-            :Else          
-               ⎕SIGNAL powÊ
-            :EndIf 
-         :EndHold
+         eUI← IsUI exp
+         :If 900⌶⍬                                             ⍝ Monadic: always uses ⍙ptr
+            ⍙PowGU ⍙ptr eUI exp
+         :ElseIf IsMpz a                                       ⍝ Dyadic with gmpz left arg: uses a.ptr
+            ⍙PowGU a.ptr eUI exp
+         :ElseIf eUI ∧ IsUI a                                  ⍝ Dyadic small-int PowUU: no pointer needed
+            {}RAW.PowUU ⍙ptr a exp
+         :Else                                                 ⍝ Only case where Ptr0 writes into statics[0]
+            :Hold statHold
+               ⍙PowGU (Ptr0 a) eUI exp
+            :EndHold
+         :EndIf
          mpz← ⎕THIS
+      ∇ 
+   ⍝ ⍙PowGU - Pow's helper when a is a pointer (not a UI).
+      ∇ ⍙PowGU (aP eUI exp) ; inv
+         :If eUI
+            {}RAW.Pow ⍙ptr aP exp
+         :ElseIf IsNum exp
+         :Andif ×inv← ⍙PowGetEI exp
+            :If ¯1= PSignum aP
+               ⎕SIGNAL powNegBaseÊ/⍨ 1≠ 2|inv
+            :EndIf
+            {}RAW.Root ⍙ptr aP inv
+         :Else
+            ⎕SIGNAL powÊ
+         :EndIf
       ∇
-      ⍙PowArgs← { eUI← IsUI ⍵ ⋄ 900⌶⍬: eUI ⍙ptr ⋄ eUI⍲ IsUI ⍺:  eUI (Ptr0 ⍺) ⋄ eUI 0}
-      ⍙PowCall← {×⍵: RAW.Pow ⍙ptr ⍵ exp ⋄ RAW.PowUU ⍙ptr ⍺ exp } 
-      ⍙PowGetE←{ ⍺← ÷⍵+0 ⋄ inv← ⌊0.5+ ⍺ ⋄ ~IsUI inv: 0 ⋄ 0= inv: 0 ⋄ 1E¯9> |⍺- inv: inv ⋄ 0 }
-   
+   ⍝  Get the inverse of the exponent and validate as root. Else, returns 0.
+      ⍙PowGetEI← {inv← ⌊0.5+ i← ÷⍵ ⋄ 0= inv: 0 ⋄ ~IsUI inv: 0 ⋄ (1E¯12×inv)> |i- inv: inv ⋄ 0 }
+
    ⍝  {c}← c.Sqrt  →  c← ⌊√c (niladic, in place; shy alias to c). Errors: sqrtNegÊ if c<0.
       ∇ {mpz}← Sqrt ; ⎕TRAP
        :Access Public
          ⎕TRAP← ∆TRAP
          ⎕SIGNAL sqrtNegÊ/⍨ 0> PSignum ⍙ptr
-         :Hold statHold
-            {}RAW.Sqrt ⍙ptr ⍙ptr
-         :EndHold
+         {}RAW.Sqrt ⍙ptr ⍙ptr
          mpz← ⎕THIS
       ∇
       
@@ -1671,14 +1693,13 @@
          :If sig=0                                             ⍝ zero? No more work to do.
             bits← width⍴ 0                           
          :Else 
-            nlimbs← +⍨RAW.Size ⍙ptr
-            (limbs count)← RAW.Export nlimbs 0 ¯1 4 0 0 ⍙ptr
+            nlimbs← 2× RAW.Size ⍙ptr
+            (limbs count)← RAW.ExportU nlimbs 0 ¯1 4 0 0 ⍙ptr
             reqL← ⌈width ÷ 32                                  ⍝ 32 bits per limb
             finalL← ⍙TwosComp⍣(sig<0)⊢ reqL↑ count↑ limbs
             bits← (-width)↑ ,⍉(32⍴2)⊤ ⌽finalL
          :EndIf 
-      ∇
-      
+      ∇    
    ⍝ {c}← c.ImportBits bits  — Set c from an APL bit vector (what c.Bits← bits does); returns c (shy alias).
    ⍝   bits: MSB-first two's complement; the leading bit is the sign. An empty vector sets 0.
    ⍝   Errors: badBitsÊ if bits contains anything but 0 and 1.
@@ -1697,7 +1718,7 @@
          ⍝ Sign-extend on the left to a multiple of 64 bits
             padded← ( isNeg⍴⍨ 32| -≢bits ), bits
             magWords← ⍙TwosComp⍣isNeg⊣ ⌽2⊥ ⍉(32÷⍨ ≢padded) 32⍴ padded
-            {}RAW.Import ⍙ptr (≢magWords) ¯1 4 0 0 magWords
+            {}RAW.ImportU ⍙ptr (≢magWords) ¯1 4 0 0 magWords
             :If isNeg ⋄ {}RAW.Neg ⍙ptr ⍙ptr ⋄ :EndIf
          :Else 
             ⎕SIGNAL badBitsÊ  
@@ -1705,6 +1726,45 @@
       ∇ 
    ⍝:EndSection Bit and Bits properties
    
+   ⍝:Section Thaw and Freeze Limbs without any APL-encoding
+   ⍝ freezeObj← c.Thaw — Fast binary serialization: (sign_nlimbs I8_limbs), safe across )SAVE/)LOAD.
+   ⍝    Returns a "freezeObj" consisting of (sign_nlimbs)(payload): 
+   ⍝      sign_nlimbs, 
+   ⍝          which contains the gmpz number's sign (×sign_nlimbs) and # of limbs (|sign_nlimbs)
+   ⍝      payload
+   ⍝          <nlimbs> total 64-bit "limbs", each as a floating point number in APL (not to be fiddled with)
+
+      ∇ freeze← Freeze ; sig; nwords; limbs; count; ⎕TRAP
+       :Access Public Instance
+         ⎕TRAP← ∆TRAP
+         sig← PSignum ⍙ptr
+         :If sig= 0
+            state← 0 ⍬
+         :Else
+            nwords← RAW.Size ⍙ptr
+            (limbs count)← RAW.ExportF nwords 0 ¯1 8 0 0 ⍙ptr      ⍝ Exports signed integers...
+            freeze← (sig×count) (count↑ limbs)
+         :EndIf
+      ∇
+
+   ⍝ {c}← c.Thaw freezeObj  — Restore c from an Export, 
+   ⍝    See c.Export for the format of <freezeObj>
+   ⍝
+      ∇ {mpz}← Thaw freezeObj ; sCount; limbs; ⎕TRAP
+       :Access Public Instance
+         ⎕TRAP← ∆TRAP
+         mpz← ⎕THIS
+         sCount limbs← freezeObj 
+         :If (0=×sCount)∨ 0=≢limbs
+            {}RAW.SetI ⍙ptr 0
+         :ElseIf sCount|⍛≠ ≢limbs 
+                911 ⎕SIGNAL⍨'Thaw Logic Error: The actual # of limbs did not agree with the stored count' 
+         :Else 
+            {}RAW.ImportF ⍙ptr (≢limbs) ¯1 8 0 0 limbs
+            :If sCount< 0 ⋄ {}RAW.Neg ⍙ptr ⍙ptr ⋄ :EndIf
+         :EndIf
+      ∇
+   ⍝:EndSection Import and Export Limbs 
 ⍝ ───────────────────────────────────────────────────────────────────────────────
    ⍝:Section Import and Export Unicode via UTF-8 encoding
    ⍝ ───────────────────────────────────────────────────────────────────────────────
@@ -1903,7 +1963,7 @@
       ∇
       
    ⍝ cur← RSGet returns the current seed.
-      ∇ cur← RSGet; ⎕TRAP
+      ∇ cur← RSGet; rso; ⎕TRAP
        :Access Public Shared
          ⎕TRAP← ∆TRAP
          :If 900⌶0 
@@ -1952,8 +2012,8 @@
 ⍝                  a ⍳GI b    a⍳i, where i∊ 0 1 (first bit of that value; UL_MAX if none)
 ⍝                  a ⌷GI b    b.Bit[a] (bit a of b)
 ⍝                Export, Import, Length in base
-⍝                  a ⊤GI b    b (gmpz, integer or decimal string) as a STRING in base a  (cf. gmpz.Get)
-⍝                  a ⊥GI b    a NEW gmpz from the string b read in base a                 (cf. c.Set)
+⍝                  a ⊤GI b    "Encode to gmpz". APL string in base a. => a NEW gmpz
+⍝                  a ⊥GI b    "Decode to APL": b (any type) => APL STRING in base a  
 ⍝                  a ≢GI b    length of the string of b in base a (StrLenInBase)
 ⍝                Comparisons (return an APL 0/1, not an object):
 ⍝                  a <GI b    a ≤GI b    a =GI b
@@ -1973,8 +2033,8 @@
 ⍝                Export (to Apl), Import (to mpz), Length in base 10
 ⍝                  ⍎GI b   b as an APL integer (IntDF; errors if it does not fit)
 ⍝                  ⎕VFI GI b   (ok int) like b.VFI: (1 int) if it fits, else (0 0)
-⍝                  ⊤GI b   b exported as a decimal string (gmpz.Get)
-⍝                  ⊥GI b   b imported as a mpz object
+⍝                  ⊤GI b   "Encode to gmpz". b obj (base 10) => gmpz
+⍝                  ⊥GI b   "Decode to APL". b obj => APL string (base 10)
 ⍝                  ≢GI b   length of b as a decimal string (StrLen; an APL integer)
 ⍝                  ○GI b   ProbabPrime b with default reps (24): 2/1/0 (an APL integer)
 ⍝                  ⎕UCS GI b  b a gmpz → Unicode string;  b a char/int vector → new gmpz
