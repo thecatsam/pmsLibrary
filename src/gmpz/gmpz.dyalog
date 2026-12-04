@@ -264,6 +264,7 @@
       'badBitIxÊ'      3 'Invalid bit index (must be >= ⎕IO)'
       'badBitValÊ'    11 'Invalid bit value (must be 0 or 1)'
       'badBitsÊ'      11 'Bits must be 1 or 0'
+      'badFrozenÊ'    11 'Thaw: Invalid frozen object. Actual and expected lengths differ'
       'badInitÊ'      11 'Unable to create object'
       'badIntÊ'       11 'Number does not fit into the requested APL integer type'
       'badObjÊ'       11 'Can''t convert object to a Gmp integer'
@@ -389,7 +390,7 @@
          'DivRem'      'fdiv_qr'        ''            'P P P P'
          'Divisible'   'divisible_p'    'I4'          'P P'
          'DivU'        'fdiv_q_ui'      ''            'P P UL'
-         'ExportU'     'export'         ''            '>U4[] >U8 I4 U8 I4 U8 P'    ⍝ Exports unsigned
+         'ExportU4'    'export'         ''            '>U4[] >U8 I4 U8 I4 U8 P'    ⍝ Exports unsigned
          'ExportI4'    'export'         ''            '>I4[] >U8 I4 U8 I4 U8 P'    ⍝ Exports signed
          'Fac'         'fac_ui'         ''            'P UL'
          'FRem'        'fdiv_r'         ''            'P P P'  ⍝ Floored remainder
@@ -1692,7 +1693,7 @@
             bits← width⍴ 0                           
          :Else 
             nlimbs← 2× RAW.Size ⍙ptr
-            (limbs count)← RAW.ExportU nlimbs 0 ¯1 4 0 0 ⍙ptr
+            (limbs count)← RAW.ExportU4 nlimbs 0 ¯1 4 0 0 ⍙ptr
             reqL← ⌈width ÷ 32                                  ⍝ 32 bits per limb
             finalL← ⍙TwosComp⍣(sig<0)⊢ reqL↑ count↑ limbs
             bits← (-width)↑ ,⍉(32⍴2)⊤ ⌽finalL
@@ -1723,7 +1724,7 @@
          :EndIf 
       ∇ 
    ⍝:EndSection Bit and Bits properties
-   
+
    ⍝:Section Thaw and Freeze Limbs without any APL-encoding
    ⍝ frozen← c.Thaw — Fast binary serialization:  safe across )SAVE/)LOAD.
    ⍝    Returns a "frozen" consisting of (sLen)(tokens)
@@ -1747,7 +1748,7 @@
       ∇
 
    ⍝ {c}← c.Thaw frozen  — Restore c from an Export, 
-   ⍝    See c.Export for the format of <frozen>
+   ⍝    See c.Freeze for the format of <frozen>
    ⍝
    ⍝  nA: actual number of tokens (the main payload)
    ⍝  snE: sign× expected # of tokens
@@ -1755,12 +1756,12 @@
        :Access Public Instance
          ⎕TRAP← ∆TRAP
          mpz← ⎕THIS
+         ⎕SIGNAL badFrozenÊ/⍨ (2≠≢frozen) ∨ (1≠⍴⍴frozen) 
          snE tokens← frozen 
-         nA← ≢tokens    
+         nA← ≢tokens   
+         ⎕SIGNAL badFrozenÊ/⍨ nA≠ |snE 
          :If ∨/ 0= snE nA   
             {}RAW.SetI ⍙ptr 0
-         :ElseIf nA≠ |snE 
-            911 ⎕SIGNAL⍨'gmpz/Thaw: Invalid frozen obj. Actual and expected lengths differ'
          :Else    
             {}RAW.ImportI4 ⍙ptr nA ¯1 4 0 0 tokens 
             :If snE< 0 ⋄ {}RAW.Neg ⍙ptr ⍙ptr ⋄ :EndIf

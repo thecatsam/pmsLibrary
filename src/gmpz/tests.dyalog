@@ -724,46 +724,43 @@
       :EndFor
       r← 1
    ∇
-   ∇ res← BenchIsolateScaling (nWorkers nIters); isoNS; isos; seed; seedStr; offsets; t0; tWorkers; tRes; tMs; futures; iRes; iMs; match
-      isoNS← ()
-      'isolate' isoNS.⎕CY 'isolate'
-      seed← gmpz.New 2
-      1536 seed.Shift seed
-      seedStr← seed.GetInBase 62
-      offsets← 100000× ⍳nWorkers
-      t0← NowMs
-      tWorkers← (⊂seedStr)∘IsoPrimeWorker&¨ nIters,¨ offsets
-      tRes← ⎕TSYNC tWorkers
-      tMs← 1⌈(NowMs)-t0
-      isos← isoNS.isolate.New¨ nWorkers⍴ ⊂''
-      {}2 isos.⎕FIX ⊂'gmpz/gmpz.dyalog'
-      {}isos.⎕FX ⊂⎕NR 'IsoPrimeWorker'
-      t0← NowMs
-      futures← (nWorkers⍴⊂seedStr) isos.IsoPrimeWorker nIters,¨ offsets
-      iRes← ⍕¨futures
-      iMs← 1⌈(NowMs)-t0
-      
-      :Trap 0 
-         isos.Reset 0
-         ⎕← 'Succeeded at isos.Reset 0'
-      :Else 
-         ⎕← 'isos.Reset failed'
-      :EndTrap
-      
-      match← tRes≡ iRes
-      res← 1 4⍴'Threads_ms' 'Isolates_ms' 'Speedup' 'Exact_Match'
-      res⍪← tMs iMs (0.01×⌊0.5+100×tMs÷iMs) match
-   ∇
-   ∇ resStr← seedStr IsoPrimeWorker iters_offset; nIters; offset; p; i
-      (nIters offset)← iters_offset
-      p← gmpz.New0
-      62 p.Set ∊seedStr
-      p.Add offset
-      :For i :In ⍳nIters
-         p.NextPrime p
-      :EndFor
-      resStr← p.GetInBase 62
-   ∇
+  ∇ res← BenchIsolateScaling (nWorkers nIters); isoNS; isos; seed; seedFrozen; offsets; t0; tWorkers; tRes; tMs; futures; iRes; iMs; match
+   isoNS← ⎕NS ''
+   'isolate' isoNS.⎕CY 'isolate'
+   seed← gmpz.New 2
+   1536 seed.Shift seed
+   seedFrozen← seed.Freeze
+   offsets← 100000× ⍳nWorkers
+
+   t0← NowMs
+   tWorkers← (nWorkers⍴⊂seedFrozen)IsoPrimeWorker&¨ nIters,¨ offsets
+   tRes← ⎕TSYNC tWorkers
+   tMs← 1⌈(NowMs)-t0
+
+   isos← isoNS.isolate.New¨ nWorkers⍴ ⊂''
+   {}2 isos.⎕FIX ⊂'gmpz/gmpz.dyalog'
+   {}isos.⎕FX ⊂⎕NR 'IsoPrimeWorker'
+
+   t0← NowMs
+   futures← (nWorkers⍴⊂seedFrozen) isos.IsoPrimeWorker nIters,¨ offsets
+   iRes← {⍵}¨futures
+   iMs← 1⌈(NowMs)-t0
+   _← isos.Close
+
+   match← tRes≡ iRes
+   res← 1 4⍴'Threads_ms' 'Isolates_ms' 'Speedup' 'Exact_Match'
+   res⍪← tMs iMs (0.01×⌊0.5+100×tMs÷iMs) match
+∇
+∇ resFrozen← seedFrozen IsoPrimeWorker iters_offset; nIters; offset; p; i
+   (nIters offset)← iters_offset
+   p← gmpz.New0
+   p.Thaw seedFrozen    
+   p.Add offset
+   :For i :In ⍳nIters
+      p.NextPrime p
+   :EndFor
+   resFrozen← p.Freeze
+∇
    ∇ ms← NowMs; ts; ⎕FR
       ⎕FR← 1287
       ts← ⎕TS
