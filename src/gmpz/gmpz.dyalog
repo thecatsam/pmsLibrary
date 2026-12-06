@@ -54,7 +54,9 @@
 ⍝    {x}← is a shy result; {c}← returns c ITSELF (an alias, not a copy), so calls chain
 ⍝    (e.g. c.Copy.SetBit 5). Only New/New0/Copy and the shy rem/st/rso results are new objects.
 ⍝    Create / Set    ⎕NEW gmpz [obj | (obj base)]    gmpz.New0    {base} gmpz.New obj    {base} c.Set b    c.Copy
+⍝                    c.Thaw
 ⍝    Value out       ⌷c   c.IntL   c.IntDF   c.VFI   c.Float   c.GetInBase n   {base} gmpz.Get b   c.Signum   c.ptr
+⍝                    c.Freeze
 ⍝    Size            c.StrLen   c.StrLenInBase n   c.BitLen
 ⍝    Arithmetic      {a} c.Add|Sub|Mul|Div|Gcd|Lcm b      rem← {a} c.DivRem b      m c.Res b
 ⍝                    c.Neg   c.Abs   c.Inc   c.Dec  (niladic, in place)      c.Fac n
@@ -179,9 +181,9 @@
  :Field Public  Shared ReadOnly IL_MAX← ¯1+ 2* WINDOWS⊃ 63 31  ⍝ Max C signed long: 2*63-1 Unix, 2*31-1 Windows
  :Field Public  Shared ReadOnly NEG_IL_MAX← ¯1-IL_MAX 
  :Field Public  Shared ReadOnly UI64_MAX← ¯1+ 2* 64
-   ui32_max← { ⎕FR← 645 ⋄ ¯1+ 2*32 } 0   
- :Field Public  Shared ReadOnly UI32_MAX← ui32_max             ⍝ Stored as 32-bit. See use(s) berlow.
- :Field Public  Shared ReadOnly UI32_MODULO← UI32_MAX+ 1 
+ :Field Public  Shared Readonly TWO31← 2*31                    ⍝ 2147483648 (2^31: signed I4 sign-bit threshold)
+ :Field Public  Shared Readonly TWO32← 2*32                    ⍝ 4294967296 (2^32: 32-bit word radix)
+ :Field Public  Shared ReadOnly UI32_MAX← TWO32-1              ⍝ Stored as 32-bit. See use(s) below.
  :Field Public  Shared ReadOnly I128_MAX← ¯1+ 10* 34           ⍝ Largest 34-digit integer: Dyalog's decimal floats outreach GMP's long/UL
  :Field Public  Shared ReadOnly statHold← 'statics'            ⍝ Used for :HOLDing in main routines 
  :Field Public  Shared ReadOnly RAW← ()                        ⍝ Namespace holding all bound GMP and libc routines
@@ -264,7 +266,7 @@
       'badBitIxÊ'      3 'Invalid bit index (must be >= ⎕IO)'
       'badBitValÊ'    11 'Invalid bit value (must be 0 or 1)'
       'badBitsÊ'      11 'Bits must be 1 or 0'
-      'frozLenÊ'      11 'Object to Thaw has failed a length consistency check'
+      'frozLenÊ'      11 'Object to Thaw has failed a length, shape, or depth consistency check'
       'frozDRÊ'       11 'Object to Thaw has an invalid data representation'
       'badInitÊ'      11 'Unable to create object'
       'badIntÊ'       11 'Number does not fit into the requested APL integer type'
@@ -399,9 +401,9 @@
          'Gcd'         'gcd'            ''            'P P P'
          'GcdU'        'gcd_ui'         ''            'P P UL'
          'GetStr'      'get_str'        ''            '=0C[] I4 P' ⍝ Handle null termination automatically
+         'GetU'        'get_ui'         'U8'          'P'
          'ImportU4'    'import'         ''            'P U8 I4 U8 I4 U8 <U4[]'
          'ImportI4'    'import'         ''            'P U8 I4 U8 I4 U8 <I4[]'
-         'ImportI4_1'  'import'         ''            'P U8 I4 U8 I4 U8 <I4[1]'
          'Init'        'init'           ''            'P'      ⍝ To zero (void)
          'IntL'        'get_si'         'IL'          'P'      ⍝ Raw get; valid only if IntFits (see IntL)
          'Invert'      'invert'         'I4'          'P P P'  ⍝ Modular inverse: rop = a^-1 mod m (returns non-zero if exists)
@@ -1275,7 +1277,7 @@
             cycles← ToInt cycles
             :If cycles=0 ⋄ cycles← 24 ⋄ :EndIf
          :EndIf
-         :If (~IsUI cycles) ∨ (cycles> ¯1+ 2*31) ⋄ ⎕SIGNAL primeÊ ⋄ :EndIf 
+         :If (~IsUI cycles) ∨ (cycles> ¯1+ TWO31) ⋄ ⎕SIGNAL primeÊ ⋄ :EndIf 
          bool← RAW.ProbabPrime ⍙ptr cycles
       ∇
    ⍝  {c}← c.NextPrime b: Sets c to the next (pseudo)prime greater than b (shy alias to c).
@@ -1690,7 +1692,7 @@
       ⍙TwosComp← { ⎕FR← 645                                    ⍝ We're handling 32-bit items at full hardware speed
          inv← UI32_MAX - ⍵
          carryIn← 1, ¯1↓ ∧\inv= UI32_MAX
-         UI32_MODULO| inv + carryIn
+         TWO32| inv + carryIn
       }
       
    ⍝ bits← c.ExportBits width  (visible result)
@@ -1745,47 +1747,55 @@
    ⍝:Section Freeze (serialise) and Thaw (deserialise) Limbs Quickly without any APL-encoding
    ⍝ We avoid the term de/serialise to avoid Br vs Am spelling and because it's loooong.
    ⍝ frozen← c.Thaw — Fast binary serialization:  safe across )SAVE/)LOAD.
-   ⍝    Returns a "frozen" consisting of (sLen)(tokens)
-   ⍝      sgn_len
-   ⍝          which contains the gmpz number's sign (×sgn_len) and # of limbs (|sgn_len)
-   ⍝          the # of limbs isn't essential, but provides a check when Thaw-ing.
+   ⍝    Returns a "frozen" object:
+   ⍝      (sgn_ne@IS)(tokens@IV),
+   ⍝          where IS is an int scalar, IV an int vector, where I includes booleans.
+   ⍝      sgn_ne← (sgn×nE)
+   ⍝          which contains the gmpz number's sign (sgn) and  expected # of tokens (nE) =
+   ⍝          the # of tokens isn't essential, but provides a check when Thaw-ing.
+   ⍝          We use the expected # and zero out the possible extra token to avoid an
+   ⍝          extra copy of the tokens (1↓tokens).
+   ⍝          They can be different because when the last limb is split into two tokens,
+   ⍝          GMP's export will omit the last token, if it's 0. Since it's not copied in,
+   ⍝          APL's buffer may contain garbage for that token. We return it to 0.
+   ⍝          The performance is slightly faster and the extra word, well, inconsequential.
    ⍝      tokens
-   ⍝          the object as I4 tokens, each a half of a gmpz limb
-   ⍝ Note: A race condition can occur between checking the sign and size of the object and exporting it;
-   ⍝       that can happen elsewhere and the user needs to manage via :Hold, etc, if needed.
-   ⍝ nE: expected # tokens,
-   ⍝ nA: actual # of tokens
-   ⍝ rA: actual # acc to RAW.ExportI4
-   ∇ frozen← Freeze; sgn; nE; nA; tokens; ⎕TRAP
+   ⍝          the object as I4 tokens, each a half of a gmpz limb.
+   ⍝ Note: Freeze and Thaw are not atomic. Use locking (:HOLD) where required...
+   ⍝
+      ∇ frozen← Freeze ; sgn; nA; nE; tokens; ⎕TRAP
        :Access Public Instance
          ⎕TRAP← ∆TRAP
-         :If 0≠ sgn← PSignum ⍙ptr
-            nE← 2× RAW.Size ⍙ptr                               ⍝ Exact # limbs ==> 2 tokens for each.
-            (tokens nA)← RAW.ExportI4 nE 0 ¯1 4 0 0 ⍙ptr
-            :If nA< nE ⋄ tokens[nE-1]← 0 ⋄ :EndIf                ⍝ Zero-fill slack slot in-place (prevents garbage).
-            frozen← (sgn× nE), tokens                          ⍝ All elements I4s. First combines sgn and nE.
+         :If 0= sgn← PSignum ⍙ptr
+            frozen← 0 ⍬
          :Else
-            frozen← 0
+         ⍝ nE, nA (expected vs actual num of tokens)
+            nE← 2× RAW.Size ⍙ptr                               ⍝ nE: expected.    
+            (tokens nA)← RAW.ExportI4 nE 0 ¯1 4 0 0 ⍙ptr       ⍝ nA: actual # (nA∊ nE-0 ¯1) 
+            :If nA< nE ⋄ tokens[nA]← 0 ⋄ :EndIf
+            frozen← (sgn× nE) tokens     
          :EndIf
       ∇
-    ∇ {mpz}← Thaw frozen ; nE; snE; ⎕TRAP
+      ∇ {mpz}← Thaw frozen ; nA; snE; tokens; ⎕TRAP
        :Access Public Instance
          ⎕TRAP← ∆TRAP
          mpz← ⎕THIS
-         :If ∧/ 1 0≠ ⍴⍴frozen ⋄ ⎕SIGNAL frozLenÊ ⋄ :EndIf
-         snE← ⊃frozen
-         nE← ¯1+ ≢frozen
-         :If nE≠ |snE ⋄ ⎕SIGNAL frozLenÊ
-         :ElseIf 3≠ 80| ⎕DR frozen ⋄ ⎕SIGNAL frozDRÊ            ⍝ Safe for I1 (83), I2 (163), and I4 (323) with <I4[].
+         :If 2≠ ≢frozen ⋄ :OrIf ¯2≠ ≡frozen       
+            ⎕SIGNAL frozLenÊ
          :EndIf
-         :If 0≠ nE
-            {}RAW.ImportI4 ⍙ptr nE ¯1 4 0 0 (1↓frozen)
+         snE tokens← frozen ⋄ nA← ≢tokens                      ⍝ snE is sign and expected num of tokens
+         :If nA≠ |snE ⋄ ⎕SIGNAL frozLenÊ 
+         :ElseIf ~(80|⎕DR tokens)∊ 3 11 ⋄  ⎕SIGNAL frozDRÊ
+         :EndIf
+         :If 0≠ nA
+            {}RAW.ImportI4 ⍙ptr nA ¯1 4 0 0 tokens
             :If snE< 0 ⋄ {}RAW.Neg ⍙ptr ⍙ptr ⋄ :EndIf
          :Else
             {}RAW.SetI ⍙ptr 0
          :EndIf
       ∇
-   ⍝:EndSection Import and Export Limbs 
+   ⍝:EndSection Freeze (serialise) and Thaw (deserialise) Limbs Quickly without any APL-encoding
+   
 ⍝ ───────────────────────────────────────────────────────────────────────────────
    ⍝:Section Import and Export Unicode via UTF-8 encoding
    ⍝ ───────────────────────────────────────────────────────────────────────────────
@@ -2096,15 +2106,15 @@
          res← { ⍵>0: c⊣ c.Rand c ⋄ ⍵<0: c⊣ c.Neg.RandB c ⋄  ⎕PP← 34 ⋄ ⍕c.RSGet }c.Cmp 0
        :Case '×'    ⋄ res← (toMpz b).Signum                    ⍝ int← ×b
        :Case '!'    ⋄ res← gmpz.New0.Fac b                     ⍝ !b
-       :Case '<'    ⋄ res← (⎕NEW gmpz b).Dec                    ⍝ b-1
-       :Case '>'    ⋄ res← (⎕NEW gmpz b).Inc                    ⍝ b+1
-       :Case '~'    ⋄ res← (⎕NEW gmpz b).Com                    ⍝ bitwise NOT of b (¯1-b)
+       :Case '<'    ⋄ res← (⎕NEW gmpz b).Dec                   ⍝ b-1
+       :Case '>'    ⋄ res← (⎕NEW gmpz b).Inc                   ⍝ b+1
+       :Case '~'    ⋄ res← (⎕NEW gmpz b).Com                   ⍝ bitwise NOT of b (¯1-b)
        :Case '≢'    ⋄ res← (toMpz b).StrLen                    ⍝ int← ≢⌷b
        :Case '⍎'    ⋄ res← (toMpz b).IntDF                     ⍝ int← b.IntDF
        :Case '⎕VFI' ⋄ res← (toMpz b).VFI                       ⍝ (ok int)← b.VFI
        :Case '⌷'    ⋄ res← (toMpz b).Bits                      ⍝ bits← b.Bits
        :Case '⊥'    ⋄ res← gmpz.Get b                          ⍝ gmpz => APL 
-       :Case '⊤'    ⋄ res← ⎕NEW gmpz b                          ⍝ APL => gmpz
+       :Case '⊤'    ⋄ res← ⎕NEW gmpz b                         ⍝ APL => gmpz
        :Case '○'    ⋄ res← (toMpz b).ProbabPrime 0             ⍝ Default iterations (24)
        :Case '⎕UCS' ⋄ res← {t← 80| ⎕DR b 
            t= 6: b.ExportUnicode 

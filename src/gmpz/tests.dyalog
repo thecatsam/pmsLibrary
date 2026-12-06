@@ -55,7 +55,16 @@
       benchRows← Contention
       BANNER 'PERFORMANCE SUMMARY'
       ⎕← ('Benchmark' 'Key Metric' 'Result' 'Interpretation') ⍪ benchRows
+      ⎕← ''
+      ⎕← 80⍴'*'
+      ⎕← 'Testing Freeze Thaw'
+      TestFreezeThaw
+      TestFreezeThawErrors 
+      ⎕← 80⍴'*'
+      ⎕← ''
+      ⎕← 'Done!' 
    ∇
+   
 ⍝ =========================================================================
 ⍝ TABLE-DRIVEN METHOD & OPERATOR TEST SUITE
 ⍝ =========================================================================
@@ -136,14 +145,51 @@
             :EndIf
          :EndIf
       :EndFor
-      ⎕← 'gmpz test (',(1⌈count),' pass',((1<1⌈count)/'es'),', ',ms,' ms): ',pass,' passed, ',fail,' failed, out of ',total,' checks.'
+      ⎕← 'GMPZ: EVALUATE CORRECT OPERATION OF gmpz METHODS'
+      ⎕← '¯¯¯¯  ¯¯¯¯¯¯¯¯ ¯¯¯¯¯¯¯ ¯¯¯¯¯¯¯¯¯ ¯¯ ¯¯¯¯ ¯¯¯¯¯¯¯'
+      ⎕← ' General Tests...'
+      ⎕← ' Results ',(1⌈count),'cycle',((1<1⌈count)/'es'),', ',ms,' ms: ',pass,' passed, ',fail,' failed, out of ',total,' checks.'
       :If fail>0
          ⎕← 'Tip: Inspect full matrix with   ⎕ED ''gmpzTests.LAST_RESULTS'''
       :EndIf
       :If mode=2
          ⎕ED 'LAST_RESULTS'
       :EndIf
-      r← pass fail total
+      
+      FreezeThawTests← { 
+         errs (ntests min max)← 0 ⍵
+         T← {
+           0:: 0⊣ errs+← 1
+            x← x← ('¯'⍴⍨?1),(1↓⎕D)[?9],⎕D[?(0⌈⍵-1)⍴≢⎕D]
+            y← ⌷gmpz.New0.Thaw (gmpz.New x).Freeze
+            x≡,y
+         }
+         ⎕← ' Freeze Thaw Tests'
+         ⎕← ' Evaluate whether round trip gmpz => freeze => thaw matches!'
+         ⎕← ' ',(⍕ntests),' tests between',min,'and',max
+         good← +/ T¨ min+?ntests⍴ntests⍴max-1
+         _←  { ~⍵: 0 
+             ⎕←' ___ _____ _________'
+             ⎕←' ALL TESTS PASSED!!!'
+             ⎕←' ¯¯¯ ¯¯¯¯¯ ¯¯¯¯¯¯¯¯¯'  
+             ⎕←'' ⋄ 0
+         } good=ntests 
+         _← { ~⍵: 0  
+             ⎕←' ________ ____ _____ ______'
+             ⎕←' WARNING: SOME TESTS FAILED'
+             ⎕←' ¯¯¯¯¯¯¯¯ ¯¯¯¯ ¯¯¯¯¯ ¯¯¯¯¯¯'
+            ⎕← '   Matches:',good,' Doesn''t match:',(ntests-good),' Errors Signaled:',errs
+            ⎕← '   Total Success Rate: ',(1⍕100×good÷ntests),'%'
+            ⎕← ' ',66⍴'=' 
+            ⎕← '' ⋄ 0  
+         } good≠ ntests  
+         good  (ntests-good) ntests 
+      }
+      ⎕← 66⍴'='
+      ft← FreezeThawTests 10000 1 9999
+      ft+← FreezeThawTests 100 10000 1E6
+      ⎕← ' CORRECT OPERATION TESTS COMPLETE!'
+      r← pass fail total + ft 
    ∇
    ∇ tbl← BuildTestTable
    ⍝ Vector of 4-element test specifications:
@@ -724,43 +770,43 @@
       :EndFor
       r← 1
    ∇
-  ∇ res← BenchIsolateScaling (nWorkers nIters); isoNS; isos; seed; seedFrozen; offsets; t0; tWorkers; tRes; tMs; futures; iRes; iMs; match
-   isoNS← ⎕NS ''
-   'isolate' isoNS.⎕CY 'isolate'
-   seed← gmpz.New 2
-   1536 seed.Shift seed
-   seedFrozen← seed.Freeze
-   offsets← 100000× ⍳nWorkers
-
-   t0← NowMs
-   tWorkers← (nWorkers⍴⊂seedFrozen)IsoPrimeWorker&¨ nIters,¨ offsets
-   tRes← ⎕TSYNC tWorkers
-   tMs← 1⌈(NowMs)-t0
-
-   isos← isoNS.isolate.New¨ nWorkers⍴ ⊂''
-   {}2 isos.⎕FIX ⊂'gmpz/gmpz.dyalog'
-   {}isos.⎕FX ⊂⎕NR 'IsoPrimeWorker'
-
-   t0← NowMs
-   futures← (nWorkers⍴⊂seedFrozen) isos.IsoPrimeWorker nIters,¨ offsets
-   iRes← {⍵}¨futures
-   iMs← 1⌈(NowMs)-t0
-   _← isos.Close
-
-   match← tRes≡ iRes
-   res← 1 4⍴'Threads_ms' 'Isolates_ms' 'Speedup' 'Exact_Match'
-   res⍪← tMs iMs (0.01×⌊0.5+100×tMs÷iMs) match
-∇
-∇ resFrozen← seedFrozen IsoPrimeWorker iters_offset; nIters; offset; p; i
-   (nIters offset)← iters_offset
-   p← gmpz.New0
-   p.Thaw seedFrozen    
-   p.Add offset
-   :For i :In ⍳nIters
-      p.NextPrime p
-   :EndFor
-   resFrozen← p.Freeze
-∇
+   ∇ res← BenchIsolateScaling (nWorkers nIters); isoNS; isos; seed; seedFrozen; offsets; t0; tWorkers; tRes; tMs; futures; iRes; iMs; match
+      isoNS← ⎕NS ''
+      'isolate' isoNS.⎕CY 'isolate'
+      seed← gmpz.New 2
+      1536 seed.Shift seed
+      seedFrozen← seed.Freeze
+      offsets← 100000× ⍳nWorkers
+      
+      t0← NowMs
+      tWorkers← (nWorkers⍴⊂seedFrozen)IsoPrimeWorker&¨ nIters,¨ offsets
+      tRes← ⎕TSYNC tWorkers
+      tMs← 1⌈(NowMs)-t0
+      
+      isos← isoNS.isolate.New¨ nWorkers⍴ ⊂''
+      {}2 isos.⎕FIX ⊂'gmpz/gmpz.dyalog'
+      {}isos.⎕FX ⊂⎕NR 'IsoPrimeWorker'
+      
+      t0← NowMs
+      futures← (nWorkers⍴⊂seedFrozen) isos.IsoPrimeWorker nIters,¨ offsets
+      iRes← {⍵}¨futures
+      iMs← 1⌈(NowMs)-t0
+      _← isos.Close
+      
+      match← tRes≡ iRes
+      res← 1 4⍴'Threads_ms' 'Isolates_ms' 'Speedup' 'Exact_Match'
+      res⍪← tMs iMs (0.01×⌊0.5+100×tMs÷iMs) match
+   ∇
+   ∇ resFrozen← seedFrozen IsoPrimeWorker iters_offset; nIters; offset; p; i
+      (nIters offset)← iters_offset
+      p← gmpz.New0
+      p.Thaw seedFrozen    
+      p.Add offset
+      :For i :In ⍳nIters
+         p.NextPrime p
+      :EndFor
+      resFrozen← p.Freeze
+   ∇
    ∇ ms← NowMs; ts; ⎕FR
       ⎕FR← 1287
       ts← ⎕TS
