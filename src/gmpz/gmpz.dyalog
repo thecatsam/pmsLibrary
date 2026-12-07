@@ -61,7 +61,7 @@
 ⍝    Arithmetic      {a} c.Add|Sub|Mul|Div|Gcd|Lcm b      rem← {a} c.DivRem b      m c.Res b
 ⍝                    c.Neg   c.Abs   c.Inc   c.Dec  (niladic, in place)      c.Fac n
 ⍝    Powers          {a} c.Pow n | ÷n      {a} c.PowM (e m)      rc← {a} c.Invert m
-⍝    Number theory   {a} c.Bin k   c.Fib n   c.Primorial n   rem← c.SqrtRem b   st← {a} c.GcdExt b   {a} c.Divexact b
+⍝    Number theory   {a} c.Bin k   c.Fib n   c.Primorial n   rem← c.SqrtRem b   st← {a} c.GcdExt b   {a} c.DivExact b
 ⍝                    c.IsSquare   c.IsPower   bool← {a} c.Congruent (b m)
 ⍝    Predicates      c.Even   c.Odd   c.Divisible b   c.ProbabPrime reps   {a} c.Jacobi b   (all visible 0/1/…)
 ⍝    Comparison      {a} c.Cmp|Lt|Le|Eq|Ne|Ge|Gt b
@@ -149,8 +149,8 @@
 ⍝  NOTES FOR MAINTAINERS
 ⍝  - Initialisation order. Fields and class-level statements execute in file order when the class
 ⍝    is fixed. (1) the settings line must precede randState, which inherits ⎕IO ⎕ML ⎕PP ⎕FR ⎕RL
-⍝    when it is created and uses WINDOWS; (2) the errors must exist before LoadLib can signal them;
-⍝    (3) LoadLib RAW needs mpzTable (inside LoadLib), WINDOWS, DEBUG and the errors;
+⍝    when it is created and uses WIN; (2) the errors must exist before LoadLib can signal them;
+⍝    (3) LoadLib RAW needs mpzTable (inside LoadLib), WIN, DEBUG and the errors;
 ⍝    (4) the type helpers must exist before InitStatics runs, because ⎕NEW gmpz calls Set → Case_T;
 ⍝    (5) InitStatics must run before any method uses Ptr0/Ptr1/Ptr2.
 ⍝    Methods themselves can be reordered freely; only the class-level statements are order-sensitive.
@@ -172,18 +172,19 @@
    ⎕IO ⎕ML ⎕PP ⎕FR ⎕DCT← 0 1 34 1287 0                         ⍝ Class-wide settings (see header)
    ⎕RL← ⍬ 2                                                    ⍝ Use the system entropy by default for "seeds"
  :Field Public  Shared          DEBUG← 0                       ⍝ 1: trace gmpz Alloc/Free.  2: also trace randState and ⎕NA bindings
-   win← 'Windows'≡7↑⊃'.'⎕WG'APLVersion'
- :Field Public  Shared ReadOnly WINDOWS← win 
+ :Field Public  Shared ReadOnly WIN← 'Windows'≡7↑⊃'.'⎕WG'APLVersion'
  :Field Private Shared ReadOnly ∆GMPZ← ⎕THIS                   ⍝ The class reference (used for ⎕NEW and class tests)
  :Field Private Shared ReadOnly ∆TRAP← 0 'E' 'DmxSig⍬'         ⍝ Standard ⎕TRAP for public methods: re-signal at caller
- :Field Public  Shared ReadOnly UL_MAX← ¯1+ 2* WINDOWS⊃ 64 32  ⍝ Max C unsigned long: 2*64-1 Unix, 2*32-1 Windows
- :Field Public  Shared ReadOnly INFINITE← UL_MAX               ⍝ An alias to UL_MAX for infinite lengths, etc. See Iota, etc.
- :Field Public  Shared ReadOnly IL_MAX← ¯1+ 2* WINDOWS⊃ 63 31  ⍝ Max C signed long: 2*63-1 Unix, 2*31-1 Windows
- :Field Public  Shared ReadOnly NEG_IL_MAX← ¯1-IL_MAX 
- :Field Public  Shared ReadOnly UI64_MAX← ¯1+ 2* 64
  :Field Public  Shared Readonly TWO31← 2*31                    ⍝ 2147483648 (2^31: signed I4 sign-bit threshold)
  :Field Public  Shared Readonly TWO32← 2*32                    ⍝ 4294967296 (2^32: 32-bit word radix)
- :Field Public  Shared ReadOnly UI32_MAX← TWO32-1              ⍝ Stored as 32-bit. See use(s) below.
+ :Field Public  Shared Readonly TWO63← 2*63
+ :Field Public  Shared Readonly TWO64← 2*64
+ :Field Public  Shared ReadOnly UI64_MAX← TWO64- 1
+ :Field Public  Shared ReadOnly UI32_MAX← TWO32- 1             ⍝ Stored as 32-bit. See use(s) below.
+ :Field Public  Shared ReadOnly UL_MAX← WIN⊃ UI64_MAX UI32_MAX ⍝ Max C unsigned long: 2*64-1 Unix, 2*32-1 Windows
+ :Field Public  Shared ReadOnly INFINITE← UL_MAX               ⍝ An alias to UL_MAX for infinite lengths, etc. See Iota, etc.
+ :Field Public  Shared ReadOnly IL_MAX← ¯1+ WIN⊃ TWO63 TWO31   ⍝ Max C signed long: 2*63-1 Unix, 2*31-1 Windows
+ :Field Public  Shared ReadOnly NEG_IL_MAX← ¯1-IL_MAX 
  :Field Public  Shared ReadOnly I128_MAX← ¯1+ 10* 34           ⍝ Largest 34-digit integer: Dyalog's decimal floats outreach GMP's long/UL
  :Field Public  Shared ReadOnly statHold← 'statics'            ⍝ Used for :HOLDing in main routines 
  :Field Public  Shared ReadOnly RAW← ()                        ⍝ Namespace holding all bound GMP and libc routines
@@ -195,7 +196,7 @@
 ⍝ ───────────────────────────────────────────────────────────────────────────────
 ⍝  2. Class randState — GMP random state, used by Rand, RandB and RandSeed
 ⍝ ───────────────────────────────────────────────────────────────────────────────
-⍝  It must follow the settings line above (it inherits them) and WINDOWS (used by seeds).
+⍝  It must follow the settings line above (it inherits them) and WIN (used by seeds).
    :Class randState
    ⍝ NOTE: randState is a nested class. It reads the outer class's DEBUG through ##.DEBUG
    ⍝       (DEBUG≥2 traces it) and uses the outer lib, error variables and DmxSig.
@@ -205,7 +206,7 @@
     :Field Public  Instance  DEBUG← 0 
     :Field Private Instance  r⍙ptr← 0
     :Field Public  Instance  hold 
-    :Field Public  Instance  seeds← (?¯1+ 2* ##.WINDOWS⊃63 32) 0 ⍝ Order: newseed oldseed. A seed fits in a UL.
+    :Field Public  Instance  seeds← (?¯1+ 2* ##.WIN⊃63 32) 0   ⍝ Order: newseed oldseed. A seed fits in a UL.
       ∇ Init0  ; ⎕TRAP
        :Access Public
          :Implements Constructor
@@ -454,8 +455,8 @@
          'PerfectSquare' 'perfect_square_p' 'I4'      'P'
          'PerfectPower'  'perfect_power_p'  'I4'      'P'
          'GcdExt'      'gcdext'         ''            'P P P P P' ⍝ g s t a b:  a*s + b*t = g
-         'Divexact'    'divexact'       ''            'P P P'  ⍝ only valid if the division is exact
-         'DivexactU'   'divexact_ui'    ''            'P P UL'
+         'DivExact'    'divexact'       ''            'P P P'  ⍝ only valid if the division is exact
+         'DivExactU'   'divexact_ui'    ''            'P P UL'
          'Congruent'   'congruent_p'    'I4'          'P P P'  ⍝ a ≡ b (mod m)
          'GetD'        'get_d'          'F8'          'P'      ⍝ truncated double
          'ShiftRF'     'fdiv_q_2exp'    ''            'P P UL' ⍝ shift right, FLOORED
@@ -468,7 +469,7 @@
       )
       
       errs← 0
-      trueLongs← ('U8' 'I8')  ('U4' 'I4') ⊃⍨ WINDOWS
+      trueLongs← ('U8' 'I8')  ('U4' 'I4') ⊃⍨ WIN
       :For field :In (2 3)
          (field⊃¨mpzTable)← 'UL' 'IL' ⎕R trueLongs⊣ field⊃¨mpzTable
       :EndFor
@@ -1113,13 +1114,13 @@
          :If 900⌶⍬ ⋄ a← ⎕THIS ⋄ :EndIf
          mpz← RAW.Lcm _Dyad_ RAW.LcmU a b
       ∇
-   ⍝  {c}← {a} c.Divexact b   →  c← a ÷ b  (shy alias to c), FAST but only valid when b divides a exactly
+   ⍝  {c}← {a} c.DivExact b   →  c← a ÷ b  (shy alias to c), FAST but only valid when b divides a exactly
    ⍝  (the result is otherwise meaningless). Use Div for a general floored quotient.  divZÊ if b is 0.
-      ∇ {mpz}← {a} Divexact b ; ⎕TRAP
+      ∇ {mpz}← {a} DivExact b ; ⎕TRAP
        :Access Public
          ⎕TRAP← ∆TRAP
          :If 900⌶⍬ ⋄ a← ⎕THIS ⋄ :EndIf
-         mpz← 1 RAW.Divexact _Dyad_ RAW.DivexactU a b
+         mpz← 1 RAW.DivExact _Dyad_ RAW.DivExactU a b
       ∇
    ⍝  bool← c.Divisible b  -- Is c divisible by b?  Returns 0 or 1 (visible; c unchanged).
    ⍝  Unlike standard division functions which throw exceptions or crash on zero,
@@ -1204,7 +1205,6 @@
          mpz← ⎕THIS
       ∇
       
-      
    ⍝ {c}← {a} c.PowM (e m)   →  c← m | a*e  (shy alias to c; a defaults to c)
    ⍝ exp and mod may be gmpz objects, APL integers, or strings.
    ⍝ Guards: exp must be ≥ 0 (powÊ otherwise); mod must be > 0
@@ -1228,7 +1228,6 @@
          :EndHold
          mpz← ⎕THIS
       ∇
-      
    ⍝ rc← {a} c.Invert m   — compute modular inverse a^-1 mod m (visible rc; c overwritten).
    ⍝ Updates receiver with the inverse if it exists, returning 1 (success) or 0 (no inverse;
    ⍝ the receiver is then meaningless).
@@ -1246,7 +1245,6 @@
             rc← RAW.Invert ⍙ptr aP modP                        ⍝ Returns non-zero on success, 0 if none
          :EndHold
       ∇
-      
    ⍝ rc← {a} c.Jacobi b   — compute the Jacobi symbol (a/b), returning -1, 0, or 1 (visible; c unchanged).
    ⍝ b must be an odd integer (per GMP specifications); an even b signals badAplÊ.
       ∇ rc← {a} Jacobi b ; aP; bP; ⎕TRAP
@@ -1259,7 +1257,6 @@
             rc← RAW.Jacobi aP bP
          :EndHold
       ∇
-      
    ⍝  rc← c.ProbabPrime reps  — tests the receiver c; visible result 2/1/0.
    ⍝      reps: REQUIRED right argument. Reasonable values are between 15 and 50.
    ⍝            Give ⍬ or 0 for the default (24, a "good" compromise).
@@ -1745,6 +1742,7 @@
    ⍝:EndSection Bit and Bits properties
    
    ⍝:Section Freeze (serialise) and Thaw (deserialise) Limbs Quickly without any APL-encoding
+      
    ⍝ We avoid the term de/serialise to avoid Br vs Am spelling and because it's loooong.
    ⍝ frozen← c.Thaw — Fast binary serialization:  safe across )SAVE/)LOAD.
    ⍝    Returns a "frozen" object:
@@ -1780,12 +1778,12 @@
        :Access Public Instance
          ⎕TRAP← ∆TRAP
          mpz← ⎕THIS
-         :If 2≠ ≢frozen ⋄ :OrIf ¯2≠ ≡frozen       
+         :If 2≠ ≢frozen ⋄ :Orif ¯2≠ ≡frozen                    ⍝ frozen of the form (NS NV)
             ⎕SIGNAL frozLenÊ
          :EndIf
          snE tokens← frozen ⋄ nA← ≢tokens                      ⍝ snE is sign and expected num of tokens
          :If nA≠ |snE ⋄ ⎕SIGNAL frozLenÊ 
-         :ElseIf ~(80|⎕DR tokens)∊ 3 11 ⋄  ⎕SIGNAL frozDRÊ
+         :ElseIf ~(80|⎕DR tokens)∊ 3 11 ⋄  ⎕SIGNAL frozDRÊ     ⍝ tokens are integer or boolean
          :EndIf
          :If 0≠ nA
             {}RAW.ImportI4 ⍙ptr nA ¯1 4 0 0 tokens
@@ -1924,7 +1922,6 @@
          :EndIf
          mpz← ⎕THIS
       ∇
-      
    ⍝ {c}← {rso} c.RandB nbits  →  c← a random number r in range: ⎕IO ≤ r < ⎕IO+2*nbits  (shy alias to c).  Sensitive to ⎕IO.
    ⍝   nbits: number of bits of binary range (integer, integer string or gmpz).
    ⍝ An alias to c is returned (shy).
@@ -1988,7 +1985,7 @@
          :Hold rso.hold 
             seedU8← ToInt seedU8
             :If ~IsUI seedU8 ⋄  ⎕SIGNAL randSeedÊ ⋄ :EndIf 
-            :If seedU8= 0 ⋄ seedU8← 1+ ?WINDOWS⊃(¯2+2*63) (¯1+2*32) ⋄ :EndIf ⍝ 1 to UL_MAX.
+            :If seedU8= 0 ⋄ seedU8← 1+ ?WIN⊃(¯2+2*63) (¯1+2*32) ⋄ :EndIf  ⍝ 1 to UL_MAX.
             {}RAW.RandSeedU rso.ptr seedU8                 
             old← ⍕⊃rso.seeds
             rso.seeds← 2↑ seedU8, rso.seeds
@@ -2084,95 +2081,95 @@
 ⍝                    so `GI` can be used from any namespace.
 ⍝ ───────────────────────────────────────────────────────────────────────────────
    ∇ res← {a}(fn GI)b
-        ; b1; b2; c; nm; rem; toMpz
-        ; Atom; DmxSig; unknownÊ
-        ; ⎕ML; ⎕TRAP
-   ⍝:External ⎕IO  
-   ⎕ML← 1
-   ⎕TRAP← (0 'E' 'DmxSig⍬' ⋄ 1000 'E' '⎕SIGNAL ⊂(''EN'' 900 ⋄  ''Message'' ''GMPZ INTERRUPTED'')')
-   DmxSig← ⎕SIGNAL{⊂⎕DMX.('EN' EN ⋄ 'Message' Message )}
-   unknownÊ← ⊂('EN' 11 ⋄ 'Message' 'Unknown operand')
-   Atom← { 1= ≢f← ∊⎕NR ⍵: ⍬⍴f ⋄ f}
-   nm← Atom 'fn'                                               ⍝ the primitive glyph of the operand
-   toMpz← { 326=⎕DR ⍵: ⍵ ⋄ ⎕NEW gmpz ⍵ }                       ⍝ use ⍵ as-is if already a gmpz, else wrap it
+        ; b1; b2; c; m; nm; ⎕ML; ⎕TRAP
+      ⎕ML← 1
+      ⎕TRAP← (
+         0 'E' '⎕SIGNAL⊂⎕DMX.(''EN'' EN ⋄ ''Message'' Message)'
+         1000 'E' '⎕SIGNAL⊂(''EN'' 900)(''Message'' ''GMPZ INTERRUPTED'')'
+      )
+      nm← ⊃⍣(1=≢nm)⊢ nm← ∊⎕NR'fn'
+      :If 900⌶⍬                                                ⍝ MONADIC
+         :Select nm
+          :Case '-'    ⋄ res← (⎕NEW gmpz b).Neg
+          :Case '|'    ⋄ res← (⎕NEW gmpz b).Abs
+          :Case '?'
+            res← ⎕NEW gmpz b
+            :Select res.Cmp 0
+             :Case  1  ⋄ res.Rand res
+             :Case ¯1  ⋄ res.Neg.RandB res
+             :Case  0  ⋄ res.Set gmpz.RSGet
+            :EndSelect
+          :Case '×'    ⋄ :If 326≠⎕DR b ⋄ b← ⎕NEW gmpz b ⋄ :EndIf ⋄ res← b.Signum
+          :Case '!'    ⋄ res← gmpz.New0.Fac b
+          :Case '<'    ⋄ res← (⎕NEW gmpz b).Dec
+          :Case '>'    ⋄ res← (⎕NEW gmpz b).Inc
+          :Case '~'    ⋄ res← (⎕NEW gmpz b).Com
+          :Case '≢'    ⋄ :If 326≠⎕DR b ⋄ b← ⎕NEW gmpz b ⋄ :EndIf ⋄ res← b.StrLen
+          :Case '⍎'    ⋄ :If 326≠⎕DR b ⋄ b← ⎕NEW gmpz b ⋄ :EndIf ⋄ res← b.IntDF
+          :Case '⎕VFI' ⋄ :If 326≠⎕DR b ⋄ b← ⎕NEW gmpz b ⋄ :EndIf ⋄ res← b.VFI
+          :Case '⌷'    ⋄ :If 326≠⎕DR b ⋄ b← ⎕NEW gmpz b ⋄ :EndIf ⋄ res← b.Bits
+          :Case '⊥'    ⋄ res← gmpz.Get b
+          :Case '⊤'    ⋄ res← ⎕NEW gmpz b
+          :Case '○'    ⋄ :If 326≠⎕DR b ⋄ b← ⎕NEW gmpz b ⋄ :EndIf ⋄ res← b.ProbabPrime 0
+          :Case '⎕UCS'
+            :Select 80|⎕DR b
+             :Case 6     ⋄ res← b.ExportUnicode
+             :Caselist 0 3 ⋄ res← gmpz.New0.ImportUnicode b
+            :Else       ⋄ ⎕SIGNAL 11
+            :EndSelect
+         :Else ⋄ ⎕SIGNAL⊂('EN' 11)('Message' 'Unknown operand')
+         :EndSelect
+      :Else                                                    ⍝ DYADIC
+         :Select nm
+          :Case '⌷'    ⋄ :If 326≠⎕DR b ⋄ b← ⎕NEW gmpz b ⋄ :EndIf ⋄ res← b.Bit[a]
+          :Case '≢'    ⋄ :If 326≠⎕DR b ⋄ b← ⎕NEW gmpz b ⋄ :EndIf ⋄ res← b.StrLenInBase a
+          :Case '⊥'    ⋄ res← a gmpz.Get b
+         :Else
+            c← ⎕NEW gmpz
+            :Select nm
+             :Case '+'    ⋄ res← a c.Add b
+             :Case '-'    ⋄ res← a c.Sub b
+             :Case '×'    ⋄ res← a c.Mul b
+             :Case '÷'    ⋄ res← a c.Div b
+             :Case '*'    ⋄ res← a c.Pow b
+             :Case '∨'    ⋄ res← a c.Gcd b
+             :Case '∧'    ⋄ res← a c.Lcm b
+             :Case '|'    ⋄ res← a c.Res b
+             :Case '<'    ⋄ res← a c.Lt b
+             :Case '≤'    ⋄ res← a c.Le b
+             :Case '='    ⋄ res← a c.Eq b
+             :Case '≠'    ⋄ res← a c.Ne b
+             :Case '≥'    ⋄ res← a c.Ge b
+             :Case '>'    ⋄ res← a c.Gt b
+             :Case '⌽'    ⋄ res← a c.Shift b
+             :Case '!'    ⋄ res← b c.Bin a
+             :Case '⌈'    ⋄ res← c.Set((a c.Ge b)⊃b a)
+             :Case '⌊'    ⋄ res← c.Set((a c.Le b)⊃b a)
+             :Case '⊤'    ⋄ res← a c.Set b
+             :Case '⍳'    ⋄ res← a c.Iota b
+             :Case '○'
+               :Select a
+                :Case 1  ⋄ res← c.NextPrime b
+                :Case ¯1 ⋄ res← c.PrevPrime b
+                :Case 0  ⋄ res← (c.Set b).ProbabPrime 0
+               :Else    ⋄ ⎕SIGNAL⊂('EN' 11)('Message' 'Unknown operand')
+               :EndSelect
+             :Case '+∘×'  ⋄ res← b1 c.AddMul b2⊣(b1 b2)← b⊣c.Set a
+             :Case '-∘×'  ⋄ res← b1 c.SubMul b2⊣(b1 b2)← b⊣c.Set a
+             :Case '*∘|'  ⋄ res← a c.PowM b
+             :Case '×∘|'  ⋄ res← a c.MulM b
+             :Case '|∘*'  ⋄ res← a c.PowM b m⊣(m(a b))← a b
+             :Case '|∘×'  ⋄ res← a c.MulM b m⊣(m(a b))← a b
+             :Case '÷∘|'  ⋄ res← c(a c.DivRem b)
+            :Else        ⋄ ⎕SIGNAL⊂('EN' 11)('Message' 'Unknown operand')
+            :EndSelect
+         :EndSelect
+      :EndIf
+   ∇
+   ##.⎕FX '\bgmpz\b' ⎕R (⍕⎕THIS)⊢⎕NR 'GI'                      ⍝ Be sure GI refers to this gmpz
    
-   :If 900⌶⍬
-   ⍝  MONADIC
-      :Select nm
-       :Case '-'    ⋄ res← (⎕NEW gmpz b).Neg                   ⍝ -b
-       :Case '|'    ⋄ res← (⎕NEW gmpz b).Abs                   ⍝ |b
-       :Case '?'                                               ⍝ If b≥0, do Rand b. If b<0, do RandB -b.
-         c← ⎕NEW gmpz b                                        ⍝ If 0,  the rand seed as char vec
-         res← { ⍵>0: c⊣ c.Rand c ⋄ ⍵<0: c⊣ c.Neg.RandB c ⋄  ⎕PP← 34 ⋄ ⍕c.RSGet }c.Cmp 0
-       :Case '×'    ⋄ res← (toMpz b).Signum                    ⍝ int← ×b
-       :Case '!'    ⋄ res← gmpz.New0.Fac b                     ⍝ !b
-       :Case '<'    ⋄ res← (⎕NEW gmpz b).Dec                   ⍝ b-1
-       :Case '>'    ⋄ res← (⎕NEW gmpz b).Inc                   ⍝ b+1
-       :Case '~'    ⋄ res← (⎕NEW gmpz b).Com                   ⍝ bitwise NOT of b (¯1-b)
-       :Case '≢'    ⋄ res← (toMpz b).StrLen                    ⍝ int← ≢⌷b
-       :Case '⍎'    ⋄ res← (toMpz b).IntDF                     ⍝ int← b.IntDF
-       :Case '⎕VFI' ⋄ res← (toMpz b).VFI                       ⍝ (ok int)← b.VFI
-       :Case '⌷'    ⋄ res← (toMpz b).Bits                      ⍝ bits← b.Bits
-       :Case '⊥'    ⋄ res← gmpz.Get b                          ⍝ gmpz => APL 
-       :Case '⊤'    ⋄ res← ⎕NEW gmpz b                         ⍝ APL => gmpz
-       :Case '○'    ⋄ res← (toMpz b).ProbabPrime 0             ⍝ Default iterations (24)
-       :Case '⎕UCS' ⋄ res← {t← 80| ⎕DR b 
-           t= 6: b.ExportUnicode 
-           t∊ 0 3: gmpz.New0.ImportUnicode b
-            ⎕SIGNAL 11 
-         } b  
-      :Else ⋄ ⎕SIGNAL unknownÊ
-      :EndSelect
-   :Else
-   ⍝   DYADIC
-      c← ⎕NEW gmpz
-      :Select nm
-       :Case '+'    ⋄ res← a c.Add b
-       :Case '-'    ⋄ res← a c.Sub b
-       :Case '×'    ⋄ res← a c.Mul b
-       :Case '÷'    ⋄ res← a c.Div b
-       :Case '*'    ⋄ res← a c.Pow b
-       :Case '∨'    ⋄ res← a c.Gcd b
-       :Case '∧'    ⋄ res← a c.Lcm b
-       :Case '|'    ⋄ res← a c.Res b
-       :Case '<'    ⋄ res← a c.Lt b
-       :Case '≤'    ⋄ res← a c.Le b
-       :Case '='    ⋄ res← a c.Eq b
-       :Case '≠'    ⋄ res← a c.Ne b
-       :Case '≥'    ⋄ res← a c.Ge b
-       :Case '>'    ⋄ res← a c.Gt b
-       :Case '⌷'    ⋄ res← (toMpz b).Bit[a]
-       :Case '≢'    ⋄ res← (toMpz b).StrLenInBase a
-       :Case '⌽'    ⋄ res← a c.Shift b
-       :Case '!'    ⋄ res← b c.Bin a                           ⍝ a!b and c.Bin have different argument orders.
-       :Case '⌈'    ⋄ res← ⎕NEW gmpz ((a c.Ge b)⊃ b a)
-       :Case '⌊'    ⋄ res← ⎕NEW gmpz ((a c.Le b)⊃ b a)
-       :Case '⊥'    ⋄ res← a gmpz.Get b                        ⍝ Decode to APL 
-       :Case '⊤'    ⋄ res← a c.Set b                           ⍝ Encode to gmpz
-       :Case '⍳'    ⋄ res← a c.Iota b
-       :Case '○'    ⋄ res← a {                                 ⍝ Find the previous, probable, next prime.
-           ⍺= 1: ⍵.NextPrime b                               
-           ⍺=¯1: ⍵.PrevPrime b
-           ⍺= 0: (⍵.Set b).ProbabPrime 0                       ⍝ Default iterations (24)
-            ⎕SIGNAL unknownÊ 
-         } c 
-       :Case '+∘×'  ⋄ res← b1 c.AddMul b2 ⊣ (b1 b2)← b ⊣ c.Set a ⍝ a+∘×GI b1 b2  ==> a+← b1×b2
-       :Case '-∘×'  ⋄ res← b1 c.SubMul b2 ⊣ (b1 b2)← b ⊣ c.Set a ⍝ a-∘×GI b1 b2  ==> a-← b1×b2
-       :Case '*∘|'  ⋄ res← a c.PowM b                          ⍝ a *∘| b1 m  =>   m | a* b1 
-       :Case '×∘|'  ⋄ res← a c.MulM b                          ⍝ Not an intrinsic  
-       :Case '|∘*'  ⋄ res← a c.PowM b m⊣ m (a b)← a b          ⍝ m *∘| a b  =>  m | a* b 
-       :Case '|∘×'  ⋄ res← a c.MulM b m⊣ m (a b)← a b          ⍝ Not an intrinsic    
-       :Case '÷∘|'  ⋄ res← c (a c.DivRem b)                    ⍝ c← a÷b (floored); rem← b|a
-      :Else ⋄ ⎕SIGNAL unknownÊ
-      :EndSelect
-   :EndIf
-∇
-
-##.⎕FX '\bgmpz\b' ⎕R (⍕⎕THIS)⊢⎕NR 'GI'                         ⍝ Be sure GI refers to this gmpz
-##.⎕FX ⎕NR 'GmpzExample' 
-
-⍝  ⎕← 'Created class ',(⍕⎕THIS),' and operator ',(⍕⎕THIS),'.GI'
-⎕DF '[*GMPZ*]'
+⍝ ⎕← 'Created class ',(⍕⎕THIS),' and operator ',(⍕⎕THIS.##),'.GI'
+   ⎕DF '[*GMPZ*]'
 :EndClass
 
 
