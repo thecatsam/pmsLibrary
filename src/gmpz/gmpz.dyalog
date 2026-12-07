@@ -192,7 +192,50 @@
    
 ⍝ Only one instance variable: the pointer to the gmpz integer.
  :Field Private Instance        ⍙ptr← 0                        ⍝ address of the mpz_t; 0 = nothing live
-   
+
+⍝ ───────────────────────────────────────────────────────────────────────────────
+⍝  3. Error handling
+⍝ ───────────────────────────────────────────────────────────────────────────────
+⍝  DmxSig: re-signals the current ⎕DMX error (EN and Message) so that the error
+⍝          is reported at the caller's level.  Installed via ∆TRAP above.
+   DmxSig← ⎕SIGNAL { ⊂⎕DMX.('EN' EN ⋄ 'Message' Message) }
+⍝  LoadErrs: turns each row of `errors` into a variable named in column 1, whose
+⍝          value is a ⎕SIGNAL-ready namespace spec ('EN' code)('Message' text).
+⍝          Use:  ⎕SIGNAL divZÊ   or   ⎕SIGNAL divZÊ/⍨ condition
+   LoadErrs← { ⎕VSET (↑⊃¨ ⍵)({⊂('EN' ⋄  ⊃⍵)('Message'  ⋄  ⊃⌽⍵)}∘(1↓⊢)¨⍵)}
+⍝             name           EN   Message
+   errors← (
+      'badAplÊ'       11 'Invalid APL Integer'
+      'badBitIxÊ'      3 'Invalid bit index (must be >= ⎕IO)'
+      'badBitValÊ'    11 'Invalid bit value (must be 0 or 1)'
+      'badBitsÊ'      11 'Bits must be 1 or 0'
+      'frozLenÊ'      11 'Object to Thaw has failed a length, shape, or depth consistency check'
+      'frozDRÊ'       11 'Object to Thaw has an invalid data representation'
+      'badInitÊ'      11 'Unable to create object'
+      'badIntÊ'       11 'Number does not fit into the requested APL integer type'
+      'badObjÊ'       11 'Can''t convert object to a Gmp integer'
+      'badUIntÊ'      11 'Value must be a non-negative integer no larger than ',⍕UL_MAX
+      'baseXtraÊ'     11 'Bases are valid only with string arguments'
+      'divZÊ'         11 'Division by 0'
+      'facBadÊ'       11 'Arg must be non-neg integer (Windows: 32-bit, Other: 64-bit)'
+      'gmpLoadÊ'      11 'Error loading Gmp library routine(s) (GMP 6.3 or later is required)'
+      'noGmpÊ'        22 'GMP library not found'
+      'noPrevPrimeÊ'  11 'There is no prime less than the argument (it must be greater than 2)'
+      'powÊ'          11 'Power: Invalid Exponent or base'
+      'powNegBaseÊ'   11 'Power: Even exponent taking root of neg int'
+      'primeÊ'        11 'ProbabPrime repetitions (⍵)  must be 0 (for default, 24) or >0'
+      'propSetÊ'      11 '⍵.Bits[i] is invalid. To set an individual bit, use ⍵.Bit[n]'
+      'randSeedÊ'     11 'Object cannot be converted to an unsigned integer' 
+   ⍝   'randStateÊ'    11 'Unable to initialise random # state'     ⍝ see randState
+      'randÊ'         11 'Arg must be positive'
+      'shiftÊ'        11 'Shift value must be an integer'
+      'sqrtNegÊ'      11 'Square root of a negative number'
+   )
+⍝  badBitIxÊ uses EN 3 (INDEX ERROR) deliberately, because a bad bit index
+⍝  is an indexing error; all other user errors use EN 11 (DOMAIN ERROR), except the logic error (911 here).
+⍝  (GI defines its own local unknownÊ, EN 11, so that it works when copied out of the class.)
+   LoadErrs errors
+
 ⍝ ───────────────────────────────────────────────────────────────────────────────
 ⍝  2. Class randState — GMP random state, used by Rand, RandB and RandSeed
 ⍝ ───────────────────────────────────────────────────────────────────────────────
@@ -203,6 +246,7 @@
    ⍝ Call:    rso← ⎕NEW randState                              ⍝ Not directly called by user. See fns Rand, RandB.
    ⍝ When rso goes out of scope, the storage is released.
     :Field Private Shared    classCtr← 0
+    :Field Private Shared    randStateÊ← (('EM' 11 )('Message' 'Unable to initialise random # state'))
     :Field Public  Instance  DEBUG← 0 
     :Field Private Instance  r⍙ptr← 0
     :Field Public  Instance  hold 
@@ -251,49 +295,6 @@
       ∇
    :EndClass                                                   ⍝ RandState
    
-⍝ ───────────────────────────────────────────────────────────────────────────────
-⍝  3. Error handling
-⍝ ───────────────────────────────────────────────────────────────────────────────
-⍝  DmxSig: re-signals the current ⎕DMX error (EN and Message) so that the error
-⍝          is reported at the caller's level.  Installed via ∆TRAP above.
-   DmxSig← ⎕SIGNAL { ⊂⎕DMX.('EN' EN ⋄ 'Message' Message) }
-⍝  LoadErrs: turns each row of `errors` into a variable named in column 1, whose
-⍝          value is a ⎕SIGNAL-ready namespace spec ('EN' code)('Message' text).
-⍝          Use:  ⎕SIGNAL divZÊ   or   ⎕SIGNAL divZÊ/⍨ condition
-   LoadErrs← { ⎕VSET (↑⊃¨ ⍵)({⊂('EN' ⋄  ⊃⍵)('Message'  ⋄  ⊃⌽⍵)}∘(1↓⊢)¨⍵)}
-⍝             name           EN   Message
-   errors← (
-      'badAplÊ'       11 'Invalid APL Integer'
-      'badBitIxÊ'      3 'Invalid bit index (must be >= ⎕IO)'
-      'badBitValÊ'    11 'Invalid bit value (must be 0 or 1)'
-      'badBitsÊ'      11 'Bits must be 1 or 0'
-      'frozLenÊ'      11 'Object to Thaw has failed a length, shape, or depth consistency check'
-      'frozDRÊ'       11 'Object to Thaw has an invalid data representation'
-      'badInitÊ'      11 'Unable to create object'
-      'badIntÊ'       11 'Number does not fit into the requested APL integer type'
-      'badObjÊ'       11 'Can''t convert object to a Gmp integer'
-      'badUIntÊ'      11 'Value must be a non-negative integer no larger than a C unsigned long'
-      'baseXtraÊ'     11 'Bases are valid only with string arguments'
-      'divZÊ'         11 'Division by 0'
-      'facBadÊ'       11 'Arg must be non-neg integer (Windows: 32-bit, Other: 64-bit)'
-      'gmpLoadÊ'      11 'Error loading Gmp library routine(s) (GMP 6.3 or later is required)'
-      'noGmpÊ'        22 'GMP library not found'
-      'noPrevPrimeÊ'  11 'There is no prime less than the argument (it must be greater than 2)'
-      'powÊ'          11 'Power: Invalid Exponent or base'
-      'powNegBaseÊ'   11 'Power: Exponent not odd taking root of neg int'
-      'primeÊ'        11 'ProbabPrime reps must be a non-negative integer (⍬ or 0 for the default of 24; 15-50 is usual)'
-      'propSetÊ'      11 '⍵.Bits[i] is invalid. To set an individual bit, use ⍵.Bit[n]'
-   ⍝ 'randActiveÊ'  See the randState class
-      'randSeedÊ'     11 'Object cannot be converted to an unsigned integer'
-      'randStateÊ'    11 'Unable to initialise random # state'
-      'randÊ'         11 'Arg must be positive'
-      'shiftÊ'        11 'Shift value must be an integer'
-      'sqrtNegÊ'      11 'Square root of a negative number'
-   )
-⍝  badBitIxÊ uses EN 3 (INDEX ERROR) deliberately, because a bad bit index
-⍝  is an indexing error; all other user errors use EN 11 (DOMAIN ERROR), except the logic error (911 here).
-⍝  (GI defines its own local unknownÊ, EN 11, so that it works when copied out of the class.)
-   LoadErrs errors
    
 ⍝ ───────────────────────────────────────────────────────────────────────────────
 ⍝  4. LoadLib: locate libgmp and libc, and bind every needed routine into a namespace
@@ -317,7 +318,7 @@
 ⍝ ───────────────────────────────────────────────────────────────────────────────
    ∇ {where}← LoadLib where
         ; clib; field; gmpLib; gmpLibs; info; errs; nm; ok; pfx
-        ; gm; ret; sig; sysLib; sysLibs; trueLongs
+        ; gm; ret; sgn; sysLib; sysLibs; trueLongs
       :If 0=≢where ⋄ where← ⎕NS '' ⋄ :EndIf                    ⍝ ⍬ (or an empty value) → fresh namespace
       → 0/⍨ where.⎕VGET ⊂'loadComplete' 0                      ⍝ Already exists and 1? Return!
       where.⎕DF 'gmpInt [gmp library]'     
@@ -477,10 +478,10 @@
          ⎕← ' Name               ⎕NA rtype      |  fn_name  arguments'
          ⎕← ' ¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯       ¯¯¯¯¯         ¯¯¯¯¯¯¯  ¯¯¯¯¯¯¯¯¯'
       :EndIf 
-      :For (nm gm ret sig) :In mpzTable
+      :For (nm gm ret sgn) :In mpzTable
          :Trap 6 11 102
             pfx← 'gmpz_'/⍨ 'gmp_'≢4↑gm
-            info← '|__', pfx, gm, ' ', sig
+            info← '|__', pfx, gm, ' ', sgn
             nm where.⎕NA ret,' ', gmpLib, info
             :If DEBUG≥2                                        ⍝ DEBUG
                ⎕← ' ',(18↑'''',nm,''''),' ⎕NA ''',(4↑ret),' [LIB]',info,''''
@@ -932,9 +933,9 @@
    ⍝ Determine minimum bit-width in twos complement.
    ⍝   len← LenMinBits ptr
       LenMinBits← {
-         sig← PSignum ⍵
-        sig= 0: 1
-        sig> 0: 1 + RAW.SizeInBase ⍵ 2                         ⍝ magnitude bits (exact in base 2) plus a 0 sign bit
+         sgn← PSignum ⍵
+        sgn= 0: 1
+        sgn> 0: 1 + RAW.SizeInBase ⍵ 2                         ⍝ magnitude bits (exact in base 2) plus a 0 sign bit
          k← RAW.SizeInBase ⍵ 2
          lowBit← RAW.Scan1 ⍵ 0                                 ⍝ 0-based index of the lowest '1' bit in magnitude
          k + lowBit≠ k- 1                                      ⍝ k bits if exact power of 2, else k + 1
@@ -1686,32 +1687,35 @@
    ⍝ ⍙TwosComp ⍵: private. Negate a vector of unsigned 64-bit limbs (least significant first) in two's
    ⍝ complement: invert every limb, then add 1 with the carry rippling through the limbs.
    ⍝ It is its own inverse, so it both makes and undoes a two's complement form.
-      ⍙TwosComp← { ⎕FR← 645                                    ⍝ We're handling 32-bit items at full hardware speed
-         inv← UI32_MAX - ⍵
-         carryIn← 1, ¯1↓ ∧\inv= UI32_MAX
+      ⍙TwosComp← { ⎕FR← 645                                     ⍝ We're handling 32-bit items at full hardware speed
+         carryIn← 1, ¯1↓ ∧\UI32_MAX= inv← UI32_MAX - ⍵ 
          TWO32| inv + carryIn
       }
       
-   ⍝ bits← c.ExportBits width  (visible result)
+   ⍝ bits← {order} c.ExportBits width  (visible result)
    ⍝   Retrieves all of a as an APL bit vector (this is what the Bits property does).
    ⍝   bits:  MSB-first boolean vector of two's complement bits, <width> long.
    ⍝   width: desired bit-width, ≥ BitLen to hold the value (0: choose the minimum bit length).
    ⍝          A wider width sign-extends.
+   ⍝   order: 1 (MSW= top bit) first, ¯1 (LSW=last bit) FIrst.
+   ⍝          Default: ¯1 
       ∇ bits← ExportBits width
-           ; sig; nlimbs; limbs; count; reqL; finalL; ⎕TRAP
+           ; sgn; nlimbs; limbs; count; reqL; finalL; ⎕TRAP
        :Access Public Instance
          ⎕TRAP← ∆TRAP
          :If width=0   
             width← LenMinBits ⍙ptr 
          :EndIf
-         sig← PSignum ⍙ptr
-         :If sig=0                                             ⍝ zero? No more work to do.
+         sgn← PSignum ⍙ptr
+         :If sgn=0                                             ⍝ zero? No more work to do.
             bits← width⍴ 0                           
          :Else 
-            nlimbs← 2× RAW.Size ⍙ptr
-            (limbs count)← RAW.ExportU4 nlimbs 0 ¯1 4 0 0 ⍙ptr
+            nlimbs← 2× RAW.Size ⍙ptr   ⍝         1=MSW   0=native
+         ⍝                 mpz_export ( *rop,  *countp,  order, size,  endian, nails,  op)
+         ⍝                 Meaning      dest    none      MSW    bytes  native  ---    mpz_obj
+            (limbs count)← RAW.ExportU4 nlimbs 0         1      4       0      0       ⍙ptr
             reqL← ⌈width ÷ 32                                  ⍝ 32 bits per limb
-            finalL← ⍙TwosComp⍣(sig<0)⊢ reqL↑ count↑ limbs
+            finalL← ⍙TwosComp⍣(sgn<0)⊢ reqL↑ count↑ limbs
             bits← (-width)↑ ,⍉(32⍴2)⊤ ⌽finalL
          :EndIf 
       ∇    
