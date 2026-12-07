@@ -12,16 +12,18 @@ Install the GMP 6.3+ shared library (`libgmp`) from [gmplib.org](https: //gmplib
 
 ```apl
 
-]load gmpz/gmpz
-[*GMPZ*]
-   ⎕FR ⎕PP← 1287 34          ⍝ Recommended for exact 34-digit ints
-   a← gmpz.New 1⌽⎕D, ⎕D      ⍝ 123...890
-   b← 16 gmpz.New 'bee cafe' ⍝ 200198910 in decimal
-   a.Add b                   ⍝ In-place: a+← b
-   ⌷a                        ⍝ "Materialise" (⌷) as a dec. string
-12345678901434766800                 
-   ⌷(a +GI b) ×GI 2          ⍝ (a+b)×2 via APL-style operator
-24691357803269931420
+     ]load gmpz/gmpz            ⍝ Load gmpz
+[*GMPZ*]                         
+      a← gmpz.New '123456789    ⍝ Set a← str integer
+      b← 16 gmpz.New 'bee cafe' ⍝ Set b from hex num
+      ⌷b                        ⍝ See b in dec.
+200198910
+      a.Add b                   ⍝ a+← b
+      a.Mul 2                   ⍝ a×← 2 
+      ⌷a                        ⍝ See a's new val 
+647311398                         
+      ⌷(¯1⌽GI a)-GI b           ⍝ Use GI "apl-style" mode
+123456789                       ⍝ And we have our original value
 ```
 
 > **Note on <small>`⎕FR← 1287`</small>:** Inside the `gmpz` class, `⎕IO ⎕ML ⎕PP ⎕FR ⎕DCT← 0 1 34 1287 0`. Setting <small>`⎕FR← 1287`</small> in your session lets you pass full 64-bit integers (`±2*63`) directly without string conversion. Numeric literals longer than 16 digits are parsed using the `⎕FR` active when code is fixed, so **use strings for large constants in saved code**.
