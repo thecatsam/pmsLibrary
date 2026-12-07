@@ -14,7 +14,7 @@ Install the GMP 6.3+ shared library (`libgmp`) from [gmplib.org](https: //gmplib
 
      ]load gmpz/gmpz            ⍝ Load gmpz
 [*GMPZ*]                         
-      a← gmpz.New '123456789    ⍝ Set a← str integer
+      a← gmpz.New '123456789'   ⍝ Set a← str integer
       b← 16 gmpz.New 'bee cafe' ⍝ Set b from hex num
       ⌷b                        ⍝ See b in dec.
 200198910
