@@ -57,10 +57,6 @@
       ⎕← ('Benchmark' 'Key Metric' 'Result' 'Interpretation') ⍪ benchRows
       ⎕← ''
       ⎕← 80⍴'*'
-      ⎕← 'Testing Freeze Thaw'
-      TestFreezeThaw
-      TestFreezeThawErrors 
-      ⎕← 80⍴'*'
       ⎕← ''
       ⎕← 'Done!' 
    ∇
@@ -152,6 +148,16 @@
       :If fail>0
          ⎕← 'Tip: Inspect full matrix with   ⎕ED ''gmpzTests.LAST_RESULTS'''
       :EndIf
+      ⎕←60⍴'='
+      :IF pass = total
+          ⎕←'   ALL gmpz METHOD TESTS PASSED!'
+          ⎕←'   ¯¯¯ ¯¯¯¯ ¯¯¯¯¯¯ ¯¯¯¯¯ ¯¯¯¯¯¯¯'
+       :Else
+          ⎕←'   NOT ALL GMP METHOD TESTS PASSED.',fail,'FAILED!!!'
+          ⎕←'   ¯¯¯ ¯¯¯ ¯¯¯ ¯¯¯¯¯¯ ¯¯¯¯¯ ¯¯¯¯¯¯¯ ¯¯¯¯ ¯¯¯¯¯¯¯¯¯'
+      :EndIf
+      ⎕←60⍴'='
+      ⎕←''
       :If mode=2
          ⎕ED 'LAST_RESULTS'
       :EndIf
@@ -164,9 +170,10 @@
             y← ⌷gmpz.New0.Thaw (gmpz.New x).Freeze
             x≡,y
          }
-         ⎕← ' Freeze Thaw Tests'
+         ⎕← ' Freeze Thaw Tests: Sizes from',min,'to',max 
          ⎕← ' Evaluate whether round trip gmpz => freeze => thaw matches!'
-         ⎕← ' ',(⍕ntests),' tests between',min,'and',max
+         ⎕← ' Numbers used are randomly generated'
+         ⎕← ' ',(⍕ntests),' tests with numbers between',min,'and',max
          good← +/ T¨ min+?ntests⍴ntests⍴max-1
          _←  { ~⍵: 0 
              ⎕←' ___ _____ _________'
@@ -187,7 +194,7 @@
       }
       ⎕← 66⍴'='
       ft← FreezeThawTests 10000 1 9999
-      ft+← FreezeThawTests 100 10000 1E6
+      ft+← FreezeThawTests 500 10000 1E6
       ⎕← ' CORRECT OPERATION TESTS COMPLETE!'
       r← pass fail total + ft 
    ∇
@@ -302,8 +309,8 @@
          ('Arithmetic'   ⋄ '≡' ⋄ 'c← ⎕NEW gmpz 10 ⋄ c.Even c.Odd'                ⋄ 1 0)
          ('Arithmetic'   ⋄ '≡' ⋄ 'c← ⎕NEW gmpz 10 ⋄ (c.Divisible 2)(c.Divisible 3)(c.Divisible ''5'')' ⋄ 1 0 1)
          ('Arithmetic'   ⋄ '≡' ⋄ '(⎕NEW gmpz 0).Divisible 0'                     ⋄ 1)
-         ('Arithmetic'   ⋄ '≡' ⋄ 'c← ⎕NEW gmpz 0 ⋄ ⌷100 c.Divexact 4'            ⋄ '25')
-         ('Arithmetic'   ⋄ '≡' ⋄ 'c← ⎕NEW gmpz 0 ⋄ ⌷''1000000000000000000000'' c.Divexact 1000' ⋄ '1000000000000000000')
+         ('Arithmetic'   ⋄ '≡' ⋄ 'c← ⎕NEW gmpz 0 ⋄ ⌷100 c.DivExact 4'            ⋄ '25')
+         ('Arithmetic'   ⋄ '≡' ⋄ 'c← ⎕NEW gmpz 0 ⋄ ⌷''1000000000000000000000'' c.DivExact 1000' ⋄ '1000000000000000000')
       ⍝ ── 6. Powers, Roots & Modular Exp ───────────────────────────
          ('Pow/Roots'    ⋄ '≡' ⋄ '⌷(⎕NEW gmpz 2).Pow 10'                         ⋄ '1024')
          ('Pow/Roots'    ⋄ '≡' ⋄ '⌷(⎕NEW gmpz 2).Pow 64'                         ⋄ '18446744073709551616')
@@ -423,7 +430,7 @@
       ⍝ ── 13. Expected Error Paths (Mode '!' checks ⎕DMX.EN) ───────
          ('Errors'       ⋄ '!' ⋄ '(⎕NEW gmpz 5).Div 0'                           ⋄ 11)
          ('Errors'       ⋄ '!' ⋄ '(⎕NEW gmpz 5).DivRem 0'                        ⋄ 11)
-         ('Errors'       ⋄ '!' ⋄ '(⎕NEW gmpz 0).Divexact 0'                      ⋄ 11)
+         ('Errors'       ⋄ '!' ⋄ '(⎕NEW gmpz 0).DivExact 0'                      ⋄ 11)
          ('Errors'       ⋄ '!' ⋄ '(⎕NEW gmpz 0).Rand 0'                          ⋄ 11)
          ('Errors'       ⋄ '!' ⋄ '(⎕NEW gmpz 0).RandB ¯1'                        ⋄ 11)
          ('Errors'       ⋄ '!' ⋄ '(⎕NEW gmpz 0).Set 1.5'                         ⋄ 11)
@@ -444,7 +451,7 @@
          ('Errors'       ⋄ '!' ⋄ '(⎕NEW gmpz 2).PowM 2 ¯5'                       ⋄ 11)
          ('Errors'       ⋄ '!' ⋄ '(⎕NEW gmpz 0).Fac ¯1'                          ⋄ 11)
          ('Errors'       ⋄ '!' ⋄ '(⎕NEW gmpz 0).Fac ⎕NEW gmpz ¯1'                ⋄ 11)
-         ('Errors'       ⋄ '!' ⋄ '(⎕NEW gmpz 0).Fac 2*(gmpz.WINDOWS⊃70 40)'       ⋄ 11)
+         ('Errors'       ⋄ '!' ⋄ '(⎕NEW gmpz 0).Fac 2*(gmpz.WIN⊃70 40)'          ⋄ 11)
          ('Errors'       ⋄ '!' ⋄ '(⎕NEW gmpz 10).TestBit ¯1'                     ⋄ 3)
          ('Errors'       ⋄ '!' ⋄ '(⎕NEW gmpz 10).SetBit 1 2'                     ⋄ 11)
          ('Errors'       ⋄ '!' ⋄ '(⎕NEW gmpz 10).SetBit ¯1'                      ⋄ 3)
