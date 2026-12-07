@@ -121,8 +121,8 @@ If you already know GMP's `mpz_*` functions, these six conventions explain every
 | <code>{c}←&nbsp;{a}&nbsp;c.PowM&nbsp;(e&nbsp;m)</code> | Modular Power. See below. |
 | <code>{c}←&nbsp;c.Sqrt</code> | `c← ⌊√c` (niladic, in place). Signals `sqrtNegÊ` if `c<0`. |
 | <code>{c}←&nbsp;h&nbsp;c.Shift&nbsp;b</code><br><code>{c}←&nbsp;h&nbsp;c.ShiftFloor&nbsp;b</code> | Binary shift `b × 2*h` (`h` required, `\|h\| ≤ UL_MAX`). Left for `h>0`; rightfor `h<0`.  <small>(`Shift` truncates toward `0`; `ShiftFloor` floors toward `¯∞`).</small> |
-| <code>{c}←&nbsp;c.Neg</code><br><code>{c}←&nbsp;c.Abs</code> | `c← −c` or `c← \|c` (niladic). For `c← −b`, write `(c.Set b).Neg`. |
-| <code>{c}←&nbsp;c.Inc</code><br><code>{c}←&nbsp;c.Dec</code> | `c +← 1` or `c -← 1` (niladic). |
+| <code>{c}←&nbsp;c.Neg</code><br><code>{c}←&nbsp;c.Abs</code> | `c← −c`.  For `c← −b`, write `(c.Set b).Neg`<br>`c← \|c`. |
+| <code>{c}←&nbsp;c.Inc</code><br><code>{c}←&nbsp;c.Dec</code> | `c +← 1` <br>`c -← 1`  |
 | <code>{c}←&nbsp;c.Fac&nbsp;n</code> | `c← !n` for integer `0 ≤ n ≤ UL_MAX` (`facBadÊ` otherwise). |
 
 ---
@@ -152,9 +152,9 @@ All bitwise operations emulate **infinite-width two's complement** (non-negative
 
 | Syntax | Meaning |
 | :--- | :--- |
-| <code>bits←&nbsp;c.Bit[ixs]</code><br><code>c.Bit[ixs]←&nbsp;vals</code> | Read or write one or more bits (`vals` may be a scalar `0`/`1` or vector matching `ixs`). Positive indices address from the low order bits to the left (honoring `⎕IO`); negative indices address from the sign bit at the end (`¯1`). Setting bits past `c.BitLen` grows `c` automatically. |
-| <code>bits←&nbsp;c.Bits</code><br><code>c.Bits←&nbsp;bits</code> | Read or replace *all* bits of a *gmpz* integer  viewed as a single two's-complement integer (sign bit first). `c.Bits← 1` sets `c` to `¯1`; `c.Bits←0` sets `c` to `0`.<br>**Note**: `c.Bits ≡ ⌽c.Bit[⍳c.BitLen] ⋄ c.Bits[⎕IO] ≡ c.Bit[¯1]` |
-| <code>bits←&nbsp;c.ExportBits&nbsp;w</code><br><code>{c}←&nbsp;c.ImportBits&nbsp;bits</code> | Export exactly `w` sign-extended bits (`w=0` uses `BitLen`), or import bits (same as `c.Bits← bits`, returning `c`). |
+| <code>bits←&nbsp;c.Bit[ixs]</code><br><code>c.Bit[ixs]←&nbsp;vals</code> | **LSB first**. *Retrieves* or *sets* one or more bits of `c` following (extended) APL indexing conventions. Positive indices select bits from the least significant bit, bit `⎕IO` up; negative indices (an extension) address from high  (`¯1`) to low. Setting bits ***past*** `c.BitLen` grows `c` automatically. <small>See examples at `Bits`.</small>|
+| <code>bits←&nbsp;c.Bits</code><br><code>c.Bits←&nbsp;bits</code> |  **MSB first**. *Retrieves* and *sets* bits of `c` as if a two's-complement number with the most-signficant bit first:<br><small>`c.Bits← 1` sets `c` to `¯1`; ` a.Bits← 0 1 0 0 1` sets `c` to `9`.<br>`c.Bits ≡ ⌽c.Bit[⍳c.BitLen]` `⋄` `c.Bits[⎕IO] ≡ c.Bit[¯1]`|
+| <code>bits←&nbsp;c.ExportBits&nbsp;w</code><br><code>{c}←&nbsp;c.ImportBits&nbsp;bits</code> | Export exactly `w` sign-extended bits (`w=0` uses `BitLen`, the minimum), or import bits (same as `c.Bits← bits`, returning `c`). |
 | <code>{c}←&nbsp;{a}&nbsp;c.And&nbsp;b</code><br><code>{c}←&nbsp;{a}&nbsp;c.Or&nbsp;b</code><br><code>{c}←&nbsp;{a}&nbsp;c.Xor&nbsp;b</code> | Bitwise `a ∧ b`<br>Bitwise `a ∨ b`<br>Bitwise `a ≠ b` |
 | <code>{c}←&nbsp;c.Com</code> | Bitwise ***not***: `¯1 − c`. |
 | <code>n←&nbsp;c.PopCount</code><br><code>n←&nbsp;{a}&nbsp;c.HamDist&nbsp;b</code> | Count of `1` bits in `c`, or Hamming distance between `a` and `b`. Returns `gmpz.INFINITE` (`UL_MAX`) when infinite (`c<0` for `PopCount`, or differing signs for `HamDist`). |
@@ -170,9 +170,9 @@ All bitwise operations emulate **infinite-width two's complement** (non-negative
 ```apl
    c← gmpz.New 100
    c.NextPrime c      ⍝ c ← 101
-   c.ProbabPrime 0    ⍝ 2 (definitely prime; 0 means 24 reps)
-2
-   gmpz.RandSeed 42   ⍝ Seed shared RNG (0: choose system entropy)
+   c.ProbabPrime 0    ⍝ 0 means 24 reps; p(error) < 3.55E¯15  
+2                     ⍝ 2: definitely prime
+   gmpz.RandSeed 42   ⍝ Seed for shared RNG (0: from system entropy)
    ⌷c.RandB 64        ⍝ Uniform in ⎕IO … ⎕IO + ¯1 + 2*64
 ```
 
