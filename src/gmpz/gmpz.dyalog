@@ -528,8 +528,8 @@
       IsNum← 0=(⊃0⍴⊢)
       IsInt← {                                                 ⍝ Requires ⎕DCT← 0
         0≠⍴⍴⍵: 0                                               ⍝ Reject non-scalars (arrays/vectors) immediately
-        (⎕DR ⍵)∊ 83 163 323: 1                                 ⍝ Fast path: native 1/2/4-byte signed ints (incl scalar 1)
-        1287≠⎕DR ⍵: 0                                          ⍝ Under ⎕FR←1287, reject chars, refs (326), complex (1289), etc.
+        (d← ⎕DR ⍵)∊ 83 163 323: 1                              ⍝ Fast path: native 1/2/4-byte signed ints (incl scalar 1)
+        ~d∊ 645 1287: 0                                   
          (⍵=⌊⍵)∧ (|⍵)≤ UI64_MAX                                ⍝ Only decimal floats reach floor/bounds check
       }  
       IsUI← { IsInt ⍵: (⍵≥0)∧(⍵≤UL_MAX) ⋄ 0 }                  ⍝ fits a C unsigned long
