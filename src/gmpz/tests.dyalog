@@ -798,7 +798,7 @@
       futures← (nWorkers⍴⊂seedFrozen) isos.IsoPrimeWorker nIters,¨ offsets
       iRes← {⍵}¨futures
       iMs← 1⌈(NowMs)-t0
-      _← isos.Close
+      _← isos.Reset 0
       
       match← tRes≡ iRes
       res← 1 4⍴'Threads_ms' 'Isolates_ms' 'Speedup' 'Exact_Match'
