@@ -14,15 +14,15 @@ Install the GMP 6.3+ shared library (`libgmp`) from [gmplib.org](https: //gmplib
 
      ]load gmpz/gmpz            ⍝ Load gmpz
 [*GMPZ*]                         
-      a← gmpz.New '123456789'   ⍝ Set a← str integer
-      b← 16 gmpz.New 'bee cafe' ⍝ Set b from hex num
-      ⌷b                        ⍝ See b in dec.
+      a← gmpz.New '123456789'   ⍝ Set a← string int
+      b← 16 gmpz.New 'bee cafe' ⍝ Set b← base 16 int
+      ⌷b                        ⍝ See b in base 10.
 200198910
       a.Add b                   ⍝ a+← b
       a.Mul 2                   ⍝ a×← 2 
       ⌷a                        ⍝ See a's new val 
 647311398                         
-      ⌷(¯1⌽GI a)-GI b           ⍝ Use GI "apl-style" mode
+      ⌷(¯1⌽GI a)-GI b           ⍝ Apply GI "apl-style" mode to a, b
 123456789                       ⍝ And we have our original value
 ```
 
