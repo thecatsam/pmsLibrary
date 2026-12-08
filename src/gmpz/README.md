@@ -260,10 +260,10 @@ All bitwise operations emulate **infinite-width two's complement** (non-negative
       seedState← (1536 (gmpz.New 0).Shift 2).Freeze
       futures← (4⍴⊂seedState) isos.PrimeWorker 100000× ⍳4
       primes← { (gmpz.New0).Thaw ⍵ }¨ futures
-      _← isos.Close
+      ⎕EX 'isos' 
 ```
       
-   * (Rule of thumb: use threads `&` for fast operations `<5 ms`; useisolates when individual GMP calls take `>5–10 ms` so multi-core gains outweigh IPC serialization.)*
+   * (Rule of thumb: use threads `&` for fast operations `<5 ms`; use isolates when individual GMP calls take `>5–10 ms` so multi-core gains outweigh IPC serialization.)*
       
 ---
       
