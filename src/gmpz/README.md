@@ -302,7 +302,7 @@ Public entry points trap internal failures and re-signal `⎕DMX` at your call s
 ## **10. Referenced Constants**
 |Constant Name | Value | Notes |
 | :--- | :--- | :--- |
-| `INFINITY` | UL_MAX | maximum-possible index.<br>See `Iota`, `Scan`, and `⍳GI`.  |
+| `INFINITY`<br>`INF` | UL_MAX | maximum-possible index.<br>See `Iota`, `Scan`, and `⍳GI`.  |
 | `UL_MAX`  | UI64_MAX <small>on mac/linux</small><br> UI32_MAX <small>on windows</small> | largest C-<small>language</small> *unsigned* "long integer" |
 | `IL_MAX` | `¯1+2* 63` <small>on mac/linux</small><br>`¯1+ 2* 31` <small>on windows</small> | largest  C-<small>language</small> *signed* "long integer" |
 | `UI64_MAX` | `¯1+ 2* 64`| largest 64-bit unsigned integer |
