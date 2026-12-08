@@ -159,11 +159,11 @@ All bitwise operations emulate **infinite-width two's complement** (non-negative
 | <code>bits←&nbsp;c.ExportBits&nbsp;w</code><br><code>{c}←&nbsp;c.ImportBits&nbsp;bits</code> | Export exactly `w` sign-extended bits (`w=0` uses `BitLen`, the minimum), or import bits (same as `c.Bits← bits`, returning `c`). |
 | <code>{c}←&nbsp;{a}&nbsp;c.And&nbsp;b</code><br><code>{c}←&nbsp;{a}&nbsp;c.Or&nbsp;b</code><br><code>{c}←&nbsp;{a}&nbsp;c.Xor&nbsp;b</code> | Bitwise `a ∧ b`<br>Bitwise `a ∨ b`<br>Bitwise `a ≠ b` |
 | <code>{c}←&nbsp;c.Com</code> | Bitwise ***not***: `¯1 − c`. |
-| <code>n←&nbsp;c.PopCount</code><br><code>n←&nbsp;{a}&nbsp;c.HamDist&nbsp;b</code> | Count of `1` bits in `c`, or Hamming distance between `a` and `b`. Returns `gmpz.INFINITE` (`UL_MAX`) when infinite (`c<0` for `PopCount`, or differing signs for `HamDist`). |
+| <code>n←&nbsp;c.PopCount</code><br><code>n←&nbsp;{a}&nbsp;c.HamDist&nbsp;b</code> | Count of `1` bits in `c`, or Hamming distance between `a` and `b`. Returns `gmpz.INFINITY` (`UL_MAX`) when infinite (`c<0` for `PopCount`, or differing signs for `HamDist`). |
 | <code>bit←&nbsp;{a}&nbsp;c.TestBit&nbsp;n</code> | Read bit `n` of `a` (`⎕IO`-sensitive).  Returns `0` or `1`.|
 | <code>{c}←&nbsp;c.SetBit&nbsp;n&nbsp;[val]</code> | Set bit `n` of `c` to `val` (`0` or `1`, default `1`; `⎕IO`-sensitive). Returns `c` for easy chaining. |
 | <code>{c}←&nbsp;c.Flip&nbsp;n</code><br><code>bit←&nbsp;c.FlipTest&nbsp;n</code> | Toggle bit `n` of `c` (`⎕IO`-sensitive). `Flip` returns `c`; `FlipTest` returns the bit's ***new*** value (`0`/`1`). |
-| <code>pos←&nbsp;{a}&nbsp;c.Iota&nbsp;bit</code><br><code>pos←&nbsp;{a}&nbsp;c.Scan&nbsp;(start&nbsp;bit)</code> | Lowest index (`≥ ⎕IO`, or `≥ start`) matching `bit∊0 1`, honoring `⎕IO`. Returns `gmpz.INFINITE` (<small>`gmpz.UL_MAX`, unadjusted for `⎕IO`</small>) if none exists. |
+| <code>pos←&nbsp;{a}&nbsp;c.Iota&nbsp;bit</code><br><code>pos←&nbsp;{a}&nbsp;c.Scan&nbsp;(start&nbsp;bit)</code> | Lowest index (`≥ ⎕IO`, or `≥ start`) matching `bit∊0 1`, honoring `⎕IO`. Returns `gmpz.INFINITY` (<small>`gmpz.UL_MAX`, unadjusted for `⎕IO`</small>) if none exists. |
 
 ---
 
@@ -302,7 +302,7 @@ Public entry points trap internal failures and re-signal `⎕DMX` at your call s
 ## **10. Referenced Constants**
 |Constant Name | Value | Notes |
 | :--- | :--- | :--- |
-| `INFINITE` | UL_MAX | maximum-possible index.<br>See `Iota`, `Scan`, and `⍳GI`.  |
+| `INFINITY` | UL_MAX | maximum-possible index.<br>See `Iota`, `Scan`, and `⍳GI`.  |
 | `UL_MAX`  | UI64_MAX <small>on mac/linux</small><br> UI32_MAX <small>on windows</small> | largest C-<small>language</small> *unsigned* "long integer" |
 | `IL_MAX` | `¯1+2* 63` <small>on mac/linux</small><br>`¯1+ 2* 31` <small>on windows</small> | largest  C-<small>language</small> *signed* "long integer" |
 | `UI64_MAX` | `¯1+ 2* 64`| largest 64-bit unsigned integer |
