@@ -18,15 +18,17 @@ Install the GMP 6.3+ shared library (`libgmp`) from [gmplib.org](https: //gmplib
       b← 16 gmpz.New 'bee cafe' ⍝ Set b← base 16 int
       ⌷b                        ⍝ See b in base 10.
 200198910
+   ⍝  One option: update in place
       a.Add b                   ⍝ a+← b
       a.Mul 2                   ⍝ a×← 2 
       ⌷a                        ⍝ See a's new val 
-647311398                         
-      ⌷(¯1⌽GI a)-GI b           ⍝ Apply GI "apl-style" mode to a, b
+647311398     
+   ⍝  Apply GI, an "apl-style" operator 
+      ⌷(¯1⌽GI a) -GI b          ⍝ ¯1⌽GI a <=>  a÷ 2                            
 123456789                       ⍝ And we have our original value
 ```
 
-> **Note on <small>`⎕FR← 1287`</small>:** Inside the `gmpz` class, `⎕IO ⎕ML ⎕PP ⎕FR ⎕DCT← 0 1 34 1287 0`. Setting <small>`⎕FR← 1287`</small> in your session lets you pass full 64-bit integers (`±2*63`) directly without string conversion. Numeric literals longer than 16 digits are parsed using the `⎕FR` active when code is fixed, so **use strings for large constants in saved code**.
+> **Note on <small>`⎕FR← 1287`</small>:** Inside the `gmpz` class, `⎕IO ⎕ML ⎕PP ⎕FR ⎕DCT← 0 1 34 1287 0`. Setting <small>`⎕FR← 1287`</small> in your session lets you pass full 64-bit integers up to 2⁶³-1 directly without string conversion. Numeric literals longer than 16 digits are parsed using the `⎕FR` active when code is fixed, so **use strings for large constants in saved code**.
 
 ---
 
@@ -58,7 +60,7 @@ If you already know GMP's `mpz_*` functions, these six conventions explain every
 >   | `b←c.Bits` &hArr; `c.Bits←b` | `b`: APL bool vector | Easy to manipulate bits.<br>Compact but slower to generate. | Yes! |
 >   | `s← 0 c.GetInBase 62` &hArr;<br>`62 c.Set s`| `s`: APL char vector | Easy to share, uses only ascii characters.<br>Great for text files.| Why? |
 >
-> * **Memory Limits**:  GMP aborts the active process when out of memory. Methods like `Fac`, `Pow`, `Shift`, and `RandB` accept arguments up to `UL_MAX` (`2*64-1` on Unix, `2*32-1` on Windows); a typo like `c.Fac 1E12` will terminate your session.
+> * **Memory Limits**:  GMP aborts the active process when out of memory. Methods like `Fac`, `Pow`, `Shift`, and `RandB` accept arguments up to `UL_MAX` (2⁶⁴-1 on Unix, 2³²-1 on Windows); a typo like `c.Fac 1E12` will terminate your session.
 
 ---
 
@@ -122,7 +124,7 @@ If you already know GMP's `mpz_*` functions, these six conventions explain every
 | <code>{c}←&nbsp;{a}&nbsp;c.Pow&nbsp;÷n</code> | `c← ⌊a*÷n` (`n`-th root, truncated toward `0`). `n` must be a positive integer (`1 ≤ n ≤ UL_MAX`); evenroots of negative `a` signal `powNegBaseÊ`. |
 | <code>{c}←&nbsp;{a}&nbsp;c.PowM&nbsp;(e&nbsp;m)</code> | Modular Power. See below. |
 | <code>{c}←&nbsp;c.Sqrt</code> | `c← ⌊√c` (niladic, in place). Signals `sqrtNegÊ` if `c<0`. |
-| <code>{c}←&nbsp;h&nbsp;c.Shift&nbsp;b</code><br><code>{c}←&nbsp;h&nbsp;c.ShiftFloor&nbsp;b</code> | Binary shift `b × 2*h` (`h` required, `\|h\| ≤ UL_MAX`). Left for `h>0`; rightfor `h<0`.  <small>(`Shift` truncates toward `0`; `ShiftFloor` floors toward `¯∞`).</small> |
+| <code>{c}←&nbsp;h&nbsp;c.Shift&nbsp;b</code><br><code>{c}←&nbsp;h&nbsp;c.ShiftFloor&nbsp;b</code> | Binary shift `b×2*h` (`h` required, `ULMAX≥\|h`). Left for `h>0`; rightfor `h<0`.  <small>(`Shift` truncates toward `0`; `ShiftFloor` floors toward `¯∞`).</small> |
 | <code>{c}←&nbsp;c.Neg</code><br><code>{c}←&nbsp;c.Abs</code> | `c← −c`.  For `c← −b`, write `(c.Set b).Neg`<br>`c← \|c`. |
 | <code>{c}←&nbsp;c.Inc</code><br><code>{c}←&nbsp;c.Dec</code> | `c +← 1` <br>`c -← 1`  |
 | <code>{c}←&nbsp;c.Fac&nbsp;n</code> | `c← !n` for integer `0 ≤ n ≤ UL_MAX` (`facBadÊ` otherwise). |
@@ -192,9 +194,9 @@ All bitwise operations emulate **infinite-width two's complement** (non-negative
 | <code>rem←&nbsp;c.SqrtRem&nbsp;b</code> | Sets `c← ⌊√b` and returns **new** *gmpz* `rem← b−c*2`. Signals `sqrtNegÊ` if `b<0`. |
 | <code>st←&nbsp;{a}&nbsp;c.GcdExt&nbsp;b</code> | Sets `c← a∨b` and returns **new** `gmpz` pair `s t` satisfying `(a×s) + (b×t) = c`. |
 | <code>bool←&nbsp;c.IsSquare</code><br><code>bool←&nbsp;c.IsPower</code> | `1` if `c` is a perfect square (`≥0`) or perfect power `x*k` (`k>1`), else `0`. `c` is unchanged. |
-| <code>{c}←&nbsp;{rso}&nbsp;c.Rand&nbsp;b</code><br><code>{c}←&nbsp;{rso}&nbsp;c.RandB&nbsp;nbits</code> | Uniform random integer in `⎕IO … ⎕IO+b-1` (`b>0`) or `⎕IO … ⎕IO+(2*nbits)-1` (`0 ≤ nbits ≤ UL_MAX`). Honors `⎕IO`. |
-| <code>old←&nbsp;{rso}&nbsp;gmpz.RandSeed&nbsp;seedU8</code> | Initialise the random number generator as a Mersenne Twister from the sepcified U8 integer or (if `0`) from system entropy. `gmpz.Randseed 0` is the default. If `{rso}` is not specified, initialises for the class, affecting all `Rand` and `RandB` calls. Returns the prior seed value as a string.|
-| <code>rso←&nbsp;gmpz.RSNew&nbsp;seedU8</code> | Create an independent random state object `rso` using the U8 integer `seedU8` as its seed (see `RandSeed`). Normally, users will not need a private ***rso*** object. |
+| <code>{c}←&nbsp;{rso}&nbsp;c.Rand&nbsp;b</code><br><code>{c}←&nbsp;{rso}&nbsp;c.RandB&nbsp;nbits</code> | Uniform random integer in respectively:<br><small>`⎕IO … ⎕IO+b-1`, where `b>0`;<br>`⎕IO … ⎕IO+(2*nbits)-1`, where (`0≤nbits≤UL_MAX`).<br>Honors `⎕IO`. See `RSNew` and `RandSeed`.</small> |
+| <code>old←&nbsp;{rso}&nbsp;gmpz.RandSeed&nbsp;seedU8</code> | Initialise the random number generator as a Mersenne Twister from the specified U8 integer or (if `0`) from system entropy. `gmpz.Randseed 0` is the default. If `{rso}` is not specified, initialises for the class, affecting all `Rand` and `RandB` calls. Returns the prior seed value as a string.|
+| <code>rso←&nbsp;gmpz.RSNew&nbsp;seedU8</code> | Create an independent random state object `rso` using the U8 integer `seedU8` as its seed (see `RandSeed`). Normally, users will not need a private `rso` object. |
 
 ---
 
@@ -221,7 +223,7 @@ All bitwise operations emulate **infinite-width two's complement** (non-negative
 | <code>a&nbsp;∨GI&nbsp;b</code><br><code>a&nbsp;∧GI&nbsp;b</code> | GCD (`a∨b`), LCM (`a∧b`) | <code>⌷GI&nbsp;b</code> | Two's-complement bit vector (`b.Bits`) |
 | <code>a&nbsp;\|GI&nbsp;b</code> | Residue `a\|b` (`a` is modulus) | <code>\|&nbsp;GI&nbsp;b</code>| Absolute value |
 || | <code>⍎GI&nbsp;b</code><br><code>⎕VFI&nbsp;GI&nbsp;b</code> | Convert to 34-digit APL int <small>See `IntDF`,  `VFI`.</small> |
-| <code>a&nbsp;⌽GI&nbsp;b</code> | Binary shift `b` by `a` bits (`Shift`) | <code>≢GI&nbsp;b</code> | Base-10 string length (`b.StrLen`, APL int) |
+| <code>a&nbsp;⌽GI&nbsp;b</code> | Binary shift `b` by `a` bits (`Shift`). <small>Equiv. to `b×2*a`.</small> | <code>≢GI&nbsp;b</code> | Base-10 string length (`b.StrLen`, APL int) |
 | <code>a&nbsp;⌈GI&nbsp;b</code><br><code>a&nbsp;⌊GI&nbsp;b</code> | Maximum or minimum of `a` and `b` | <code>⊥GI&nbsp;b</code> | Decode `b` to base-10 string (`gmpz.Get b`) |
 | <code>a&nbsp;*∘\|GI&nbsp;(e&nbsp;m)</code><br><code>m&nbsp;\|∘*GI&nbsp;(a&nbsp;b)</code> | Modular power `m\|a*e` or `m\|a*b` (`PowM`) | <code>⊤GI&nbsp;b</code> | Encode base-10 `b` to new `gmpz` (`gmpz.New b`) |
 | <code>a&nbsp;×∘\|GI&nbsp;(b&nbsp;m)</code><br><code>m&nbsp;\|∘×GI&nbsp;(a&nbsp;b)</code> | Modular product `m\|a×b` (`MulM`) | ||
@@ -304,7 +306,7 @@ Public entry points trap internal failures and re-signal `⎕DMX` at your call s
 | :--- | :--- | :--- |
 | `INFINITY`<br>`INF` | UL_MAX | maximum-possible index.<br>See `Iota`, `Scan`, and `⍳GI`.  |
 | `UL_MAX`  | UI64_MAX <small>on mac/linux</small><br> UI32_MAX <small>on windows</small> | largest C-<small>language</small> *unsigned* "long integer" |
-| `IL_MAX` | `¯1+2* 63` <small>on mac/linux</small><br>`¯1+ 2* 31` <small>on windows</small> | largest  C-<small>language</small> *signed* "long integer" |
+| `IL_MAX` | `¯1+ 2* 63` <small>on mac/linux</small><br>`¯1+ 2* 31` <small>on windows</small> | largest  C-<small>language</small> *signed* "long integer" |
 | `UI64_MAX` | `¯1+ 2* 64`| largest 64-bit unsigned integer |
 | `UI32_MAX` | `¯1+ 2* 32`|  largest 32-bit unsigned integer |
 | `I128_MAX`   | `¯1+ 10* 34` | 33 decimal digits: largest exact APL integer <small>(`⎕FR=1287`)</small>. |
