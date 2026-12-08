@@ -183,6 +183,7 @@
  :Field Public  Shared ReadOnly UI32_MAX← TWO32- 1             ⍝ Stored as 32-bit. See use(s) below.
  :Field Public  Shared ReadOnly UL_MAX← WIN⊃ UI64_MAX UI32_MAX ⍝ Max C unsigned long: 2*64-1 Unix, 2*32-1 Windows
  :Field Public  Shared ReadOnly INFINITY← UL_MAX               ⍝ An alias to UL_MAX for infinite lengths, etc. See Iota, etc.
+ :Field Public  Shared ReadOnly INF← INFINITY                  ⍝ An alias to UL_MAX for infinite lengths, etc. See Iota, etc.
  :Field Public  Shared ReadOnly IL_MAX← ¯1+ WIN⊃ TWO63 TWO31   ⍝ Max C signed long: 2*63-1 Unix, 2*31-1 Windows
  :Field Public  Shared ReadOnly NEG_IL_MAX← ¯1-IL_MAX 
  :Field Public  Shared ReadOnly I128_MAX← ¯1+ 10* 34           ⍝ Largest 34-digit integer: Dyalog's decimal floats outreach GMP's long/UL
