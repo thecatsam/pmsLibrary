@@ -9,7 +9,7 @@
 ⍝    Each gmpz instance wraps one GMP `mpz_t`, allocated with malloc and
 ⍝    manipulated through ⎕NA bindings to libgmp. Values can be created from
 ⍝    and exported to APL integers or decimal strings of any length.
-⍝    The operator GI (bottom of file) wraps the methods in primitive-style syntax.
+⍝    The operator ∆Z (bottom of file) wraps the methods in primitive-style syntax.
 ⍝
 ⍝  REQUIREMENTS
 ⍝    Dyalog APL v20 or later, 64-bit (developed with v21); the GMP shared library
@@ -70,7 +70,7 @@
 ⍝                    c.Bit[i]   c.Bits   c.ExportBits w   c.ImportBits v
 ⍝                    {a} c.TestBit n   c.SetBit n [v]   c.Flip n   c.FlipTest n  (⎕IO)   {a} c.Iota bit   {a} c.Scan (start bit)  (⎕IO)
 ⍝    Random          c.Rand b   c.RandB n  (⎕IO)      gmpz.RandSeed u
-⍝    Operator        {a} (fn GI) b   — non-destructive, primitive-style (see the GI section)
+⍝    Operator        {a} (fn ∆Z) b   — non-destructive, primitive-style (see the ∆Z section)
 ⍝
 ⍝  OPERATING APPROACH
 ⍝    - Methods such as Add, Sub, Mul, … are IN-PLACE: the object receiving the
@@ -89,7 +89,7 @@
 ⍝      are niladic and work on the receiver:  c.Neg  negates c;  (c.Set b).Neg  sets c← -b.
 ⍝    - The mutating bit methods (SetBit, Flip, FlipTest) act on the receiver only.
 ⍝      SetBit n 0 clears a bit (there is no separate ClrBit method).
-⍝    - The monadic/dyadic operator GI (bottom of file) wraps these methods so
+⍝    - The monadic/dyadic operator ∆Z (bottom of file) wraps these methods so
 ⍝      they read like APL primitives and do NOT disturb their arguments.
 ⍝    - gmpz is THREAD-SAFE; this has been tested across large #s of threads.
 ⍝      :HOLD locks are used to ensure that scratch variables and the random state variable
@@ -140,10 +140,10 @@
 ⍝    2.  Class randState                     10.  Powers, roots, modular arithmetic, primes
 ⍝    3.  Error table                         11.  Bit logic: Shift, And/Or/Xor, single bits, Scan/Iota
 ⍝    4.  LoadLib and the Field "RAW"         12.  Bit and Bits properties; ExportBits / ImportBits
-⍝    5.  Types (IsMpz … Case_T)              13.  Comparison
+⍝    5.  Types (IsMpz, Int, Int Str, Bool)   13.  Comparison
 ⍝    6.  Construction, Set, Copy, Free       14.  Random: Rand, RandB, RandSeed
 ⍝    7.  Scratch objects and _Dyad_          15.  Statics initialisation (call)
-⍝    8.  Value access (⌷, IntL, IntDF,      16.  GI operator
+⍝    8.  Value access (⌷, IntL, IntDF,       16.  ∆Z operator
 ⍝        VFI, GetInBase, Get, sizes)
 ⍝
 ⍝  NOTES FOR MAINTAINERS
@@ -151,7 +151,7 @@
 ⍝    is fixed. (1) the settings line must precede randState, which inherits ⎕IO ⎕ML ⎕PP ⎕FR ⎕RL
 ⍝    when it is created and uses WIN; (2) the errors must exist before LoadLib can signal them;
 ⍝    (3) LoadLib RAW needs mpzTable (inside LoadLib), WIN, DEBUG and the errors;
-⍝    (4) the type helpers must exist before InitStatics runs, because ⎕NEW gmpz calls Set → Case_T;
+⍝    (4) the type helpers must exist before InitStatics runs, because ⎕NEW gmpz calls Set
 ⍝    (5) InitStatics must run before any method uses Ptr0/Ptr1/Ptr2.
 ⍝    Methods themselves can be reordered freely; only the class-level statements are order-sensitive.
 ⍝  - Names ending in Ê are variables generated from a table in LoadErrs.
@@ -183,7 +183,7 @@
  :Field Public  Shared ReadOnly UI32_MAX← TWO32- 1             ⍝ Stored as 32-bit. See use(s) below.
  :Field Public  Shared ReadOnly UL_MAX← WIN⊃ UI64_MAX UI32_MAX ⍝ Max C unsigned long: 2*64-1 Unix, 2*32-1 Windows
  :Field Public  Shared ReadOnly INFINITY← UL_MAX               ⍝ An alias to UL_MAX for infinite lengths, etc. See Iota, etc.
- :Field Public  Shared ReadOnly INF← INFINITY                  ⍝ An alias to UL_MAX for infinite lengths, etc. See Iota, etc.
+ :Field Public  Shared ReadOnly INF← INFINITY                  ⍝ Abbrev for INFINITY.
  :Field Public  Shared ReadOnly IL_MAX← ¯1+ WIN⊃ TWO63 TWO31   ⍝ Max C signed long: 2*63-1 Unix, 2*31-1 Windows
  :Field Public  Shared ReadOnly NEG_IL_MAX← ¯1-IL_MAX 
  :Field Public  Shared ReadOnly I128_MAX← ¯1+ 10* 34           ⍝ Largest 34-digit integer: Dyalog's decimal floats outreach GMP's long/UL
@@ -193,7 +193,7 @@
    
 ⍝ Only one instance variable: the pointer to the gmpz integer.
  :Field Private Instance        ⍙ptr← 0                        ⍝ address of the mpz_t; 0 = nothing live
-
+   
 ⍝ ───────────────────────────────────────────────────────────────────────────────
 ⍝  3. Error handling
 ⍝ ───────────────────────────────────────────────────────────────────────────────
@@ -207,8 +207,8 @@
 ⍝             name           EN   Message
    errors← (
       'badAplÊ'       11 'Invalid APL Integer'
-      'badBitIxÊ'      3 'Invalid bit index (must be >= ⎕IO)'
-      'badBitValÊ'    11 'Invalid bit value (must be 0 or 1)'
+      'badBitIxÊ'      3 'Invalid bit index. <⎕IO or >UL_MAX+⎕IO'
+      'badBitValÊ'    11 'Invalid bit value. Must be 0 or 1'
       'badBitsÊ'      11 'Bits must be 1 or 0'
       'frozLenÊ'      11 'Object to Thaw has failed a length, shape, or depth consistency check'
       'frozDRÊ'       11 'Object to Thaw has an invalid data representation'
@@ -234,9 +234,9 @@
    )
 ⍝  badBitIxÊ uses EN 3 (INDEX ERROR) deliberately, because a bad bit index
 ⍝  is an indexing error; all other user errors use EN 11 (DOMAIN ERROR), except the logic error (911 here).
-⍝  (GI defines its own local unknownÊ, EN 11, so that it works when copied out of the class.)
+⍝  (∆Z defines its own local unknownÊ, EN 11, so that it works when copied out of the class.)
    LoadErrs errors
-
+   
 ⍝ ───────────────────────────────────────────────────────────────────────────────
 ⍝  2. Class randState — GMP random state, used by Rand, RandB and RandSeed
 ⍝ ───────────────────────────────────────────────────────────────────────────────
@@ -514,15 +514,8 @@
    ⍝  IsStr ⍵   1 if ⍵ is a character array (and not an object), else 0.
    ⍝  Str2I ⍵   a string → APL integer scalar ('¯' or '-' for negatives). badAplÊ unless it is exactly one whole number.
    ⍝  ToInt ⍵   any of: APL integer, gmpz (via IntDF), integer string → APL integer. Others: badAplÊ.
-   ⍝  Case_T ⍵  classify an operand, returning one of the type codes below. badAplÊ for anything
-   ⍝            that is not an object, a string, a whole-number numeric scalar of ≤ 34 digits, or a bit string.
    ⍝
-   ⍝  Case_T classifies by ⎕DR (80|⎕DR): 6 = object; 0 = characters; 3 = I1/I2/I4 integers;
-   ⍝  11 = boolean (a scalar boolean literal is an integer, but a computed one can be ⎕DR 11);
-   ⍝  5 = F8 float; 7 = decimal float (⎕FR 1287). A numeric vector (including any boolean vector) is rejected.
-   ⍝  Floats beyond a C long are rejected (they cannot hold the digits reliably): use a string or a decimal float.
-   ⍝  Decimal floats up to 34 digits that exceed a C long are converted through their string form.
-   ⍝
+   ⍝  See ALSO Set
    ⍝  The tests are deliberately minimal: a malformed value that gets past them is caught later,
    ⍝  at the ⎕NA call into libgmp.
       IsMpz← 326= ⎕DR
@@ -543,20 +536,6 @@
          i
       }
       ToInt← { IsInt ⍵: ⍵ ⋄ IsMpz ⍵: ⍵.IntDF ⋄ IsStr ⍵: Str2I ⍵ ⋄ ⎕SIGNAL badAplÊ }
-      mpz_T ui_T si_T str_T i128_T bit_T← ⍳6                   ⍝  Type codes
-      IU_T← ⊃∘si_T ui_T                                        ⍝  IU_T 0 → si_T (negative); IU_T 1 → ui_T (non-negative)
-      Case_T← {
-         Case← 80|⎕DR ⍵
-        Case=6: mpz_T                                          ⍝ object reference
-        Case=0: str_T                                          ⍝ characters
-        Case=11: bit_T                                         ⍝ a bit vector 
-        ~(Case∊ 3 5 7)∧ 0=≢⍴⍵: ⎕SIGNAL badAplÊ                 ⍝ not a numeric scalar
-        Case∊ 3 11: IU_T ⍵≥ 0                                  ⍝ I1/I2/I4 (or boolean scalar): integral and small
-        ⍵≠⌊⍵: ⎕SIGNAL badAplÊ                                  ⍝ F8 or decimal float that is not a whole number
-        IL_MAX≥ |⍵: IU_T ⍵≥ 0                                  ⍝ fits a C long
-        (Case=7)∧ I128_MAX≥ |⍵: i128_T                         ⍝ decimal float, up to 34 digits: set via its string form
-         ⎕SIGNAL badAplÊ                                       ⍝ F8 beyond a C long, or more than 34 digits
-      }
    ⍝:EndSection Types
    
 ⍝⍝ ───────────────────────────────────────────────────────────────────────────────
@@ -615,7 +594,7 @@
       ∇ mpz← New0 ; ⎕TRAP
        :Access Public Shared
          ⎕TRAP← ∆TRAP
-         mpz← ⎕NEW ⎕THIS
+         mpz← ⎕NEW ⎕THIS 
       ∇
    ⍝  c← {base} gmpz.New b  — NEW object from b (shared method; explicit result, not shy).
    ⍝         base defaults to 10 and only matters when b is a string.
@@ -641,34 +620,35 @@
    ⍝   Errors: badObjÊ if the string is not a valid integer in that base;
    ⍝           badAplÊ if a numeric b is not a whole-number scalar (it is not truncated);
    ⍝           baseXtraÊ if a base is given  or <b> has multiple items with a non-string and non-boolean b.
-      ∇ {mpz}← {base} Set b ; bP; ⎕TRAP
+      ∇ {mpz}← {base} Set b ; bP; dr; ⎕TRAP
        :Access Public Instance
          ⎕TRAP← ∆TRAP
          mpz← ⎕THIS
-         :Select Case_T b
-          :Case str_T                                          ⍝ string 
+         dr← 80| ⎕DR b 
+         :If dr= 0                                             ⍝ String 
             :If 900⌶⍬ ⋄ base← 10 ⋄ :EndIf
-            ⍙SetStr b base
-          :Case mpz_T                                          ⍝ gmpz 
-            :If  (~900⌶⍬)∨ 1≠ ≢b 
-               ⎕SIGNAL baseXtraÊ 
-            :EndIf 
-            :If ⍙ptr≠ bP← b.ptr      
+            ⍙SetStr b base ⋄ :Return
+         :ElseIf dr=11                                         ⍝ boolean with at least two bits     
+            Bits← b  ⋄ :Return 
+         :ElseIf 1≠ ≢b 
+            ⎕SIGNAL badAplÊ
+         :ElseIf ~900⌶⍬                                        ⍝ base not allowed exc. for strings.
+            ⎕SIGNAL baseXtraÊ 
+         :EndIf  
+         :Select dr 
+          :Case 6                                              ⍝ gmpz 
+            :If ⍙ptr≠ bP← b.ptr                                ⍝ Only copy a different mpz's value
                {}RAW.Set ⍙ptr bP
             :EndIf
-          :Caselist si_T ui_T                                  ⍝ long integer (signed or unsigned)
-            :If (~900⌶⍬)∨ 1≠ ≢b 
-               ⎕SIGNAL baseXtraÊ 
-            :EndIf 
-            {}RAW.SetI ⍙ptr b
-          :Case i128_T                                         ⍝ integer bigger than a c long  => decimal float
-            :If (~900⌶⍬)∨ 1≠ ≢b 
-               ⎕SIGNAL baseXtraÊ
-            :EndIf  
-            ⍙SetStr (⍕b) 10
-          :Case bit_T                                          ⍝ boolean with at least two bits
-            Bits← b                                                 
-         :Else
+          :Case 3                                              ⍝ fits in long integer (signed or unsigned)
+            {}RAW.SetI ⍙ptr b                         
+          :Caselist 5 7                                        ⍝ Integer-like floats
+            :If IsInt b                                        ⍝ Long-int stored in a float...
+               {}RAW.SetI ⍙ptr b
+            :Else                                              ⍝ Treat as int string
+               ⍙SetStr (⍕b) 10
+            :EndIf                                                                        
+         :Else 
             ⎕SIGNAL badAplÊ
          :EndSelect
       ∇
@@ -688,6 +668,25 @@
          {}RAW.Set c.ptr ⍙ptr                                  ⍝ Do it in steps to avoid a hidden ref to ⎕THIS
       ∇
       
+   ⍝  c← {c} gmpz.Coerce b
+   ⍝     "Coerce" object b to a mpz.
+   ⍝     ∘ If b is already an mpz,
+   ⍝       set c as an alias of b;
+   ⍝     ∘ Otherwise,
+   ⍝       set c (create it if not passed in) to the value of int str, int, or boolean <b>
+   ⍝     Return c.
+   ⍝
+      ∇ mpz← {mpz} Coerce b; ⎕TRAP
+       :Access Public Shared
+         ⎕TRAP← ∆TRAP
+         :If 326= ⎕DR b ⋄ mpz← b ⋄ :Return 
+         :ElseIf 900⌶⍬ ⋄ mpz← ⎕NEW ∆GMPZ 
+         :EndIf 
+         mpz.Set b   
+      ∇
+   ⍝  CoercePtr - Like Coerce, but returns a ptr to the object. Used internally only.
+      CoercePtr← {  IsMpz ⍵: ⍵.ptr ⋄ ⍺← gmpz.New0 ⋄ (⍺.Set ⍵).ptr }
+      
    ⍝ Destructor: runs automatically when the object is expunged or goes out of scope.
       ∇ Free
          :Implements Destructor
@@ -700,29 +699,24 @@
    ⍝:EndSection Construction and Value Setting
    
 ⍝⍝ ───────────────────────────────────────────────────────────────────────────────
-   ⍝:Section statics[0..2]: Global mpz's used in _Dyad_ and elsewhere
+   ⍝:Section Initialise Statics: Global "scratch" mpz's used in _Dyad_ and elsewhere
    ⍝ ───────────────────────────────────────────────────────────────────────────────
-   ⍝  Three scratch mpz's shared by all instances. They hold non-gmpz operands
-   ⍝  (strings, negative or large APL integers) only for the duration of a call.
-   ⍝  Consequence: the scratch values are meaningless between calls.
-   ⍝  Thread safety: every method that uses the scratch objects wraps that use in
-   ⍝  :Hold statHold … :EndHold, so concurrent threads queue for them. Anything that
-   ⍝  calls Ptr0/Ptr1/Ptr2 or Mpz0 MUST do so inside such a :Hold.
-   ⍝  InitStatics is only DEFINED here; it is called near the end of the file (see MAINTAINERS).
-      ∇ {ok}← InitStatics ; _
-         statics← gmpz.New¨ 3⍴0                                ⍝ Declare 3 statics (or as needed)
-      ⍝  Ptr0, etc: these typically take fn arguments (usually a and b) and copy any
-      ⍝  values into statics[0] and return statics[0].ptr.
-      ⍝ If ⍵ is an mpz, its own pointer is returned as is.
-         StatPtr← {  IsMpz ⍵: ⍵.ptr ⋄ ((⍺⊃statics).Set ⍵).ptr }
-         Mpz0← { IsMpz ⍵: ⍵ ⋄ (0⊃statics).Set ⍵ }              ⍝ ⍵ itself if a gmpz; else statics[0] holding ⍵ (base 10)
-         _← { (⍵⊃statics).⎕DF 'Static mpz #',⍕⍵ }¨0 1 2
-         Ptr0← 0∘StatPtr
-         Ptr1← 1∘StatPtr
-         Ptr2← 2∘StatPtr
-         ok← 1
+   ⍝  InitStatics count
+   ⍝    Initialise 1 or more scratch mpz's scratc[0], etc.  and their helper functions Ptr0, etc.
+   ⍝  GLOBAL scratch mpz's used by the various GMPZ methods.
+   ⍝          statics-- a vector of <count> scratch mpz's
+   ⍝          Ptr0← statics[0]∘CoercePtr, Ptr1, ...
+   ⍝
+      ∇ {ok}← InitStatics count  ; s; i; I
+         statics← gmpz.New¨ count⍴ 0                           ⍝ Declare <count> statics (or as needed)
+         :For s i :Ineach statics (⍳count) 
+            I← '<i>' ⎕R (⍕i) 
+            ⍎I 'Ptr<i>← statics[<i>]∘CoercePtr'                ⍝ Establish helper for each Ptr fn.
+            s.⎕DF I '[*mpz statics[<i>]*]'                     ⍝ Display forms for debugging
+         :EndFor 
+         ok← count 
       ∇
-   ⍝:EndSection statics[0..2]: Global mpz's used in _Dyad_ and elsewhere
+   ⍝:EndSection Initialise Statics: Global "scratch" mpz's used in _Dyad_ and elsewhere
    
 ⍝⍝ ───────────────────────────────────────────────────────────────────────────────
    ⍝:Section Support Operators
@@ -883,7 +877,7 @@
          ⎕TRAP← ∆TRAP
          :If 900⌶⍬ ⋄ base← 10 ⋄ :EndIf
          :Hold statHold
-            x← Mpz0 b                                          ⍝ b itself if a gmpz; else statics[0] holding b
+            x← statics[0] Coerce b                             ⍝ b itself if a gmpz; else statics[0] holding b
             str← x.GetInBase base
          :EndHold
       ∇
@@ -909,16 +903,16 @@
    ⍝ ⍙StrLenInBase base: private; base already validated.
    ⍝ SizeInBase is the true digit count, or 1 too many. To decide, compare |x| with base*n-1:
    ⍝ do it in APL if x fits a C long (IntFits), else with an mpz (base*n-1 by UiPow).
-      ∇ len← ⍙StrLenInBase base ; n; ptr0; v
+      ∇ len← ⍙StrLenInBase base ; n; p; v
          n← RAW.SizeInBase ⍙ptr base
          :If RAW.IntFits ⍙ptr
             v← RAW.IntL ⍙ptr
             len← (n- (n>1)∧ (|v)< base*n-1) + v<0              ⍝ n=1 is exact (guards 0)
          :Else
             :Hold statHold 
-               ptr0← statics[0].ptr                            ⍝ class "scratch" mpz objects 
-               {}RAW.UiPow ptr0 base (n-1)                     ⍝ t← base*n-1
-               len← (n- 0> RAW.CmpAbs ⍙ptr ptr0) + ¯1= PSignum ⍙ptr
+               p← statics[0].ptr                               ⍝ class "scratch" mpz objects 
+               {}RAW.UiPow p base (n-1)                        ⍝ t← base*n-1
+               len← (n- 0> RAW.CmpAbs ⍙ptr p) + ¯1= PSignum ⍙ptr
             :EndHold 
          :EndIf
       ∇
@@ -1619,7 +1613,8 @@
                vals← ⍬  
             :Else 
                len← LenMinBits ⍙ptr 
-               vals← (⍴ixs)⍴ ⍙ptr BitGet¨BitMap ⍙ptr ixs ∆io len 
+               ixs← ∆io len MapBitIndices ixs                  ⍝ Handle ⎕IO and neg indices
+               vals← (⍴ixs)⍴ ⍙ptr BitGet¨ ixs 
             :EndIf 
          ∇
          
@@ -1629,18 +1624,19 @@
             ixs← ⊃arg.Indexers
             vals← arg.NewValue
             last← (len← LenMinBits ⍙ptr)- ~∆io 
-            BS← last BitSet 
+            BS← last BitSet                                    ⍝ Set bits one at a time
             :If 0≠ ≢ixs                                        ⍝ No indices? Do nothing
-               vals BS¨BitMap ⍙ptr ixs ∆io len                 ⍝ If valis is a scalar, it is used for all...
+               ixs← ∆io len MapBitIndices ixs                  ⍝ Handle ⎕IO and neg indices
+               {}vals BS¨ ixs                                  ⍝ If vals is is a scalar, it is used for all...
             :EndIf 
          ∇
       :EndProperty
       ⍝:Section Bit Property Helpers 
-         BitMap← { ⍙ptr ixs ∆io len← ⍵ 
+            MapBitIndices← { (∆io len) ixs← ⍺ ⍵ 
             ((ixs>0)/ixs)-← ∆io                                ⍝ Add index origin to pos indices
-           ~∨/ixs<0: ixs 
-            ((ixs<0)/ixs)+← len 
-           (ixs<0)∨ ixs>UL_MAX: ⎕SIGNAL badBitIxÊ              ⍝ adjusted indices out of range? Bye.
+           ~∨/ ixs<0: ixs⊣ ⎕SIGNAL badBitIxÊ/⍨ ixs>UL_MAX  
+            ((ixs<0)/ixs)+← len                                ⍝ Negative indices
+           ∨/ (ixs<0)∨ ixs> UL_MAX: ⎕SIGNAL badBitIxÊ          ⍝ adjusted indices out of range? Bye.
             ixs                
          }
          BitGet← { RAW.TstBit ⍺ ⍵}
@@ -1688,7 +1684,7 @@
    ⍝ ⍙TwosComp ⍵: private. Negate a vector of unsigned 64-bit limbs (least significant first) in two's
    ⍝ complement: invert every limb, then add 1 with the carry rippling through the limbs.
    ⍝ It is its own inverse, so it both makes and undoes a two's complement form.
-      ⍙TwosComp← { ⎕FR← 645                                     ⍝ We're handling 32-bit items at full hardware speed
+      ⍙TwosComp← { ⎕FR← 645                                    ⍝ We're handling 32-bit items at full hardware speed
          carryIn← 1, ¯1↓ ∧\UI32_MAX= inv← UI32_MAX - ⍵ 
          TWO32| inv + carryIn
       }
@@ -1699,7 +1695,7 @@
    ⍝   width: desired bit-width, ≥ BitLen to hold the value (0: choose the minimum bit length).
    ⍝          A wider width sign-extends.
    ⍝   order: 1 (MSW= top bit) first, ¯1 (LSW=last bit) FIrst.
-   ⍝          Default: ¯1 
+   ⍝          Default: ¯1
       ∇ bits← ExportBits width
            ; sgn; nlimbs; limbs; count; reqL; finalL; ⎕TRAP
        :Access Public Instance
@@ -1711,10 +1707,10 @@
          :If sgn=0                                             ⍝ zero? No more work to do.
             bits← width⍴ 0                           
          :Else 
-            nlimbs← 2× RAW.Size ⍙ptr   ⍝         1=MSW   0=native
+            nlimbs← 2× RAW.Size ⍙ptr                           ⍝   order:      1=MSW   0=native
          ⍝                 mpz_export ( *rop,  *countp,  order, size,  endian, nails,  op)
          ⍝                 Meaning      dest    none      MSW    bytes  native  ---    mpz_obj
-            (limbs count)← RAW.ExportU4 nlimbs 0         1      4       0      0       ⍙ptr
+            (limbs count)← RAW.ExportU4 nlimbs  0         ¯1      4       0      0       ⍙ptr
             reqL← ⌈width ÷ 32                                  ⍝ 32 bits per limb
             finalL← ⍙TwosComp⍣(sgn<0)⊢ reqL↑ count↑ limbs
             bits← (-width)↑ ,⍉(32⍴2)⊤ ⌽finalL
@@ -2013,80 +2009,84 @@
 ⍝  Initialise the scratch objects. This MUST come after the type helpers and Set (⎕NEW gmpz uses them),
 ⍝  and before any method is used.
 ⍝ ───────────────────────────────────────────────────────────────────────────────
-   InitStatics
+   InitStatics 3
+   
    
 ⍝ ───────────────────────────────────────────────────────────────────────────────
-⍝  GI — a primitive-style wrapper (operator) around the gmpz methods
+⍝  ∆Z — a primitive-style wrapper (operator) around the gmpz methods
 ⍝
-⍝    res← [a] (fn GI) b
+⍝    res← [a] (fn ∆Z) b
 ⍝
-⍝    fn  A single APL primitive naming the operation.  Its glyph is obtained
-⍝        with ⎕NR 'fn'.  The arguments a and b may be gmpz objects, APL
-⍝        integers, or strings.  They are never modified: the work is done in a
-⍝        fresh gmpz `c`, which is returned (except where noted).
+⍝    fn  A single APL primitive (or ∘ composition) naming the operation.
+⍝        The arguments a and b may be gmpz objects, APL integers, or strings.
+⍝        They are never modified: the work is done in a fresh gmpz `c`,
+⍝        which is returned (except where noted).
 ⍝        For greater efficiency, you can always use the gmpz calls above.
 ⍝
 ⍝    Dyadic
 ⍝                Mathy
-⍝                  a +GI b    a + b                 a -GI b    a - b
-⍝                  a ×GI b    a × b                 a ÷GI b    floored a÷b
-⍝                  a ∨GI b    gcd                   a ∧GI b   lcm
-⍝                  a |GI b    a|b  as in APL        a ⌽GI b   shift b by a bits
-⍝                  a !GI b    a!b: b choose a, as APL's  3!5  is 10
-⍝                  a ⌈GI b    larger of a and b    a ⌊GI b    smaller of a and b
-⍝                  a *GI b    a*b  (b may be ÷n for an n-th root)
-⍝                  a *∘|GI b  (a ** exp) | mod, where (exp mod)←b  (PowM)
-⍝                  a ×∘|GI b  (a × b1) | mod, where (b1 mod)←b  (MulM)
-⍝                  m |∘*GI (a b)  (a ** b) | m  (PowM, modulus on the left)
-⍝                  m |∘×GI (a b)  (a × b) | m  (MulM, modulus on the left)
-⍝                  a +∘×GI (b1 b2)  a + b1×b2  (AddMul on a fresh copy of a)
-⍝                  a -∘×GI (b1 b2)  a - b1×b2  (SubMul on a fresh copy of a)
-⍝                  a ○GI b    a=1: next prime after b;  a=¯1: previous prime;  a=0: ProbabPrime b (0/1/2)
-⍝                  a ÷∘|GI b  (a÷b) and (b|a), as a 2-element vector of NEW gmpz's
+⍝                  a +∆Z b    a + b                 a -∆Z b    a - b
+⍝                  a ×∆Z b    a × b                 a ÷∆Z b    floored a÷b
+⍝                  a ∨∆Z b    gcd                   a ∧∆Z b    lcm
+⍝                  a |∆Z b    a|b  as in APL        a ⌽∆Z b    shift b by a bits
+⍝                  a !∆Z b    a!b: b choose a, as APL's  3!5  is 10
+⍝                  a ⌈∆Z b    larger of a and b    a ⌊∆Z b    smaller of a and b
+⍝                  a *∆Z b    a*b  (b may be ÷n for an n-th root)
+⍝                  a *∘|∆Z b  (a ** exp) | mod, where (exp mod)←b  (PowM)
+⍝                  a ×∘|∆Z b  (a × b1) | mod, where (b1 mod)←b  (MulM)
+⍝                  m |∘*∆Z (a b)  (a ** b) | m  (PowM, modulus on the left)
+⍝                  m |∘×∆Z (a b)  (a × b) | m  (MulM, modulus on the left)
+⍝                  a +∘×∆Z (b1 b2)  a + b1×b2  (AddMul on a fresh copy of a)
+⍝                  a -∘×∆Z (b1 b2)  a - b1×b2  (SubMul on a fresh copy of a)
+⍝                  a ○∆Z b    a=1: next prime after b;  a=¯1: previous prime;  a=0: ProbabPrime b (0/1/2)
+⍝                  a ÷∘|∆Z b  (a÷b) and (b|a), as a 2-element vector of NEW gmpz's
 ⍝                Manipulation of bits
-⍝                  a ⍳GI b    a⍳i, where i∊ 0 1 (first bit of that value; UL_MAX if none)
-⍝                  a ⌷GI b    b.Bit[a] (bit a of b)
+⍝                  a ⍳∆Z b    a⍳i, where i∊ 0 1 (first bit of that value; UL_MAX if none)
+⍝                  a ⌷∆Z b    b.Bit[a] (bit a of b)
 ⍝                Export, Import, Length in base
-⍝                  a ⊤GI b    "Encode to gmpz". APL string in base a. => a NEW gmpz
-⍝                  a ⊥GI b    "Decode to APL": b (any type) => APL STRING in base a
-⍝                  a ≢GI b    length of the string of b in base a (StrLenInBase)
+⍝                  a ⊥∆Z b    "Decode to gmpz": string b in base a => a NEW gmpz
+⍝                  a ⊤∆Z b    "Encode to string": b (any type) => APL STRING in base a (also a ⍕∆Z b)
+⍝                  a ⍕∆Z b    Format b as an APL STRING in base a (synonym for a ⊤∆Z b)
+⍝                  a ≢∆Z b    length of the string of b in base a (StrLenInBase)
 ⍝                Comparisons (return an APL 0/1, not an object):
-⍝                  a <GI b    a ≤GI b    a =GI b
-⍝                  a >GI b    a ≥GI b    a ≠GI b
+⍝                  a <∆Z b    a ≤∆Z b    a =∆Z b
+⍝                  a >∆Z b    a ≥∆Z b    a ≠∆Z b
 ⍝    Monadic
 ⍝                Mathy
-⍝                  -GI b   negate
-⍝                  |GI b   absolute value
-⍝                  ?GI b   random in [0,b) for b≥0, or in [0,2*-b) for b<0 (RandB). If b=0, returns the seed.
-⍝                  !GI b   factorial. Don't make b too big, else your workspace will kaboom.
-⍝                  ×GI b   sign, ¯1 0 1 (returns an APL integer, not an object)
-⍝                  <GI b   b-1  (decrement)
-⍝                  >GI b   b+1  (increment)
+⍝                  -∆Z b   negate
+⍝                  |∆Z b   absolute value
+⍝                  ?∆Z b   random in [0,b) for b>0, or in [0,2*-b) for b<0 (RandB). If b=0, returns the seed.
+⍝                  !∆Z b   factorial. Don't make b too big, else your workspace will kaboom.
+⍝                  ×∆Z b   sign, ¯1 0 1 (returns an APL integer, not an object)
+⍝                  <∆Z b   b-1  (decrement)
+⍝                  >∆Z b   b+1  (increment)
 ⍝                Bits
-⍝                  ~GI b   bitwise NOT of b  (¯1-b)
-⍝                  ⌷GI b   b as a two's complement bit vector (b.Bits). See 2⊤GI b as well.
-⍝                Export (to Apl), Import (to mpz), Length in base 10
-⍝                  ⍎GI b   b as an APL integer (IntDF; errors if it does not fit)
-⍝                  ⎕VFI GI b   (ok int) like b.VFI: (1 int) if it fits, else (0 0)
-⍝                  ⊤GI b   "Encode to gmpz". b obj (base 10) => gmpz
-⍝                  ⊥GI b   "Decode to APL". b obj => APL string (base 10)
-⍝                  ≢GI b   length of b as a decimal string (StrLen; an APL integer)
-⍝                  ○GI b   ProbabPrime b with default reps (24): 2/1/0 (an APL integer)
-⍝                  ⎕UCS GI b  b a gmpz → Unicode string;  b a char/int vector → new gmpz
+⍝                  ~∆Z b   bitwise NOT of b  (¯1-b)
+⍝                  ⌷∆Z b   b as a two's complement bit vector (b.Bits). See 2⊤∆Z b as well.
+⍝                Export (to APL), Import (to gmpz), Serialization, Length in base 10
+⍝                  ⍎∆Z b   b as an APL integer (IntDF; errors if it does not fit)
+⍝                  ⎕VFI ∆Z b   (ok int) like b.VFI: (1 int) if it fits, else (0 0)
+⍝                  ⊥∆Z b   "Decode to gmpz": b (base 10) => a NEW gmpz
+⍝                  ⊤∆Z b   "Encode to string": b => APL string in base 10 (also ⍕∆Z b)
+⍝                  ⍕∆Z b   Format b as an APL string in base 10 (synonym for ⊤∆Z b)
+⍝                  ≢∆Z b   length of b as a decimal string (StrLen; an APL integer)
+⍝                  ○∆Z b   ProbabPrime b with default reps (24): 2/1/0 (an APL integer)
+⍝                  ⎕UCS ∆Z b  b a gmpz → Unicode string;  b a char/int vector → new gmpz
+⍝                  ⎕OR ∆Z b   b a gmpz → frozen array (b.Freeze);  b a frozen array → new gmpz (Thaw)
 ⍝    Result        The new gmpz (use ⌷res for its string form) unless the
-⍝                  operation is a comparison or one of ×  ≢  ⍎  ⎕VFI  ⌷  ⊤ monadic and
-⍝                  ⍳ ⌷ ⊤ ≢ dyadic, which return a plain value.
+⍝                  operation is a comparison or one of ×  ≢  ⍎  ⎕VFI  ⌷  ⊤  ⍕ monadic and
+⍝                  ⍳  ⌷  ⊤  ⍕  ≢ dyadic, which return a plain value.
 ⍝    Errors        unknownÊ for an unsupported glyph; the underlying method's
 ⍝                  error (divZÊ, powÊ, …) is passed through.
-⍝    Notes         ⎕ML is localised and set to 1 inside GI, and its own DmxSig and unknownÊ are defined,
+⍝    Notes         ⎕ML is localised and set to 1 inside ∆Z, and its own DmxSig and unknownÊ are defined,
 ⍝                    so that it still works when copied out of the class. ⎕IO is the caller's.
 ⍝                  Every result is a fresh object.
 ⍝                  The line after the ∇ (the ##.⎕FX …) makes a copy in ## in
 ⍝                    which the name `gmpz` is replaced by the class's full name,
-⍝                    so `GI` can be used from any namespace.
+⍝                    so `∆Z` can be used from any namespace.
 ⍝ ───────────────────────────────────────────────────────────────────────────────
-   ∇ res← {a}(fn GI)b
-        ; b1; b2; c; m; nm; ⎕ML; ⎕TRAP
+   ∇ res← {a}(fn ∆Z)b
+        ; b1; b2; c; m; nm; t; ⎕ML; ⎕TRAP
       ⎕ML← 1
       ⎕TRAP← (
          0 'E' '⎕SIGNAL⊂⎕DMX.(''EN'' EN ⋄ ''Message'' Message)'
@@ -2098,37 +2098,43 @@
           :Case '-'    ⋄ res← (⎕NEW gmpz b).Neg
           :Case '|'    ⋄ res← (⎕NEW gmpz b).Abs
           :Case '?'
-            res← ⎕NEW gmpz b
-            :Select res.Cmp 0
-             :Case  1  ⋄ res.Rand res
-             :Case ¯1  ⋄ res.Neg.RandB res
-             :Case  0  ⋄ res.Set gmpz.RSGet
+            t← gmpz.Coerce b
+            :Select t.Signum
+             :Case  1  ⋄ res← gmpz.New0.Rand t
+             :Case ¯1  ⋄ res← gmpz.New0.RandB (-t.IntDF)
+             :Case  0  ⋄ res← ⎕NEW gmpz gmpz.RSGet
             :EndSelect
-          :Case '×'    ⋄ :If 326≠⎕DR b ⋄ b← ⎕NEW gmpz b ⋄ :EndIf ⋄ res← b.Signum
+          :Case '×'    ⋄ res← (gmpz.Coerce b).Signum
+          :Case '≢'    ⋄ res← (gmpz.Coerce b).StrLen
+          :Case '⍎'    ⋄ res← (gmpz.Coerce b).IntDF
+          :Case '⌷'    ⋄ res← (gmpz.Coerce b).Bits
           :Case '!'    ⋄ res← gmpz.New0.Fac b
-          :Case '<'    ⋄ res← (⎕NEW gmpz b).Dec
-          :Case '>'    ⋄ res← (⎕NEW gmpz b).Inc
-          :Case '~'    ⋄ res← (⎕NEW gmpz b).Com
-          :Case '≢'    ⋄ :If 326≠⎕DR b ⋄ b← ⎕NEW gmpz b ⋄ :EndIf ⋄ res← b.StrLen
-          :Case '⍎'    ⋄ :If 326≠⎕DR b ⋄ b← ⎕NEW gmpz b ⋄ :EndIf ⋄ res← b.IntDF
-          :Case '⎕VFI' ⋄ :If 326≠⎕DR b ⋄ b← ⎕NEW gmpz b ⋄ :EndIf ⋄ res← b.VFI
-          :Case '⌷'    ⋄ :If 326≠⎕DR b ⋄ b← ⎕NEW gmpz b ⋄ :EndIf ⋄ res← b.Bits
-          :Case '⊥'    ⋄ res← gmpz.Get b
-          :Case '⊤'    ⋄ res← ⎕NEW gmpz b
-          :Case '○'    ⋄ :If 326≠⎕DR b ⋄ b← ⎕NEW gmpz b ⋄ :EndIf ⋄ res← b.ProbabPrime 0
+          :Case '<'    ⋄ res← (gmpz.New b).Dec
+          :Case '>'    ⋄ res← (gmpz.New b).Inc
+          :Case '~'    ⋄ res← (gmpz.New b).Com
+          :Case '⊥'    ⋄ res← ⎕NEW gmpz b
+          :Caselist '⊤' '⍕' ⋄ res← gmpz.Get b
+          :Case '○'    ⋄ res← (gmpz.Coerce b).ProbabPrime 0
+          :Case '⎕VFI' ⋄ res← (gmpz.Coerce b).VFI
           :Case '⎕UCS'
             :Select 80|⎕DR b
-             :Case 6     ⋄ res← b.ExportUnicode
+             :Case 6 ⋄ res← b.ExportUnicode
              :Caselist 0 3 ⋄ res← gmpz.New0.ImportUnicode b
-            :Else       ⋄ ⎕SIGNAL 11
+            :Else ⋄ ⎕SIGNAL 11
             :EndSelect
+          :Case '⎕OR'
+            :If 326= ⎕DR b
+               res← b.Freeze
+            :Else
+               res← gmpz.New0.Thaw b
+            :EndIf
          :Else ⋄ ⎕SIGNAL⊂('EN' 11)('Message' 'Unknown operand')
          :EndSelect
       :Else                                                    ⍝ DYADIC
          :Select nm
-          :Case '⌷'    ⋄ :If 326≠⎕DR b ⋄ b← ⎕NEW gmpz b ⋄ :EndIf ⋄ res← b.Bit[a]
-          :Case '≢'    ⋄ :If 326≠⎕DR b ⋄ b← ⎕NEW gmpz b ⋄ :EndIf ⋄ res← b.StrLenInBase a
-          :Case '⊥'    ⋄ res← a gmpz.Get b
+          :Case '⌷'    ⋄ res← (gmpz.Coerce b).Bit[a]
+          :Case '≢'    ⋄ res← (gmpz.Coerce b).StrLenInBase a
+          :Caselist '⊤' '⍕' ⋄ res← a gmpz.Get b
          :Else
             c← ⎕NEW gmpz
             :Select nm
@@ -2150,30 +2156,32 @@
              :Case '!'    ⋄ res← b c.Bin a
              :Case '⌈'    ⋄ res← c.Set((a c.Ge b)⊃b a)
              :Case '⌊'    ⋄ res← c.Set((a c.Le b)⊃b a)
-             :Case '⊤'    ⋄ res← a c.Set b
+             :Case '⊥'    ⋄ res← a c.Set b
              :Case '⍳'    ⋄ res← a c.Iota b
              :Case '○'
                :Select a
-                :Case 1  ⋄ res← c.NextPrime b
-                :Case ¯1 ⋄ res← c.PrevPrime b
-                :Case 0  ⋄ res← (c.Set b).ProbabPrime 0
-               :Else    ⋄ ⎕SIGNAL⊂('EN' 11)('Message' 'Unknown operand')
+                :Case  1  ⋄ res← c.NextPrime b
+                :Case ¯1  ⋄ res← c.PrevPrime b
+                :Case  0  ⋄ res← (c.Set b).ProbabPrime 0
+               :Else  ⋄ ⎕SIGNAL⊂('EN' 11)('Message' 'Unknown operand')
                :EndSelect
-             :Case '+∘×'  ⋄ res← b1 c.AddMul b2⊣(b1 b2)← b⊣c.Set a
-             :Case '-∘×'  ⋄ res← b1 c.SubMul b2⊣(b1 b2)← b⊣c.Set a
+             :Case '+∘×'  ⋄ res← b1 (c.Set a).AddMul b2 ⊣ (b1 b2)← b 
+             :Case '-∘×'  ⋄ res← b1 (c.Set a).SubMul b2 ⊣ (b1 b2)← b
              :Case '*∘|'  ⋄ res← a c.PowM b
              :Case '×∘|'  ⋄ res← a c.MulM b
-             :Case '|∘*'  ⋄ res← a c.PowM b m⊣(m(a b))← a b
-             :Case '|∘×'  ⋄ res← a c.MulM b m⊣(m(a b))← a b
-             :Case '÷∘|'  ⋄ res← c(a c.DivRem b)
-            :Else        ⋄ ⎕SIGNAL⊂('EN' 11)('Message' 'Unknown operand')
+             :Case '|∘*'  ⋄ res← a c.PowM b m ⊣ (m(a b))← a b
+             :Case '|∘×'  ⋄ res← a c.MulM b m ⊣ (m(a b))← a b
+             :Case '÷∘|'  ⋄ res← c (a c.DivRem b)
+            :Else         
+               ⎕SIGNAL⊂('EN' 11)('Message' 'Unknown operand')
             :EndSelect
          :EndSelect
       :EndIf
    ∇
-   ##.⎕FX '\bgmpz\b' ⎕R (⍕⎕THIS)⊢⎕NR 'GI'                      ⍝ Be sure GI refers to this gmpz
    
-⍝ ⎕← 'Created class ',(⍕⎕THIS),' and operator ',(⍕⎕THIS.##),'.GI'
+   ##.⎕FX '\bgmpz\b' ⎕R (⍕⎕THIS)⊢⎕NR '∆Z'                      ⍝ Be sure ∆Z refers to this gmpz
+   
+⍝ ⎕← 'Created class ',(⍕⎕THIS),' and operator ',(⍕⎕THIS.##),'.∆Z'
    ⎕DF '[*GMPZ*]'
 :EndClass
 

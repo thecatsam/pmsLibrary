@@ -1,6 +1,6 @@
 :Namespace
 
-⍝ GmpzBench — benchmark standard gmpz methods vs GI calls, vector lengths 1..n.
+⍝ GmpzBench — benchmark standard gmpz methods vs ∆Z calls, vector lengths 1..n.
 ⍝ Requires gmpz loaded (]load gmpz/gmpz). Paste-and-check: not run in Dyalog by Muse.
 ⍝
 ⍝ Call:  GmpzBench n
@@ -22,7 +22,7 @@
 ⍝ discarded immediately, so live instances stay bounded by one batch.
 ⍝ Timing uses ⎕AI[2] (connect/wall time at ⎕IO←0), because ⎕AI[1] CPU time
 ⍝ does not include time spent in ⎕NA/GMP calls. Standard methods are in
-⍝ place; GI allocates a fresh result per call — that allocation gap is what
+⍝ place; ∆Z allocates a fresh result per call — that allocation gap is what
 ⍝ the benchmark exposes. The gmpz RNG is reseeded (RandSeed 12345) so
 ⍝ operands are reproducible.
 
@@ -36,7 +36,7 @@
 
   ⍝ Operand templates: bits-bit values with the leading bit set (non-zero, full size).
   gmpz.RandSeed 12345
-  MakeTemplate←{(2*GI (⍵-1)) +GI (?GI -(⍵-1))}
+  MakeTemplate←{(2*∆Z (⍵-1)) +∆Z (?∆Z -(⍵-1))}
   x←MakeTemplate bits ⋄ y←MakeTemplate bits ⋄ d←MakeTemplate ⌈bits÷2 ⋄ exp←MakeTemplate bits ⋄ mod←MakeTemplate bits
   powExp←16 ⋄ shiftAmt←64
 
@@ -66,39 +66,39 @@
   MakeOperands←{(gmpz.New¨ ⍵⍴⊂x) (gmpz.New¨ ⍵⍴⊂y)}
   ApplyOperands←{dest sv←⍵ ⋄ dest {⍺.Add ⍵}¨ sv ⋄ ⍬}
   std[0;]←TimeOp¨ lens
-  ApplyOperands←{xv sv←⍵ ⋄ xv +GI¨ sv ⋄ ⍬}
+  ApplyOperands←{xv sv←⍵ ⋄ xv +∆Z¨ sv ⋄ ⍬}
   gi[0;]←TimeOp¨ lens
 
   ⎕←'Mul'
   ApplyOperands←{dest sv←⍵ ⋄ dest {⍺.Mul ⍵}¨ sv ⋄ ⍬}
   std[1;]←TimeOp¨ lens
-  ApplyOperands←{xv sv←⍵ ⋄ xv ×GI¨ sv ⋄ ⍬}
+  ApplyOperands←{xv sv←⍵ ⋄ xv ×∆Z¨ sv ⋄ ⍬}
   gi[1;]←TimeOp¨ lens
 
   ⎕←'Div'
   MakeOperands←{(gmpz.New¨ ⍵⍴⊂x) (gmpz.New¨ ⍵⍴⊂d)}
   ApplyOperands←{dest sv←⍵ ⋄ dest {⍺.Div ⍵}¨ sv ⋄ ⍬}
   std[2;]←TimeOp¨ lens
-  ApplyOperands←{xv sv←⍵ ⋄ xv ÷GI¨ sv ⋄ ⍬}
+  ApplyOperands←{xv sv←⍵ ⋄ xv ÷∆Z¨ sv ⋄ ⍬}
   gi[2;]←TimeOp¨ lens
 
   ⎕←'DivRem'
   ApplyOperands←{dest sv←⍵ ⋄ dest {⍺.DivRem ⍵}¨ sv ⋄ ⍬}
   std[3;]←TimeOp¨ lens
-  ApplyOperands←{xv sv←⍵ ⋄ xv ÷∘|GI¨ sv ⋄ ⍬}
+  ApplyOperands←{xv sv←⍵ ⋄ xv ÷∘|∆Z¨ sv ⋄ ⍬}
   gi[3;]←TimeOp¨ lens
 
   ⎕←'Pow'
   MakeOperands←{gmpz.New¨ ⍵⍴⊂x}
   ApplyOperands←{⍵.Pow¨ powExp ⋄ ⍬}
   std[4;]←TimeOp¨ lens
-  ApplyOperands←{⍵ *GI¨ powExp ⋄ ⍬}
+  ApplyOperands←{⍵ *∆Z¨ powExp ⋄ ⍬}
   gi[4;]←TimeOp¨ lens
 
   ⎕←'PowM'
   ApplyOperands←{{⍵.PowM (exp mod)}¨ ⍵ ⋄ ⍬}
   std[5;]←TimeOp¨ lens
-  ApplyOperands←{{⍵ *∘|GI (exp mod)}¨ ⍵ ⋄ ⍬}
+  ApplyOperands←{{⍵ *∘|∆Z (exp mod)}¨ ⍵ ⋄ ⍬}
   gi[5;]←TimeOp¨ lens
 
   ⎕←'ShiftL'
@@ -106,7 +106,7 @@
   ApplyOperands←{dest val←⍵ ⋄ dest {shiftAmt ⍺.Shift ⍵}¨ val ⋄ ⍬}
   std[6;]←TimeOp¨ lens
   MakeOperands←{gmpz.New¨ ⍵⍴⊂x}
-  ApplyOperands←{shiftAmt ⌽GI¨ ⍵ ⋄ ⍬}
+  ApplyOperands←{shiftAmt ⌽∆Z¨ ⍵ ⋄ ⍬}
   gi[6;]←TimeOp¨ lens
 
   ⎕←'ShiftR'
@@ -114,14 +114,14 @@
   ApplyOperands←{dest val←⍵ ⋄ dest {(-shiftAmt) ⍺.Shift ⍵}¨ val ⋄ ⍬}
   std[7;]←TimeOp¨ lens
   MakeOperands←{gmpz.New¨ ⍵⍴⊂x}
-  ApplyOperands←{(-shiftAmt) ⌽GI¨ ⍵ ⋄ ⍬}
+  ApplyOperands←{(-shiftAmt) ⌽∆Z¨ ⍵ ⋄ ⍬}
   gi[7;]←TimeOp¨ lens
 
   ⎕←'Gcd'
   MakeOperands←{(gmpz.New¨ ⍵⍴⊂x) (gmpz.New¨ ⍵⍴⊂y)}
   ApplyOperands←{dest sv←⍵ ⋄ dest {⍺.Gcd ⍵}¨ sv ⋄ ⍬}
   std[8;]←TimeOp¨ lens
-  ApplyOperands←{xv sv←⍵ ⋄ xv ∨GI¨ sv ⋄ ⍬}
+  ApplyOperands←{xv sv←⍵ ⋄ xv ∨∆Z¨ sv ⋄ ⍬}
   gi[8;]←TimeOp¨ lens
 
   ⎕←'Res'
@@ -129,7 +129,7 @@
   ApplyOperands←{dest val←⍵ ⋄ dest {d ⍺.Res ⍵}¨ val ⋄ ⍬}
   std[9;]←TimeOp¨ lens
   MakeOperands←{gmpz.New¨ ⍵⍴⊂x}
-  ApplyOperands←{d |GI¨ ⍵ ⋄ ⍬}
+  ApplyOperands←{d |∆Z¨ ⍵ ⋄ ⍬}
   gi[9;]←TimeOp¨ lens
 
   ratio←gi÷std+0=std

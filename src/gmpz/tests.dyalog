@@ -71,13 +71,13 @@
 ⍝           2           = print failures only, then open ⎕ED 'LAST_RESULTS'
    ∇ {r}← {mode} TestMethods count
         ; ⎕IO; ⎕ML; ⎕PP; ⎕FR; ⎕DCT
-        ; tests; big; GI; curCount; idx; sec; tmode; expr; exp
+        ; tests; big; ∆Z; curCount; idx; sec; tmode; expr; exp
         ; act; ok; status; rows; pass; fail; total; i; t0; ms
       ⎕IO ⎕ML ⎕PP ⎕FR ⎕DCT← 0 1 34 1287 0
       :If 900⌶⍬ ⋄ mode← 0 ⋄ :EndIf
       :If 0=≢,count ⋄ count← 1 ⋄ :EndIf
       big← '123456789012345678901234567890'
-      GI← #.GI
+      ∆Z← #.∆Z
       tests← BuildTestTable
       t0← NowMs
       :For curCount :In ⍳1⌈count
@@ -394,31 +394,31 @@
          ('Primes/NT'    ⋄ '≡' ⋄ 'c← ⎕NEW gmpz 0 ⋄ r← c.SqrtRem 17 ⋄ (⌷c)(⌷r)'   ⋄ ('4' '1'))
          ('Primes/NT'    ⋄ '≡' ⋄ '((⎕NEW gmpz 16).IsSquare)((⎕NEW gmpz 15).IsSquare)((⎕NEW gmpz 0).IsSquare)((⎕NEW gmpz ¯4).IsSquare)' ⋄ 1 0 1 0)
          ('Primes/NT'    ⋄ '≡' ⋄ '((⎕NEW gmpz 27).IsPower)((⎕NEW gmpz 28).IsPower)' ⋄ 1 0)
-         ('Primes/NT'    ⋄ '≡' ⋄ 'c← ⎕NEW gmpz 0 ⋄ st← 240 c.GcdExt 46 ⋄ ⌷(240×GI⊃st)+GI 46×GI⊃⌽st' ⋄ '2')
+         ('Primes/NT'    ⋄ '≡' ⋄ 'c← ⎕NEW gmpz 0 ⋄ st← 240 c.GcdExt 46 ⋄ ⌷(240×∆Z⊃st)+∆Z 46×∆Z⊃⌽st' ⋄ '2')
          ('Primes/NT'    ⋄ '≡' ⋄ 'c← ⎕NEW gmpz 17 ⋄ (c.Congruent 5 12)(c.Congruent 6 12)(c.Congruent 17 0)(c.Congruent 18 0)' ⋄ 1 0 1 0)
          ('Primes/NT'    ⋄ '≡' ⋄ '⌷(⎕NEW gmpz 0).Fac 0'                          ⋄ '1')
          ('Primes/NT'    ⋄ '≡' ⋄ '⌷(⎕NEW gmpz 0).Fac 20'                         ⋄ '2432902008176640000')
          ('Primes/NT'    ⋄ '≡' ⋄ '(⎕NEW gmpz 123).Float'                         ⋄ 123)
          ('Primes/NT'    ⋄ '1' ⋄ '1E¯15> |1- ((⎕NEW gmpz ''18446744073709551616'').Float)÷ 2*64' ⋄ 1)
          ('Primes/NT'    ⋄ '1' ⋄ 'TestRandomOps'                                 ⋄ 1)
-      ⍝ ── 11. GI Operator (Dyadic & Monadic) ───────────────────────
-         ('GI'           ⋄ '≡' ⋄ '(⌷5+GI 3)(⌷5-GI 3)(⌷5×GI 3)(⌷¯7÷GI 2)'         ⋄ ('8' '2' '15' '¯4'))
+      ⍝ ── 11. ∆Z Operator (Dyadic & Monadic) ───────────────────────
+         ('∆Z'           ⋄ '≡' ⋄ '(⌷5+∆Z 3)(⌷5-∆Z 3)(⌷5×∆Z 3)(⌷¯7÷∆Z 2)'         ⋄ ('8' '2' '15' '¯4'))
          
-         ('GI'           ⋄ '≡' ⋄ '(⌷2*GI 10)(⌷12∨GI 18)(⌷12∧GI 18)'             ⋄ ('1024' '6' '36'))
-         ('GI'           ⋄ '≡' ⋄ '⌷27*GI ÷3'                                     ⋄ '3')
+         ('∆Z'           ⋄ '≡' ⋄ '(⌷2*∆Z 10)(⌷12∨∆Z 18)(⌷12∧∆Z 18)'             ⋄ ('1024' '6' '36'))
+         ('∆Z'           ⋄ '≡' ⋄ '⌷27*∆Z ÷3'                                     ⋄ '3')
          
-         ('GI'           ⋄ '≡' ⋄ '(⌷7|GI ¯2)(⌷1⌽GI 3)(⌷¯1⌽GI 7)(⌷16⊤GI ''ff'')'  ⋄ ('5' '6' '3' '255'))
-         ('GI'           ⋄ '≡' ⋄ '(5<GI 7)(5≤GI 5)(5=GI 5)(5≠GI 7)(5≥GI 5)(5>GI 3)(5>GI 7)' ⋄ 1 1 1 1 1 1 0)
-         ('GI'           ⋄ '≡' ⋄ 'p← 7(÷∘|GI)2 ⋄ z← 100+GI 1 ⋄ (⌷⊃p)(⌷1⊃p)'       ⋄ ('3' '1'))
-         ('GI'           ⋄ '≡' ⋄ '⌷2(*∘|GI)(10 1000)'                            ⋄ '24')
-         ('GI'           ⋄ '≡' ⋄ '(10⍳GI 1)(1⌷GI 10)(0⌷GI 10)(16⊥GI 255)(16≢GI 255)' ⋄ (1 1 0 'ff' 2))
-         ('GI'           ⋄ '≡' ⋄ '(⌷-GI 5)(⌷|GI ¯5)(×GI ¯5)(×GI 0)(⌷!GI 5)(⌷<GI 5)(⌷>GI 5)' ⋄ ('¯5' '5' ¯1 0 '120' '4' '6'))
-         ('GI'           ⋄ '≡' ⋄ '(≢GI ''12345'')(⍎GI ''123'')(⊥GI 123)(⌷⊤GI ''123'')' ⋄ (5 123 '123' '123'))
-         ('GI'           ⋄ '≡' ⋄ '⌷GI 123'                                       ⋄ 0 1 1 1 1 0 1 1)
-         ('GI'           ⋄ '≡' ⋄ '(⎕VFI GI) ''42'''                              ⋄ 1 42)
-         ('GI'           ⋄ '≡' ⋄ '(⌷3!GI 5)(⌷~GI 5)(⌷3⌈GI 9)(⌷3⌊GI 9)'           ⋄ ('10' '¯6' '9' '3'))
-         ('GI'           ⋄ '≡' ⋄ '(⎕UCS GI (⎕UCS GI ''🐱 Cat 🐱''))'              ⋄ '🐱 Cat 🐱')
-         ('GI'           ⋄ '≡' ⋄ 'a← ⎕NEW gmpz 5 ⋄ b← ⎕NEW gmpz 3 ⋄ z← a+GI b ⋄ (⌷z)(⌷a)(⌷b)' ⋄ ('8' '5' '3'))
+         ('∆Z'           ⋄ '≡' ⋄ '(⌷7|∆Z ¯2)(⌷1⌽∆Z 3)(⌷¯1⌽∆Z 7)(⌷16⊤∆Z ''ff'')'  ⋄ ('5' '6' '3' '255'))
+         ('∆Z'           ⋄ '≡' ⋄ '(5<∆Z 7)(5≤∆Z 5)(5=∆Z 5)(5≠∆Z 7)(5≥∆Z 5)(5>∆Z 3)(5>∆Z 7)' ⋄ 1 1 1 1 1 1 0)
+         ('∆Z'           ⋄ '≡' ⋄ 'p← 7(÷∘|∆Z)2 ⋄ z← 100+∆Z 1 ⋄ (⌷⊃p)(⌷1⊃p)'       ⋄ ('3' '1'))
+         ('∆Z'           ⋄ '≡' ⋄ '⌷2(*∘|∆Z)(10 1000)'                            ⋄ '24')
+         ('∆Z'           ⋄ '≡' ⋄ '(10⍳∆Z 1)(1⌷∆Z 10)(0⌷∆Z 10)(16⊥∆Z 255)(16≢∆Z 255)' ⋄ (1 1 0 'ff' 2))
+         ('∆Z'           ⋄ '≡' ⋄ '(⌷-∆Z 5)(⌷|∆Z ¯5)(×∆Z ¯5)(×∆Z 0)(⌷!∆Z 5)(⌷<∆Z 5)(⌷>∆Z 5)' ⋄ ('¯5' '5' ¯1 0 '120' '4' '6'))
+         ('∆Z'           ⋄ '≡' ⋄ '(≢∆Z ''12345'')(⍎∆Z ''123'')(⊥∆Z 123)(⌷⊤∆Z ''123'')' ⋄ (5 123 '123' '123'))
+         ('∆Z'           ⋄ '≡' ⋄ '⌷∆Z 123'                                       ⋄ 0 1 1 1 1 0 1 1)
+         ('∆Z'           ⋄ '≡' ⋄ '(⎕VFI ∆Z) ''42'''                              ⋄ 1 42)
+         ('∆Z'           ⋄ '≡' ⋄ '(⌷3!∆Z 5)(⌷~∆Z 5)(⌷3⌈∆Z 9)(⌷3⌊∆Z 9)'           ⋄ ('10' '¯6' '9' '3'))
+         ('∆Z'           ⋄ '≡' ⋄ '(⎕UCS ∆Z (⎕UCS ∆Z ''🐱 Cat 🐱''))'              ⋄ '🐱 Cat 🐱')
+         ('∆Z'           ⋄ '≡' ⋄ 'a← ⎕NEW gmpz 5 ⋄ b← ⎕NEW gmpz 3 ⋄ z← a+∆Z b ⋄ (⌷z)(⌷a)(⌷b)' ⋄ ('8' '5' '3'))
       ⍝ ── 12. ⎕IO←1 Origin Sensitivity ─────────────────────────────
          ('IO=1'         ⋄ '≡' ⋄ 'c← ⎕NEW gmpz 10 ⋄ (c.Bit[2])(c.Bit[1])(c.TestBit 2)(c.TestBit 1)' ⋄ 1 0 1 0)
          ('IO=1'         ⋄ '≡' ⋄ 'c← ⎕NEW gmpz 10 ⋄ c.SetBit 1 ⋄ ⌷c'             ⋄ '11')
@@ -470,7 +470,7 @@
          ('Errors'       ⋄ '!' ⋄ '(⎕NEW gmpz 0).SqrtRem ¯4'                      ⋄ 11)
          ('Errors'       ⋄ '!' ⋄ '(⎕NEW gmpz ¯4).Sqrt'                           ⋄ 11)
          ('Errors'       ⋄ '!' ⋄ 'c← ⎕NEW gmpz 1 ⋄ 1100 c.Shift c ⋄ c.Float'     ⋄ 11)
-         ('Errors'       ⋄ '!' ⋄ '⍴GI 5'                                         ⋄ 11)
+         ('Errors'       ⋄ '!' ⋄ '⍴∆Z 5'                                         ⋄ 11)
       )
    ∇
 ⍝ ── Helpers for multi-value loop assertions in BuildTestTable ────
@@ -539,7 +539,7 @@
 ⍝ =========================================================================
 ⍝ 1. CORRECTNESS & RACE-CONDITION SUITE
 ⍝ =========================================================================
-   ∇ r← RaceConditions (nThreads nIters); serial; workers; ok; results; okShared; okDeadlock; okGI
+   ∇ r← RaceConditions (nThreads nIters); serial; workers; ok; results; okShared; okDeadlock; ok∆Z
       ⎕← '1A. Scratch-buffer race test: ',nThreads,' threads x ',nIters,' iterations...'
       serial← Worker nIters
       workers← Worker&¨ nThreads⍴ nIters
@@ -549,31 +549,31 @@
       okShared← TestSharedInstance 50 nIters
       ⎕← '1C. Multi-argument AB-BA deadlock safety test: ',2,' threads x ',2000,' iterations...'
       okDeadlock← TestDeadlockSafety 2000
-      ⎕← '1D. Lock-free GI operator concurrency test: ',50,' threads x ',nIters,' iterations...'
-      okGI← TestGIThreads 50 nIters
-      :If ok∧okShared∧okDeadlock∧okGI
+      ⎕← '1D. Lock-free ∆Z operator concurrency test: ',50,' threads x ',nIters,' iterations...'
+      ok∆Z← Test∆ZThreads 50 nIters
+      :If ok∧okShared∧okDeadlock∧ok∆Z
          r← 'All correctness & race-condition checks passed!'
       :Else
-         r← 'FAILED — Scratch:',(⍕ok),' SharedInstance:',(⍕okShared),' Deadlock:',(⍕okDeadlock),' GI:',⍕okGI
+         r← 'FAILED — Scratch:',(⍕ok),' SharedInstance:',(⍕okShared),' Deadlock:',(⍕okDeadlock),' ∆Z:',⍕ok∆Z
       :EndIf
    ∇
-   ∇ ok← TestGIThreads (nThreads nIters); serial; workers; results; GI
-      GI← #.GI
-      serial← GIWorker nIters
-      workers← GIWorker&¨ nThreads⍴ nIters
+   ∇ ok← Test∆ZThreads (nThreads nIters); serial; workers; results; ∆Z
+      ∆Z← #.∆Z
+      serial← ∆ZWorker nIters
+      workers← ∆ZWorker&¨ nThreads⍴ nIters
       results← ⎕TSYNC workers
       ok← ∧/results≡¨⊂serial
    ∇
-   ∇ res← GIWorker nIters; GI; x; y; q; r; i
-      GI← #.GI
+   ∇ res← ∆ZWorker nIters; ∆Z; x; y; q; r; i
+      ∆Z← #.∆Z
       x← gmpz.New '123456789012345678901'
       y← gmpz.New 7
       :For i :In ⍳nIters
-         x← (x +GI '100000000000000000000') -GI (-GI y)
-         (q r)← x ÷∘|GI (i+3)
-         x← (q ⌈GI y) +GI (r ×GI (i+2))
+         x← (x +∆Z '100000000000000000000') -∆Z (-∆Z y)
+         (q r)← x ÷∘|∆Z (i+3)
+         x← (q ⌈∆Z y) +∆Z (r ×∆Z (i+2))
       :EndFor
-      res← (⌷x) (≢GI x) (16 ⊥GI x)
+      res← (⌷x) (≢∆Z x) (16 ⊥∆Z x)
    ∇
    ∇ res← Worker nIters; acc; i
       acc← gmpz.New 1

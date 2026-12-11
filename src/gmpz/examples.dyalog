@@ -6,7 +6,7 @@
    ⎕← '                Encoding/decoding a message using RSA encoding'
    ⎕←''
    ⎕← '  examples.Rsa ''🐱 This is a cat 🐱'''
-   ⎕← '' 
+   ⎕←60⍴'='
    
    ∇ ret← {modBits} Rsa secretMsg
    ⍝  A nice example of gmpz in operation: RSA encoding of a "secret" message.
@@ -144,13 +144,13 @@
    ⍝
    ∇  
    
-   ⎕← '∘ examples.Diffie: An example using the GI "Apl-style" interface'
+   ⎕← '∘ examples.Diffie: An example using the ∆Z "Apl-style" interface'
    ⎕← '                   A Diffie-Hellman key exchange'
    ⎕← '  examples.Diffie ''🐱 This is a cat 🐱'''
-   ⎕← ''
+   ⎕←60⍴'='  
    Diffie← {
-   ⍝ DHExample — Diffie-Hellman key exchange, then encrypt/decrypt, all with GI.
-   ⍝ Requires gmpz loaded, and the GI with ⍴ (next/prev/current prime).
+   ⍝ DHExample — Diffie-Hellman key exchange, then encrypt/decrypt, all with ∆Z.
+   ⍝ Requires gmpz loaded, and the ∆Z with ⍴ (next/prev/current prime).
    ⍝ Load:  ]load DHExample.dyalog
    ⍝ Run:   Diffie 'Hello, Diffie-Hellman!'
    ⍝ ⍵ is an ASCII message string. Returns 1 if the decrypted message matches.
@@ -165,20 +165,20 @@
      0=⎕NC 'gmpz':   'Load gmpz first'
       keyBits← 127                                                           ⍝ Toy (demo) size 
       keyBits← 1024
-      p← 1○GI (2*GI keyBits)                                                 ⍝ public prime 
+      p← 1○∆Z (2*∆Z keyBits)                                                 ⍝ public prime 
       g← 2                                                                   ⍝ public generator
       
       GenerateKeys← {                                                        ⍝ ⍵: private-key bits → (private public)
-         a← >GI (?GI -⍵)
-         a,(g *∘|GI (a p))
+         a← >∆Z (?∆Z -⍵)
+         a,(g *∘|∆Z (a p))
       }
       
       Encrypt← {                                                             ⍝ ⍺: shared secret; ⍵: message (APL char vec => UTF-8 => gmpz)
-         ⍺+GI  ⎕UCS GI  ⍵                                                    ⍝ ⎕UCS GI takes (in this case) a char vec and returns a gmpz integer!
+         ⍺+∆Z  ⎕UCS ∆Z  ⍵                                                    ⍝ ⎕UCS ∆Z takes (in this case) a char vec and returns a gmpz integer!
       }
       
       Decrypt← {                                                             ⍝ ⍺: shared secret; ⍵: ciphertext => UTF-8 => char vec 
-         ⎕UCS GI ⍵-GI ⍺                                                      ⍝ ⎕UCS GI takes (in this case) a gmpz and returns a char vec!
+         ⎕UCS ∆Z ⍵-∆Z ⍺                                                      ⍝ ⎕UCS ∆Z takes (in this case) a gmpz and returns a char vec!
       }
       
    ⍝  Define helper fn Nice: Print long results in nice rows of 64 bytes, with left margin of  4 spaces
@@ -187,25 +187,75 @@
       
       (aA A)← GenerateKeys keyBits
       (aB B)← GenerateKeys keyBits 
-      sA← B *∘|GI aA p                                                       ⍝ Alice: B*aA mod p
-      sB← A *∘|GI aB p                                                       ⍝ Bob:   A*aB mod p
+      sA← B *∘|∆Z aA p                                                       ⍝ Alice: B*aA mod p
+      sB← A *∘|∆Z aB p                                                       ⍝ Bob:   A*aB mod p
       
-      ⎕← '***** DIFFIE - HELMAN EXAMPLE USING GI CALLS *****' 
+      ⎕← '***** DIFFIE - HELMAN EXAMPLE USING ∆Z CALLS *****' 
       ⎕← ''
       ⎕← '(Key components shown in base 62 for compactness)'
-      ⎕← 'Prime (p):        ' ⋄ ⎕← Nice 62⊥GI p
-      ⎕← 'Alice public (A): ' ⋄ ⎕← Nice 62⊥GI A
-      ⎕← 'Bob public (B):   ' ⋄ ⎕← Nice 62⊥GI B
-      ⎕← 'Shared secret:    ' ⋄ ⎕← Nice 62⊥GI sA
-      ⎕← 'Secrets match:    ','no' 'yes'⊃⍨ sA=GI sB
+      ⎕← 'Prime (p):        ' ⋄ ⎕← Nice 62⊥∆Z p
+      ⎕← 'Alice public (A): ' ⋄ ⎕← Nice 62⊥∆Z A
+      ⎕← 'Bob public (B):   ' ⋄ ⎕← Nice 62⊥∆Z B
+      ⎕← 'Shared secret:    ' ⋄ ⎕← Nice 62⊥∆Z sA
+      ⎕← 'Secrets match:    ','no' 'yes'⊃⍨ sA=∆Z sB
       
       c← sA Encrypt ⍵                                                        ⍝ Alice encrypts with her secret
       m← sB Decrypt c                                                        ⍝ Bob decrypts with his secret
-      ⎕← 'Ciphertext:       ' ⋄ ⎕← Nice 62⊥GI c
+      ⎕← 'Ciphertext:       ' ⋄ ⎕← Nice 62⊥∆Z c
       ⎕← 'Decrypted:        ',m
       ok← m≡⍵
       ⎕← ok⊃'🙁 Decrypted message does NOT match original' '🙂🙂🙂 Success: Decrypted message matches original'
      1: _← ok
    }
+
+
+      ⎕← '∘ examples.TestIsos'
+      ⎕← '     Partitions a fixed computational workload of `240` prime searches across `nWorkers` parallel OS processes'
+      ⎕← '     (Dyalog isolates), running `60` sequential iterations per worker when called with `4` workers.'
+      ⎕← '     Try TestIsos on a small # of isolates, comparable to or perhaps a bit larger than the # of cores.'
+      ⎕← '  examples.TestIsos¨ 1 4 6 10' 
+      ⎕←60⍴'='  
+
+        ∇ {primes}← TestIsos nWorkers
+        ; chunk; futures; itersEach; portions; primes
+        ; seedState; t0; totIters; ∆t; workers;  ⎕IO
+       ⎕IO← 0
+       'isolate' ⎕CY 'isolate'                       ⍝ Grab isolate code
+    ⍝  Initiate our workers (isolates) 
+       workers← isolate.New¨ nWorkers⍴⊂''               
+       _← 2 workers.⎕FIX ⊂'gmpz/gmpz.dyalog'            ⍝ ship gmpz code to each 
+       _← workers.⎕FX ⊂⎕NR 'PrimeWorker'                ⍝ ship worker code
+    ⍝  Initialise data in home task  
+       totIters← 240                                 ⍝ Fixed total work
+       itersEach← ⌈totIters ÷ nWorkers
+       chunk← ⌈1E6 ÷ nWorkers 
+    ⍝  Generate an initial mpz value. 
+    ⍝  Freeze it so it can be shipped to each isolate.
+       seedState← (1536 ⌽∆Z 2).Freeze                 
+    ⍝  Apportion work to each worker 
+       portions← (⊂itersEach),¨ chunk× ⍳nWorkers     ⍝ Work each
+    ⍝  Start the clock 
+       t0← ⎕AI[2]                                    ⍝ Wallclock in ms   
+    ⍝  Ship the work (lhs) and assignment (rhs) to each
+    ⍝  Each runs its own assignment through PrimeWorker code            
+       futures← seedState⊂⍛workers.PrimeWorker portions  
+    ⍝  Gather results from workers  
+       primes← { p← gmpz.New0 ⋄ p.Thaw ⍵ ⋄ p }¨ futures
+    ⍝  Stop the clock
+       ∆t← ⌊0.5 + ⎕AI[2]- t0                         ⍝ Elapsed in ms                
+    ⍝  Report 
+       ⎕← ∊(
+        'With ',(2 0⍕nWorkers),' workers'
+        ' (', (3 0⍕itersEach), ' iters each)'
+        ' elapsed time was ',(4 0⍕∆t),' ms'
+       )
+     ∇
+     ∇ resState← seedState PrimeWorker (nIters offset); p; i
+       p← gmpz.New0.Thaw seedState ⋄ p.Add offset
+       :For i :In ⍳nIters
+           p.NextPrime p
+       :EndFor
+       resState← p.Freeze
+     ∇
    
 :EndNamespace 
