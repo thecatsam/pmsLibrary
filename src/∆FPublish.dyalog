@@ -9,6 +9,13 @@
   ; _OptsC; _OptsM                                                         
   ; ∆F    
 
+ ⎕← 'Copying ∆F into the f-string library' 
+  ⎕SH 'cp /Users/petermsiegel/MyDyalogLibrary/pmsLibrary/src/∆F/* /Users/petermsiegel/MyDyalogLibrary/f-string-apl'
+  ⎕SH 'ls  -l /Users/petermsiegel/MyDyalogLibrary/f-string-apl'
+  ⎕SH 'ls  -l /Users/petermsiegel/MyDyalogLibrary/f-string-apl/*'
+
+  'Exiting now...'
+  →0 
 ⍝ ∆FPublish: Update and Synchronize ∆F-related files,
 ⍝             resolving Html and Javascript macros into native forms.
 ⍝ parms:
