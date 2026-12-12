@@ -79,7 +79,7 @@
       big← '123456789012345678901234567890'
       ∆Z← #.∆Z
       tests← BuildTestTable
-      t0← NowMs
+      t0← ⎕AI[2]
       :For curCount :In ⍳1⌈count
          rows← (≢tests) 6⍴ ⍬
          :For idx :In ⍳≢tests
@@ -129,7 +129,7 @@
       total← ≢rows
       pass← +/ 'PASS'∘≡¨ rows[; 1]
       fail← total- pass
-      ms← ⌊0.5+ (NowMs)- t0
+      ms← ⌊0.5+ (⎕AI[2])- t0
       :For i :In ⍳total
          (idx status sec expr exp act)← rows[i;]
          :If (mode=1) ∨ ('FAIL'≡status)
@@ -380,7 +380,7 @@
          ('Compare'      ⋄ '≡' ⋄ 'c← ⎕NEW gmpz big ⋄ (c.Cmp big)(c.Cmp ''1'')'   ⋄ 0 1)
          ('Compare'      ⋄ '≡' ⋄ 'c← ⎕NEW gmpz ''¯9223372036854775808'' ⋄ (c.Cmp ''¯9223372036854775808'')(c.Cmp ''¯9223372036854775809'')' ⋄ 0 1)
       ⍝ ── 10. Primes, Number Theory & Random ───────────────────────
-         ('Primes/NT'    ⋄ '≡' ⋄ 'c← ⎕NEW gmpz 97 ⋄ (c.ProbabPrime 24)(c.ProbabPrime 0)(c.ProbabPrime ⍬)' ⋄ 2 2 2)
+         ('Primes/NT'    ⋄ '≡' ⋄ 'c← ⎕NEW gmpz 97 ⋄ (c.ProbabPrime 24)(c.ProbabPrime 0)(c.ProbabPrime 12345)' ⋄ 2 2 2)
          ('Primes/NT'    ⋄ '≡' ⋄ '(⎕NEW gmpz 100).ProbabPrime 24'                ⋄ 0)
          ('Primes/NT'    ⋄ '≡' ⋄ 'c← ⎕NEW gmpz 0 ⋄ (⌷c.NextPrime 10)(⌷c.NextPrime 2)' ⋄ ('11' '3'))
          ('Primes/NT'    ⋄ '≡' ⋄ 'c← ⎕NEW gmpz 0 ⋄ (⌷c.PrevPrime 10)(⌷c.PrevPrime 3)' ⋄ ('7' '2'))
@@ -407,13 +407,13 @@
          ('∆Z'           ⋄ '≡' ⋄ '(⌷2*∆Z 10)(⌷12∨∆Z 18)(⌷12∧∆Z 18)'             ⋄ ('1024' '6' '36'))
          ('∆Z'           ⋄ '≡' ⋄ '⌷27*∆Z ÷3'                                     ⋄ '3')
          
-         ('∆Z'           ⋄ '≡' ⋄ '(⌷7|∆Z ¯2)(⌷1⌽∆Z 3)(⌷¯1⌽∆Z 7)(⌷16⊤∆Z ''ff'')'  ⋄ ('5' '6' '3' '255'))
+         ('∆Z'           ⋄ '≡' ⋄ '(⌷7|∆Z ¯2)(⌷1⌽∆Z 3)(⌷¯1⌽∆Z 7)(⌷16⊥∆Z ''ff'')'  ⋄ ('5' '6' '3' '255'))
          ('∆Z'           ⋄ '≡' ⋄ '(5<∆Z 7)(5≤∆Z 5)(5=∆Z 5)(5≠∆Z 7)(5≥∆Z 5)(5>∆Z 3)(5>∆Z 7)' ⋄ 1 1 1 1 1 1 0)
          ('∆Z'           ⋄ '≡' ⋄ 'p← 7(÷∘|∆Z)2 ⋄ z← 100+∆Z 1 ⋄ (⌷⊃p)(⌷1⊃p)'       ⋄ ('3' '1'))
          ('∆Z'           ⋄ '≡' ⋄ '⌷2(*∘|∆Z)(10 1000)'                            ⋄ '24')
-         ('∆Z'           ⋄ '≡' ⋄ '(10⍳∆Z 1)(1⌷∆Z 10)(0⌷∆Z 10)(16⊥∆Z 255)(16≢∆Z 255)' ⋄ (1 1 0 'ff' 2))
+         ('∆Z'           ⋄ '≡' ⋄ '(10⍳∆Z 1)(1⌷∆Z 10)(0⌷∆Z 10)(16⊤∆Z 255)(16≢∆Z 255)' ⋄ (1 1 0 'ff' 2))
          ('∆Z'           ⋄ '≡' ⋄ '(⌷-∆Z 5)(⌷|∆Z ¯5)(×∆Z ¯5)(×∆Z 0)(⌷!∆Z 5)(⌷<∆Z 5)(⌷>∆Z 5)' ⋄ ('¯5' '5' ¯1 0 '120' '4' '6'))
-         ('∆Z'           ⋄ '≡' ⋄ '(≢∆Z ''12345'')(⍎∆Z ''123'')(⊥∆Z 123)(⌷⊤∆Z ''123'')' ⋄ (5 123 '123' '123'))
+         ('∆Z'           ⋄ '≡' ⋄ '(≢∆Z ''12345'')(⍎∆Z ''123'')(⊤∆Z 123)(⌷⊥∆Z ''123'')' ⋄ (5 123 '123' '123'))
          ('∆Z'           ⋄ '≡' ⋄ '⌷∆Z 123'                                       ⋄ 0 1 1 1 1 0 1 1)
          ('∆Z'           ⋄ '≡' ⋄ '(⎕VFI ∆Z) ''42'''                              ⋄ 1 42)
          ('∆Z'           ⋄ '≡' ⋄ '(⌷3!∆Z 5)(⌷~∆Z 5)(⌷3⌈∆Z 9)(⌷3⌊∆Z 9)'           ⋄ ('10' '¯6' '9' '3'))
@@ -573,7 +573,7 @@
          (q r)← x ÷∘|∆Z (i+3)
          x← (q ⌈∆Z y) +∆Z (r ×∆Z (i+2))
       :EndFor
-      res← (⌷x) (≢∆Z x) (16 ⊥∆Z x)
+      res← (⌷x) (≢∆Z x) (16 ⊤∆Z x)
    ∇
    ∇ res← Worker nIters; acc; i
       acc← gmpz.New 1
@@ -678,10 +678,10 @@
       :EndFor
    ∇
    ∇ ms← TimeScratchThreads (nThreads iters useScratch); t0; workers
-      t0← NowMs
+      t0← ⎕AI[2]
       workers← useScratch∘ScratchWorker&¨ nThreads⍴ iters
       ⎕TSYNC workers
-      ms← (NowMs)-t0
+      ms← (⎕AI[2])-t0
    ∇
    ∇ {r}← useScratch ScratchWorker iters; acc; k1; k2; i
       acc← gmpz.New 1
@@ -706,14 +706,14 @@
       :For n :In threadCounts
          iters← ⌊totalOps÷n
          shared← gmpz.New 1
-         t0← NowMs
+         t0← ⎕AI[2]
          workers← shared∘HotWorker&¨ n⍴ iters
          ⎕TSYNC workers
-         tHot← (NowMs)-t0
-         t0← NowMs
+         tHot← (⎕AI[2])-t0
+         t0← ⎕AI[2]
          workers← ShardedWorker&¨ n⍴ iters
          ⎕TSYNC workers
-         tSharded← (NowMs)-t0
+         tSharded← (⎕AI[2])-t0
          res⍪← n tHot tSharded (0.01×⌊0.5+100×tHot÷1⌈tSharded)
       :EndFor
    ∇
@@ -733,15 +733,15 @@
       r← 1
    ∇
    ∇ res← BenchLongHoldBlocking (nBgThreads nFgIters); big; bgWorkers; t0; fgMs; baseMs
-      t0← NowMs
+      t0← ⎕AI[2]
       {}FgScratchTask nFgIters
-      baseMs← (NowMs)-t0
+      baseMs← (⎕AI[2])-t0
       big← gmpz.New 2
       1536 big.Shift big
       bgWorkers← big∘BgHeavyTask&¨ nBgThreads⍴ 40
-      t0← NowMs
+      t0← ⎕AI[2]
       {}FgScratchTask nFgIters
-      fgMs← (NowMs)-t0
+      fgMs← (⎕AI[2])-t0
       ⎕TSYNC bgWorkers
       res← (1 3⍴'Baseline_FG_ms' 'Under_Heavy_Load_ms' 'Ratio') ⍪ baseMs fgMs (0.01×⌊0.5+100×fgMs÷1⌈baseMs)
    ∇
@@ -763,10 +763,10 @@
       res← 1 3⍴'Threads' 'Elapsed_ms' 'Calls_Per_Sec'
       :For n :In threadCounts
          iters← ⌊totalCalls÷n
-         t0← NowMs
+         t0← ⎕AI[2]
          workers← RandWorker&¨ n⍴ iters
          ⎕TSYNC workers
-         ms← 1⌈(NowMs)-t0
+         ms← 1⌈(⎕AI[2])-t0
          res⍪← n ms (⌊1000×(n×iters)÷ms)
       :EndFor
    ∇
@@ -785,19 +785,19 @@
       seedFrozen← seed.Freeze
       offsets← 100000× ⍳nWorkers
       
-      t0← NowMs
+      t0← ⎕AI[2]
       tWorkers← (nWorkers⍴⊂seedFrozen)IsoPrimeWorker&¨ nIters,¨ offsets
       tRes← ⎕TSYNC tWorkers
-      tMs← 1⌈(NowMs)-t0
+      tMs← 1⌈(⎕AI[2])-t0
       
       isos← isoNS.isolate.New¨ nWorkers⍴ ⊂''
       {}2 isos.⎕FIX ⊂'gmpz/gmpz.dyalog'
       {}isos.⎕FX ⊂⎕NR 'IsoPrimeWorker'
       
-      t0← NowMs
+      t0← ⎕AI[2]
       futures← (nWorkers⍴⊂seedFrozen) isos.IsoPrimeWorker nIters,¨ offsets
       iRes← {⍵}¨futures
-      iMs← 1⌈(NowMs)-t0
+      iMs← 1⌈(⎕AI[2])-t0
       _← isos.Reset 0
       
       match← tRes≡ iRes
@@ -814,9 +814,5 @@
       :EndFor
       resFrozen← p.Freeze
    ∇
-   ∇ ms← NowMs; ts; ⎕FR
-      ⎕FR← 1287
-      ts← ⎕TS
-      ms← (24 60 60 1000⊥4↑3↓ts)+86400000×1 ⎕DT ⊂3↑ts
-   ∇
+   
 :EndNamespace

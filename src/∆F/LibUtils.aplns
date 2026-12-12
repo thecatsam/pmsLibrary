@@ -1,4 +1,4 @@
-⍝   ∆FLibUtils.dyalog      (UPDATE_TIME: '2026-10-18')
+⍝   ∆FLibUtils.dyalog      (UPDATE_TIME: '2026-12-11')
 :Namespace libUtils
 ⍝   ===================================================================================
 ⍝   This namespace handles Library (£ or `L) shortcut automatic loading.
@@ -292,13 +292,15 @@
             verbose compact runtime← attr ⎕VGET kw 0
             baseP← (                                 ⍝   Define baseline parms  
                 ⍙readParms: 0 0                      ⍝   (in case nothing else is valid)
+                ⍙fullPath:  ⍬                        ⍝   rebuilt by EvalPath, below
                 auto:       0
                 path:       ⍬
                 prefix:     ⍬
                 suffix:     ⍬
                 verbose:    ##.VERBOSE_RUNTIME
             )           
-            _← parms ⎕NS baseP                       ⍝   Copy baseP into parms                            
+            _← parms ⎕NS baseP                       ⍝   Copy baseP into parms
+            LibAuto← LibAuto0                        ⍝   Undo any earlier LoadErr disabling of LibAuto
             LPMain← {
               ##.LIB_AUTO= 0: 0                      ⍝   LIB_AUTO turned off? DO nothing
                 rc← LoadDefaultParms ##.LIB_PARM_FI parms  ⍝   Get default parms
@@ -338,12 +340,15 @@
     ⍝   LoadUserParms: Loadtime routine
     ⍝      success@B← ∇ parmFi@S parms@ns isRun@B
     ⍝   Loads parameter file ⍵ (if it exists) into namespace ⍺
-        LoadUserParms← { parmFi parms isRun← ⍵  
-          ~parms.⍙readParms[0]:  _← 0 
-          0= ReadUserParms parmFi parms isRun: 0
+        LoadUserParms← { parmFi parms isRun← ⍵
+          ~parms.⍙readParms[0]:  _← 0
+          ##.LIB_AUTO= 1:  1⊣ MapMissing parms       ⍝   Defaults only: never read user parms
+            rc← ReadUserParms parmFi parms isRun
+          rc= ¯1:  1⊣ MapMissing parms               ⍝   No user file: defaults only
+          0= rc: 0                                   ⍝   User file present but in error
             _← MapMissing parms
             1
-        }  
+        }
     ⍝   What to do if loading defaults or user pârms fails.
     ⍝      ⍺ parms LoadErr warning
     ⍝   Issues warning ⍵ if ⍵ is non-null
@@ -372,9 +377,10 @@
         
     ⍝   ReadUserParms: Update parameters from user parm file.
     ⍝   On entry, parms.⍙readParms[1]=0.
-    ⍝   Returns 0 on failure; 1 on success (setting parms.⍙readParms[1]←1)
-        ReadUserParms← { parmFi parms isRun← ⍵ 
-          ~⎕NEXISTS parmFi: 0 
+    ⍝   Returns ¯1 if there is no user file, 0 on failure,
+    ⍝   1 on success (setting parms.⍙readParms[1]←1)
+        ReadUserParms← { parmFi parms isRun← ⍵
+          ~⎕NEXISTS parmFi: ¯1
           0:: 0⊣ 1 parms LoadErr '∆F ReadUserParms Failed, but error was not trapped'
           2 6 11:: 0⊣  1 parms LoadErr 'User parameter file "', parmFi,'" has errors: ',⎕DMX.EM  
             _← parms ⎕NS AN2Apl ⊃⎕NGET parmFi 1      ⍝   Merge parm file into internal defaults
@@ -417,6 +423,7 @@
     ⍝   EXECUTIVE
         ûLib ûLibNm ûLibTok← MakeLibActive ##.userLibrary  ⍝   Get "globals": ûLib ûLibTok ûLibNm
         'pârms' ⎕NS ⍬                                ⍝   Create global parameters <pârms>
+        LibAuto0← LibAuto                            ⍝   Saved so LoadParms can undo LoadErr disabling
         LoadParms ()                                 ⍝   Load the library parameters...
     :EndSection Loadtime Routines
 :EndNamespace                                        ⍝   libUtils

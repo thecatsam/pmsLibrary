@@ -215,7 +215,8 @@
       'badInitÊ'      11 'Unable to create object'
       'badIntÊ'       11 'Number does not fit into the requested APL integer type'
       'badObjÊ'       11 'Can''t convert object to a Gmp integer'
-      'badUIntÊ'      11 'Value must be a non-negative integer no larger than ',⍕UL_MAX
+      'badUIntÊ'      11 'Value must be a non-negative integer (equiv to a C long)'
+      'badUInt32Ê'    11 'Value must be a small non-negative APL integer'
       'baseXtraÊ'     11 'Bases are valid only with string arguments'
       'divZÊ'         11 'Division by 0'
       'facBadÊ'       11 'Arg must be non-neg integer (Windows: 32-bit, Other: 64-bit)'
@@ -224,10 +225,8 @@
       'noPrevPrimeÊ'  11 'There is no prime less than the argument (it must be greater than 2)'
       'powÊ'          11 'Power: Invalid Exponent or base'
       'powNegBaseÊ'   11 'Power: Even exponent taking root of neg int'
-      'primeÊ'        11 'ProbabPrime repetitions (⍵)  must be 0 (for default, 24) or >0'
       'propSetÊ'      11 '⍵.Bits[i] is invalid. To set an individual bit, use ⍵.Bit[n]'
       'randSeedÊ'     11 'Object cannot be converted to an unsigned integer' 
-   ⍝   'randStateÊ'    11 'Unable to initialise random # state'     ⍝ see randState
       'randÊ'         11 'Arg must be positive'
       'shiftÊ'        11 'Shift value must be an integer'
       'sqrtNegÊ'      11 'Square root of a negative number'
@@ -518,8 +517,13 @@
    ⍝  See ALSO Set
    ⍝  The tests are deliberately minimal: a malformed value that gets past them is caught later,
    ⍝  at the ⎕NA call into libgmp.
-      IsMpz← 326= ⎕DR
-      IsNum← 0=(⊃0⍴⊢)
+   ⍝  Apply IsMpz before IsNum to avoid creating and destroying a "fill" mpz obj as a side ffect.
+      ∇ b← IsMpz o                                             ⍝ A quick test. Will reject frozen objects 
+       :Access Public Shared                                   ⍝ Used in ∆Z
+         b← (326= ⎕DR o)∧ 1= ≢o                                ⍝  (326= ⎕DR)∧ 1= ≢               
+      ∇                                
+      IsMpzX← { 9.2≠⎕NC ⊂,'⍵': 0 ⋄ gmpz∊⍥⎕CLASS ⍵ }            ⍝ A full test of an object. Much slower.
+      IsNum← 0=(⊃0⍴⊢)    
       IsInt← {                                                 ⍝ Requires ⎕DCT← 0
         0≠⍴⍴⍵: 0                                               ⍝ Reject non-scalars (arrays/vectors) immediately
         (d← ⎕DR ⍵)∊ 83 163 323: 1                              ⍝ Fast path: native 1/2/4-byte signed ints (incl scalar 1)
@@ -527,6 +531,7 @@
          (⍵=⌊⍵)∧ (|⍵)≤ UI64_MAX                                ⍝ Only decimal floats reach floor/bounds check
       }  
       IsUI← { IsInt ⍵: (⍵≥0)∧(⍵≤UL_MAX) ⋄ 0 }                  ⍝ fits a C unsigned long
+      IsUI32← { IsInt ⍵: (⍵≥0)∧(⍵≤UI32_MAX) ⋄ 0 }          ⍝ fits a C unsigned or an APL integer.
       IsStr← { IsMpz ⍵: 0 ⋄ ' '=⊃0⍴⍵ }                         ⍝ Must test IsMpz to avoid creating and destroying an mpz prototype
       Str2I← {
          ok i← ⎕VFI '¯'@('-'∘=)⊢ ⍵
@@ -535,7 +540,7 @@
         (i≠⌊i) ∨ 'E'∊⍕i: ⎕SIGNAL badAplÊ                       ⍝ fractional, or too big for exact decimal float
          i
       }
-      ToInt← { IsInt ⍵: ⍵ ⋄ IsMpz ⍵: ⍵.IntDF ⋄ IsStr ⍵: Str2I ⍵ ⋄ ⎕SIGNAL badAplÊ }
+      ToInt← { IsMpz ⍵: ⍵.IntDF ⋄ IsInt ⍵: ⍵ ⋄ IsStr ⍵: Str2I ⍵ ⋄ ⎕SIGNAL badAplÊ }
    ⍝:EndSection Types
    
 ⍝⍝ ───────────────────────────────────────────────────────────────────────────────
@@ -833,10 +838,10 @@
       ∇ r← ⍙TryDF ; ok; i
          r← 0 0
          :If 36> RAW.SizeInBase ⍙ptr 10
-            ok i← ⎕VFI ⌷⎕THIS
-            :If (∧/ok)∧ 1=≢i
+            ok i← ⎕VFI ⎕THIS.String 
+            :If (∧/ok)∧ 1=≢ok 
                i← ⍬⍴i
-               :If (|i)≤ I128_MAX ⋄ r← 1 i ⋄ :EndIf
+               :If (|i)≤ I128_MAX ⋄ r← 1 i ⋄  :EndIf
             :EndIf
          :EndIf
       ∇
@@ -923,18 +928,22 @@
       ∇ len← BitLen ; ⎕TRAP
        :Access Public
          ⎕TRAP← ∆TRAP
-         len← LenMinBits ⍙ptr
+         len← ∆BitLenMin
       ∇
    ⍝ Determine minimum bit-width in twos complement.
-   ⍝   len← LenMinBits ptr
-      LenMinBits← {
-         sgn← PSignum ⍵
-        sgn= 0: 1
-        sgn> 0: 1 + RAW.SizeInBase ⍵ 2                         ⍝ magnitude bits (exact in base 2) plus a 0 sign bit
-         k← RAW.SizeInBase ⍵ 2
-         lowBit← RAW.Scan1 ⍵ 0                                 ⍝ 0-based index of the lowest '1' bit in magnitude
-         k + lowBit≠ k- 1                                      ⍝ k bits if exact power of 2, else k + 1
-      }
+   ⍝   len← ∆BitLenMin ptr
+      ∇ len← ∆BitLenMin  
+         :Select PSignum ⍙ptr 
+          :Case 0   
+            len← 1 
+          :Case 1
+            len← 1 + RAW.SizeInBase ⍙ptr 2                     ⍝ ⍝ magnitude bits (exact in base 2) plus a 0 sign bit
+         :Else                        
+            k← RAW.SizeInBase ⍙ptr 2
+            lowBit← RAW.Scan1 ⍙ptr 0                           ⍝ 0-based index of the lowest '1' bit in magnitude
+            len← k + lowBit≠ k- 1                                   ⍝ k bits if exact power of 2, else k + 1
+         :EndSelect 
+      ∇
    ⍝:EndSection Value Access
    
 ⍝ ───────────────────────────────────────────────────────────────────────────────
@@ -1255,7 +1264,7 @@
       ∇
    ⍝  rc← c.ProbabPrime reps  — tests the receiver c; visible result 2/1/0.
    ⍝      reps: REQUIRED right argument. Reasonable values are between 15 and 50.
-   ⍝            Give ⍬ or 0 for the default (24, a "good" compromise).
+   ⍝            Specify 0 for the default (24, a "good" compromise).
    ⍝  Return 2 if n is definitely prime,
    ⍝  return 1 if n is probably prime (without being certain), or
    ⍝  return 0 if n is definitely non-prime.
@@ -1264,14 +1273,10 @@
    ⍝  negligible for practical purposes.
       ∇ bool← ProbabPrime cycles ; ⎕TRAP
        :Access Public
-         ⎕TRAP← ∆TRAP
-         :If 0=≢,cycles ⋄ cycles← 24
-         :Else
-            cycles← ToInt cycles
-            :If cycles=0 ⋄ cycles← 24 ⋄ :EndIf
-         :EndIf
-         :If (~IsUI cycles) ∨ (cycles> ¯1+ TWO31) ⋄ ⎕SIGNAL primeÊ ⋄ :EndIf 
-         bool← RAW.ProbabPrime ⍙ptr cycles
+         ⎕TRAP← ∆TRAP   
+         cycles← ToInt cycles
+         :IF ~IsUI32 cycles ⋄ ⎕SIGNAL badUInt32Ê ⋄ :EndIf 
+         bool← RAW.ProbabPrime ⍙ptr (cycles 24⊃⍨ 0= cycles) 
       ∇
    ⍝  {c}← c.NextPrime b: Sets c to the next (pseudo)prime greater than b (shy alias to c).
       ∇ {mpz}← NextPrime b ; ⎕TRAP
@@ -1612,7 +1617,7 @@
             :If 0= ≢ixs                                        ⍝ No indices? Return empty
                vals← ⍬  
             :Else 
-               len← LenMinBits ⍙ptr 
+               len← ∆BitLenMin 
                ixs← ∆io len MapBitIndices ixs                  ⍝ Handle ⎕IO and neg indices
                vals← (⍴ixs)⍴ ⍙ptr BitGet¨ ixs 
             :EndIf 
@@ -1623,7 +1628,7 @@
             ∆io← (⊃⎕RSI).⎕IO
             ixs← ⊃arg.Indexers
             vals← arg.NewValue
-            last← (len← LenMinBits ⍙ptr)- ~∆io 
+            last← (len← ∆BitLenMin)- ~∆io 
             BS← last BitSet                                    ⍝ Set bits one at a time
             :If 0≠ ≢ixs                                        ⍝ No indices? Do nothing
                ixs← ∆io len MapBitIndices ixs                  ⍝ Handle ⎕IO and neg indices
@@ -1701,7 +1706,7 @@
        :Access Public Instance
          ⎕TRAP← ∆TRAP
          :If width=0   
-            width← LenMinBits ⍙ptr 
+            width← ∆BitLenMin
          :EndIf
          sgn← PSignum ⍙ptr
          :If sgn=0                                             ⍝ zero? No more work to do.
@@ -2005,6 +2010,27 @@
       ∇
    ⍝:EndSection Random
    
+   ⍝:Section Miscellany
+      
+   ⍝ attr← Attr
+   ⍝  Return a set of attributes about an mpz
+   ⍝  [0] limbs:    How many limbs (integers) used?
+   ⍝  [1] signum:   Signum ¯1, 0, 1
+   ⍝  [2] strLen:   String length in base 10
+   ⍝  [3] bitLen:   Minimum bits needed
+   ⍝  [4] intOk:    Does it fit in an int?
+   ⍝  [5] dfIntOk:  Does it fit in a decimal float as an integer
+      ∇  attr← Attr
+       :Access Public
+         attr← (
+            RAW.Size ⍙ptr     ⋄ PSignum ⍙ptr 
+            ⍙StrLenInBase 10  ⋄ ∆BitLenMin 
+            RAW.IntFits ⍙ptr  ⋄ ⊃⍙TryDF
+         ) 
+      ∇
+      
+   ⍝:EndSection Miscellany 
+   
 ⍝ ───────────────────────────────────────────────────────────────────────────────
 ⍝  Initialise the scratch objects. This MUST come after the type helpers and Set (⎕NEW gmpz uses them),
 ⍝  and before any method is used.
@@ -2113,9 +2139,11 @@
           :Case '>'    ⋄ res← (gmpz.New b).Inc
           :Case '~'    ⋄ res← (gmpz.New b).Com
           :Case '⊥'    ⋄ res← ⎕NEW gmpz b
-          :Caselist '⊤' '⍕' ⋄ res← gmpz.Get b
+          :Caselist '⊤' '⍕' 
+                       ⋄ res← gmpz.Get b
           :Case '○'    ⋄ res← (gmpz.Coerce b).ProbabPrime 0
           :Case '⎕VFI' ⋄ res← (gmpz.Coerce b).VFI
+          :Case '⎕AT'  ⋄ res← (gmpz.Coerce b).Attr 
           :Case '⎕UCS'
             :Select 80|⎕DR b
              :Case 6 ⋄ res← b.ExportUnicode
@@ -2123,10 +2151,10 @@
             :Else ⋄ ⎕SIGNAL 11
             :EndSelect
           :Case '⎕OR'
-            :If 326= ⎕DR b
+            :If gmpz.IsMpz b 
                res← b.Freeze
-            :Else
-               res← gmpz.New0.Thaw b
+            :Else 
+               res← gmpz.New0.Thaw b                           ⍝ Let Thaw handle any errors.
             :EndIf
          :Else ⋄ ⎕SIGNAL⊂('EN' 11)('Message' 'Unknown operand')
          :EndSelect
@@ -2172,6 +2200,7 @@
              :Case '|∘*'  ⋄ res← a c.PowM b m ⊣ (m(a b))← a b
              :Case '|∘×'  ⋄ res← a c.MulM b m ⊣ (m(a b))← a b
              :Case '÷∘|'  ⋄ res← c (a c.DivRem b)
+             :Case '⎕AT'  ⋄ res← (gmpz.Coerce b).Attr[a]
             :Else         
                ⎕SIGNAL⊂('EN' 11)('Message' 'Unknown operand')
             :EndSelect
