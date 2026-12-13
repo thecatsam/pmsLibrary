@@ -1,35 +1,197 @@
 <!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml" lang xml:lang>
+<html xmlns="http://www.w3.org/1999/xhtml">
 <head>
   <meta charset="utf-8" />
-  <meta name="generator" content="pandoc" />
+  <meta name="generator" content="pandoc 3.14" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <title>README</title>
   <style>
-
-code{white-space: pre-wrap;}
-span.smallcaps{font-variant: small-caps;}
-div.columns{display: flex; gap: min(4vw, 1.5em);}
-div.column{flex: auto; overflow-x: auto;}
-div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
-
-ul.task-list[class]{list-style: none;}
-ul.task-list li input[type="checkbox"] {
-font-size: inherit;
-width: 0.8em;
-margin: 0 0.8em 0.2em -1.6em;
-vertical-align: middle;
-}
-.display.math{display: block; text-align: center; margin: 0.5rem auto;}
-</style>
-  <link rel="stylesheet" href="github-markdown.css" />
+    /* Default styles provided by pandoc.
+    ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+    */
+    html {
+      color: #1a1a1a;
+      color: light-dark(#1a1a1a, #fdfdfd);
+      background-color: #fdfdfd;
+      background-color: light-dark(#fdfdfd, #1a1a1a);
+      color-scheme: light dark;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a, a:visited {
+      color: inherit;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid;
+      border-color: #e6e6e6;
+      border-color: light-dark(#e6e6e6, #4c4c4c);
+      color: #606060;
+      color: light-dark(#606060, #b6b6b6);
+    }
+    code {
+      white-space: pre-wrap;
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid currentColor;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid currentColor;
+      border-bottom: 1px solid currentColor;
+    }
+    th {
+      border-top: 1px solid currentColor;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    span.smallcaps{font-variant: small-caps;}
+    em, em em em, em em em em em {
+      font-style: italic;
+    }
+    em em, em em em em {
+      font-style: normal;
+    }
+    div.columns{display: flex; gap: 1.5em;}
+    div.column{flex: auto;}
+    @media screen {
+    div.columns{gap: min(4vw, 1.5em);}
+    div.column{overflow-x: auto;}
+    }
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    @media print {
+      html {
+        color-scheme: light only;
+      }
+      html, body, pre, code {
+        background-color: transparent;
+      }
+      body, a, a:visited, blockquote {
+        color: black;
+      }
+      pre, code {
+        padding: 0;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }  </style>
 </head>
 <body>
 <h1 id="f-formatted-string-literals-for-dyalog-apl">∆F: Formatted String
 Literals for Dyalog APL</h1>
 <p><strong>∆F</strong> (version 0.4.5) interprets <em>f-strings</em>:
 character vectors mixing literal text with embedded APL code fields. It
-evaluates the fields in the caller&#39;s environment, formats each field as
+evaluates the fields in the caller's environment, formats each field as
 a two-dimensional block, aligns the blocks at the top, pads shorter
 blocks with spaces underneath, and catenates them left to right into a
 single character matrix.</p>
@@ -101,7 +263,8 @@ demand, by default from <code>./MyDyalogLib</code>, then the
 <pre><code>   ∆F &#39;{ £.hex 57005 48879 51966}&#39;
  dead  beef  cafe</code></pre>
 <h2 id="install-and-load">Install and load</h2>
-<p>Download or clone <a href="https://github.com/thecatsam/f-string-apl">thecatsam/f-string-apl</a>
+<p>Download or clone <a
+href="https://github.com/thecatsam/f-string-apl">thecatsam/f-string-apl</a>
 from GitHub. The file <code>∆F.dyalog</code> and the directory
 <code>∆F</code> must be peers in your current working directory
 (<code>]cd</code> shows it):</p>
@@ -126,7 +289,7 @@ resolved relative to the current directory when ∆F is loaded, and the
 help and parameter files are looked for relative to the then-current
 directory when they are reloaded later. Keep the layout above
 intact.</p>
-<p>Display the in-APL help (via Dyalog&#39;s HtmlRenderer, falling back to
+<p>Display the in-APL help (via Dyalog's HtmlRenderer, falling back to
 Ride) with either of:</p>
 <pre><code>   ∆F⍨ &#39;help&#39;
    &#39;help&#39; ∆F ⍬</code></pre>
@@ -151,11 +314,13 @@ omega shortcuts.</td>
 </tr>
 <tr>
 <td><code>options ∆F fstr [arg1 arg2 ...]</code></td>
-<td>As above, with positional or keyword options (see <a href="#options">Options</a>).</td>
+<td>As above, with positional or keyword options (see <a
+href="#options">Options</a>).</td>
 </tr>
 <tr>
-<td><code>&#39;help&#39; ∆F ⍬</code> or <code>∆F⍨ &#39;help&#39;</code></td>
-<td>Display help; the right argument is ignored. See <a href="#special-calls">Special calls</a>.</td>
+<td><code>'help' ∆F ⍬</code> or <code>∆F⍨ 'help'</code></td>
+<td>Display help; the right argument is ignored. See <a
+href="#special-calls">Special calls</a>.</td>
 </tr>
 </tbody>
 </table>
@@ -176,18 +341,18 @@ argument, so the pieces are not taken as separate arguments:</p>
 Name: Smith, Mary J. Address is: 5108 Grover St. in Omaha, Nebraska.</code></pre></li>
 <li><p>Arguments after the f-string form a strand. Enclose any argument
 that is not a scalar or a simple vector of scalars as needed, for
-example <code>∆F &#39;...&#39; (11 15 20)</code> passes one vector argument,
-while <code>∆F &#39;...&#39; 11 15 20</code> passes three scalar
+example <code>∆F '...' (11 15 20)</code> passes one vector argument,
+while <code>∆F '...' 11 15 20</code> passes three scalar
 arguments.</p></li>
 <li><p>On success ∆F returns a character matrix of at least one row (an
-empty f-string, <code>∆F &#39;&#39;</code>, returns shape <code>1 0</code>),
+empty f-string, <code>∆F ''</code>, returns shape <code>1 0</code>),
 unless the <code>dfn</code> option asks for a precomputed dfn instead.
 On failure it signals an APL error; by default the error message is
 prefixed with <code>∆F</code>.</p></li>
 <li><p>Fields are evaluated left to right, so side effects happen in
 that order. Within a field, normal APL right-to-left evaluation
 applies.</p></li>
-<li><p>Code fields run in the caller&#39;s environment: names resolve there
+<li><p>Code fields run in the caller's environment: names resolve there
 (and via <code>⎕PATH</code>), not inside <code>FString</code>.</p></li>
 </ul>
 <h2 id="options">Options</h2>
@@ -215,7 +380,8 @@ also be <code>¯1</code>.</p>
 <td><code>0</code></td>
 <td><code>1</code>: return a dfn that produces the matrix when called,
 instead of the matrix itself. <code>¯1</code>: return the source code of
-that dfn as a character vector. See <a href="#precomputed-dfns-and-caching">Precomputed dfns and
+that dfn as a character vector. See <a
+href="#precomputed-dfns-and-caching">Precomputed dfns and
 caching</a>.</td>
 </tr>
 <tr>
@@ -278,7 +444,7 @@ into fields:</p>
 │abc│def│ghi││jkl│ │mno│
 └───┴───┴───┴┴───┴─┴───┘</code></pre>
 <p>Note that a code field returning a null value, such as
-<code>{&quot;&quot;}</code>, still gets a (zero-width) box, while a null space
+<code>{""}</code>, still gets a (zero-width) box, while a null space
 field <code>{}</code> does not.</p>
 <h2 id="fields">Fields</h2>
 <p>An f-string is a sequence of three kinds of field. ∆F inserts no
@@ -300,7 +466,7 @@ automatic spacing between fields; all spacing is under your control.</p>
 <tr>
 <td>Code</td>
 <td><code>{</code> APL code <code>}</code></td>
-<td><code>{tempC}</code>, <code>{&quot;F5.1&quot; $ cv}</code></td>
+<td><code>{tempC}</code>, <code>{"F5.1" $ cv}</code></td>
 </tr>
 <tr>
 <td>Space</td>
@@ -315,7 +481,8 @@ Fields are top-aligned and padded below to the height of the tallest
 field.</p>
 <h3 id="text-fields">Text fields</h3>
 <p>Text is literal, including any Unicode characters. The escape
-character is the backtick (configurable at load time; see <a href="#load-time-configuration">Load-time configuration</a>):</p>
+character is the backtick (configurable at load time; see <a
+href="#load-time-configuration">Load-time configuration</a>):</p>
 <ul>
 <li><code>`◇</code> and <code>`⋄</code> insert a newline (actually a
 carriage return, <code>⎕UCS 13</code>; in verbose mode it is rendered as
@@ -338,7 +505,7 @@ Mouse    Mickey</code></pre>
 one column of spaces, <code>{     }</code> is five, and <code>{}</code>
 is a null space field of width zero. The field is as tall as the tallest
 neighbouring field. For very wide gaps, use a code field instead, for
-example <code>{1000⍴&quot;&quot;}</code>. A null space field&#39;s only job is to
+example <code>{1000⍴""}</code>. A null space field's only job is to
 separate adjacent fields, typically two text fields, so each is
 formatted in its own rectangle:</p>
 <pre><code>   ∆F &#39;Cat`◇Elephant `◇Mouse{}Felix`◇Dumbo`◇Mickey&#39;
@@ -366,7 +533,7 @@ The temperature is 35°C or  95°F.
 ∆F: the f-string followed by any extra arguments. Prefer the omega
 shortcuts below for picking out individual arguments. No left argument
 <code>⍺</code> is supplied.</li>
-<li>Assignments in a code field are local to that field&#39;s dfn and do not
+<li>Assignments in a code field are local to that field's dfn and do not
 persist into the caller or into later fields. To keep state, assign into
 the session library (<code>£.ctr←0</code>) or another namespace.</li>
 <li>Shortcuts (next sections) are recognised anywhere in a code field
@@ -388,7 +555,7 @@ can be enabled at load time.</p>
    ∆F &#39;{&#39;&#39;shown like &#39;&#39;&#39;&#39;this&#39;&#39;&#39;&#39;, &quot;this&quot; or «this».&#39;&#39;}&#39;</code></pre>
 <ul>
 <li>To include the closing quote character inside its own string, double
-it: <code>{&quot;like &quot;&quot;this&quot;&quot; example&quot;}</code>,
+it: <code>{"like ""this"" example"}</code>,
 <code>{«or «this»» one»}</code>. Backtick escapes do not do this job.
 The opening quote of a pair such as <code>«</code> is an ordinary
 character inside the string.</li>
@@ -400,7 +567,7 @@ other character is literal.</li>
 string.</li>
 <li>The clumsiness of the single-quote examples is only because the
 whole f-string is itself an APL single-quoted literal, so every
-<code>&#39;</code> in it must be doubled at the APL level.</li>
+<code>'</code> in it must be doubled at the APL level.</li>
 </ul>
 <h3 id="escapes-at-a-glance">Escapes at a glance</h3>
 <table>
@@ -535,7 +702,7 @@ is a blank line.</td>
 <td>Box</td>
 <td><code>[⍺]`B ⍵</code></td>
 <td>Box <code>⍵</code>, including scalars and vectors. Optional
-<code>⍺</code> is passed to Dyalog&#39;s <code>disp</code>.</td>
+<code>⍺</code> is passed to Dyalog's <code>disp</code>.</td>
 </tr>
 <tr>
 <td><code>`C</code></td>
@@ -550,7 +717,7 @@ string in <code>⍵</code>. Default: a comma every 3 digits.</td>
 <td><code>[⍺]`T ⍵</code></td>
 <td>Format <code>⎕TS</code>-style timestamp(s) <code>⍵</code> with
 <code>1200⌶</code> template <code>⍺</code>, default
-<code>&#39;%ISO%&#39;</code>.</td>
+<code>'%ISO%'</code>.</td>
 </tr>
 <tr>
 <td><code>`F</code>, <code>$</code></td>
@@ -569,15 +736,16 @@ cleaned text as a vector of lines. <code>⍺=0</code>: raw text.</td>
 <td><code>`J</code></td>
 <td>Justify</td>
 <td><code>[⍺]`J ⍵</code></td>
-<td>Justify each row of <code>⍵</code> left (<code>&#39;L&#39;</code> or
-<code>¯1</code>, the default), centre (<code>&#39;C&#39;</code> or
-<code>0</code>), or right (<code>&#39;R&#39;</code> or <code>1</code>).</td>
+<td>Justify each row of <code>⍵</code> left (<code>'L'</code> or
+<code>¯1</code>, the default), centre (<code>'C'</code> or
+<code>0</code>), or right (<code>'R'</code> or <code>1</code>).</td>
 </tr>
 <tr>
 <td><code>`L</code>, <code>£</code></td>
 <td>Session library</td>
 <td><code>£</code>, <code>£.name</code></td>
-<td>The private session library namespace, with autoload. See <a href="#session-library">Session library</a>.</td>
+<td>The private session library namespace, with autoload. See <a
+href="#session-library">Session library</a>.</td>
 </tr>
 <tr>
 <td><code>`Q</code></td>
@@ -634,19 +802,19 @@ Employee    Age
 John Smith  29
 Mary Jones  23</code></pre></li>
 <li><p><strong>Box</strong> (<code>`B</code>) boxes even simple scalars
-and vectors, unlike Dyalog&#39;s <code>]box</code> display mode. The
+and vectors, unlike Dyalog's <code>]box</code> display mode. The
 optional left argument is the options argument to
 <code>⎕SE.Dyalog.Utils.disp</code>, default <code>0</code>.</p></li>
 <li><p><strong>Commas</strong> (<code>`C</code>) needs no field-width
 guesswork, unlike the <code>⎕FMT</code> <code>C</code> specifier. The
 left argument may give the group size <code>n</code>, the separator
 character <code>s</code>, or both, in either order: <code>4</code>,
-<code>&#39;_&#39;</code>, <code>4 &#39;_&#39;</code>, <code>&#39;_&#39; 4</code>, and the
-character vectors <code>&#39;5_&#39;</code> and <code>&#39;_5&#39;</code> are all
-accepted; omitted parts default to <code>3</code> and <code>&#39;,&#39;</code>.
+<code>'_'</code>, <code>4 '_'</code>, <code>'_' 4</code>, and the
+character vectors <code>'5_'</code> and <code>'_5'</code> are all
+accepted; omitted parts default to <code>3</code> and <code>','</code>.
 Only the integer part is grouped; the fractional part and exponent are
 left alone, and other characters mixed in with the digits are tolerated.
-The separator may even be a newline, written <code>&quot;`◇&quot;</code>, putting
+The separator may even be a newline, written <code>"`◇"</code>, putting
 each group on its own line.</p>
 <pre><code>   sun_core← 15E6
    ∆F &#39;The sun&#39;&#39;s core is at {`C sun_core}°C.&#39;
@@ -667,7 +835,7 @@ It is now 8:08 am.
 is <code>⎕FMT</code>, monadic or dyadic.</p></li>
 <li><p><strong>GetUrl</strong> (<code>`G</code>) prepends
 <code>https://</code> if the URL contains no <code>://</code>. It loads
-Dyalog&#39;s <code>HttpCommand</code> on first use. With the default
+Dyalog's <code>HttpCommand</code> on first use. With the default
 <code>⍺=1</code> it strips scripts, styles, comments, and tags,
 unescapes the common HTML entities, and returns the remaining text as a
 vector of lines with blank lines collapsed; with <code>⍺=0</code> it
@@ -683,7 +851,7 @@ signals a domain error.</p></li>
 <li><p><strong>Quote</strong> (<code>`Q</code>) distinguishes character
 data from numeric data. The left argument gives the quote pair: a scalar
 is used on both sides, and a two-element argument gives left and right
-quotes, as in <code>&#39;«»&#39;</code>. Rows of a character matrix are quoted
+quotes, as in <code>'«»'</code>. Rows of a character matrix are quoted
 individually; a character vector is quoted whole; nesting is scanned
 recursively.</p>
 <pre><code>   iv← 1 2 &#39;3&#39; 4 &#39;5&#39;
@@ -718,9 +886,9 @@ every simple array in its right argument, numeric or character,
 recursing into nesting. The left argument <code>⍺</code> supplies the
 decorators as <code>0⊃2⍴⍺</code> (left) and <code>1⊃2⍴⍺</code> (right):
 a scalar or single enclosed string is replicated to both sides, so
-<code>&#39;[]&#39;</code> brackets each row, while a suffix alone needs an
-explicit empty left decorator, as in <code>(⍬ &#39;°C&#39;)</code> or
-<code>&#39;wins &#39; &#39;&#39;</code>. Unlike <code>`Q</code>, Wrap does not double
+<code>'[]'</code> brackets each row, while a suffix alone needs an
+explicit empty left decorator, as in <code>(⍬ '°C')</code> or
+<code>'wins ' ''</code>. Unlike <code>`Q</code>, Wrap does not double
 quote characters inside the wrapped text.</p>
 <pre><code>   ∆F &#39;{&quot;[]&quot; `W (&quot;cats&quot;)(⍳2 2 1)(2 2⍴⍳4)(3 3⍴⎕A) }&#39;
  [cats]   [0 0 0]   [0 1]  [ABC]
@@ -736,7 +904,7 @@ quote characters inside the wrapped text.</p>
 utilities you want on hand in code fields, and for state that must
 survive between ∆F calls, without cluttering your own namespace.
 Reloading ∆F discards the library and its contents; reloading library
-parameters with <code>∆F⍨ &#39;parms&#39;</code> does not.</p>
+parameters with <code>∆F⍨ 'parms'</code> does not.</p>
 <p>Objects can be placed there explicitly, by assignment or by
 copying:</p>
 <pre><code>   ∆F &#39;{&quot;sieve&quot; &quot;to&quot; £.⎕CY &quot;dfns&quot;}{£.sieve 2 £.to 100}&#39;
@@ -782,7 +950,7 @@ are defining the object. As usual in APL, an existing object can only be
 reassigned a value of a compatible class. A modified assignment such as
 <code>£.name+←1</code> does autoload first if needed.</li>
 <li>Other forms, such as <code>£.(name1 name2)</code> or
-<code>£.⎕NC &quot;name&quot;</code>, never autoload.</li>
+<code>£.⎕NC "name"</code>, never autoload.</li>
 <li><code>(auto: 0)</code> disables autoload for one call; objects
 already loaded still work, and explicit assignment and <code>⎕CY</code>
 still work. Autoload also stays off if the library parameters set
@@ -798,12 +966,13 @@ load time, the error is signalled during the scan even if the code never
 runs.</li>
 <li>With <code>(verbose: 1)</code>, or <code>verbose: 1</code> in the
 library parameters, each autoload is reported, for example:
-<code>∆F: Copied &quot;pco&quot; into £ibrary from &quot;ws:dfns&quot;</code>. Later uses of
+<code>∆F: Copied "pco" into £ibrary from "ws:dfns"</code>. Later uses of
 an object already in the library are quiet.</li>
 <li>Because generated code is cached, a repeated identical call does not
 rescan the f-string and so does not retry autoload. After deleting a
 library object, replacing a library file, or changing parameters, use
-<code>(cache: 0)</code> once to force a rescan. See <a href="#precomputed-dfns-and-caching">Precomputed dfns and
+<code>(cache: 0)</code> once to force a rescan. See <a
+href="#precomputed-dfns-and-caching">Precomputed dfns and
 caching</a>.</li>
 </ul>
 <h3 id="library-parameters">Library parameters</h3>
@@ -844,7 +1013,7 @@ global.</td>
 </tr>
 <tr>
 <td><code>path</code></td>
-<td><code>(&#39;MyDyalogLib&#39; ⋄ (&#39;dfns&#39; ⋄) ⋄ &#39;.&#39; ⋄)</code></td>
+<td><code>('MyDyalogLib' ⋄ ('dfns' ⋄) ⋄ '.' ⋄)</code></td>
 <td>Directories and workspaces to search, left to right.</td>
 </tr>
 <tr>
@@ -868,7 +1037,7 @@ workspace, not anything it may reference there. For directories,
 candidate file names are built from each <code>prefix</code> in turn,
 then each <code>suffix</code> in turn, so the search order is: path
 entry, then prefix, then suffix. For example, with
-<code>(prefix: &#39;∆F_&#39; &#39;MyLib/&#39; ⋄ suffix: ⊂&#39;.aplf&#39;)</code>, the name
+<code>(prefix: '∆F_' 'MyLib/' ⋄ suffix: ⊂'.aplf')</code>, the name
 <code>mydfn</code> is sought as <code>∆F_mydfn.aplf</code> and then
 <code>MyLib/mydfn.aplf</code> in each directory.</p>
 <p>The first candidate file that exists decides the outcome: if it fails
@@ -951,7 +1120,7 @@ call with <code>(cache: 0)</code>, which is also the way to force a
 rescan after library objects or parameters change.</p>
 <p>For a heavily used f-string, <code>(dfn: 1)</code> goes further: ∆F
 returns a dfn that produces the same matrix when called, with no
-scanning at all. The dfn&#39;s right argument is the vector of extra
+scanning at all. The dfn's right argument is the vector of extra
 arguments only; the f-string is embedded in the dfn and remains
 available inside it as <code>`⍵0</code>.</p>
 <pre><code>   cv← 11 30 60
@@ -974,7 +1143,7 @@ The temperature is 11°C or  51.8°F
 <code>T arg1 arg2</code>, exactly as they would follow the f-string in a
 ∆F call.</li>
 <li>One extra argument that is a character vector or a non-simple array:
-enclose it, as in <code>T ⊂cv</code> above or <code>T ⊂&#39;abc&#39;</code>, so
+enclose it, as in <code>T ⊂cv</code> above or <code>T ⊂'abc'</code>, so
 it is taken as a single argument rather than as a vector of
 arguments.</li>
 </ul>
@@ -998,14 +1167,15 @@ returned text.</p>
 <h2 id="future-behaviours">Future behaviours</h2>
 <p>Three proposed APL behaviours are available inside code fields,
 controlled by the <code>FUTURES</code> load-time global, which defaults
-to <code>&#39;⍥⊇…&#39;</code> (all three on). Remove a glyph from
+to <code>'⍥⊇…'</code> (all three on). Remove a glyph from
 <code>FUTURES</code> and reload to disable that behaviour; the glyph is
 then passed through untouched.</p>
 <ul>
-<li><strong>Depth, <code>⍥</code></strong>: Adám Brudzewsky&#39;s depth
+<li><strong>Depth, <code>⍥</code></strong>: Adám Brudzewsky's depth
 operator, extending circle diaeresis. Like rank <code>⍤</code>, but it
 selects array components by depth rather than rank: <code>f⍥d</code>
-applies <code>f</code> at depth <code>d</code>. See <a href="https://aplwiki.com/wiki/Depth_(operator)">Depth (operator)</a> on
+applies <code>f</code> at depth <code>d</code>. See <a
+href="https://aplwiki.com/wiki/Depth_(operator)">Depth (operator)</a> on
 the APL wiki.</li>
 <li><strong>Select / last, <code>⊇</code></strong>: dyadically, sane
 indexing, selecting cells of the right argument at the indices given on
@@ -1015,7 +1185,7 @@ empty arrays returned unchanged, so <code>{⊇⍪1 2 3}</code> displays
 the APL wiki.</li>
 <li><strong>Ellipsis, <code>…</code></strong>: a range function, like
 <code>to</code> in the <code>dfns</code> workspace extended to
-characters: <code>&#39;a&#39;…&#39;j&#39;</code> is <code>&#39;abcdefghij&#39;</code> and
+characters: <code>'a'…'j'</code> is <code>'abcdefghij'</code> and
 <code>1…10</code> is <code>1 2 3 4 5 6 7 8 9 10</code>, inclusive at
 both ends, with the step inferred from the first one or two items on the
 left when given. See <a href="https://dfns.dyalog.com/n_to.htm">the dfns
@@ -1025,8 +1195,8 @@ left when given. See <a href="https://dfns.dyalog.com/n_to.htm">the dfns
 <p>A character left argument selects a special call instead of an
 f-string evaluation. The right argument is ignored, matching is
 case-insensitive, and each call displays its result and returns an empty
-<code>1 0</code> matrix. <code>∆F⍨ &#39;help&#39;</code> and
-<code>&#39;help&#39; ∆F ⍬</code> are equivalent, and likewise for the rest.</p>
+<code>1 0</code> matrix. <code>∆F⍨ 'help'</code> and
+<code>'help' ∆F ⍬</code> are equivalent, and likewise for the rest.</p>
 <table>
 <thead>
 <tr>
@@ -1036,42 +1206,42 @@ case-insensitive, and each call displays its result and returns an empty
 </thead>
 <tbody>
 <tr>
-<td><code>&#39;help&#39;</code>, <code>&#39;help-wide&#39;</code></td>
+<td><code>'help'</code>, <code>'help-wide'</code></td>
 <td>Display the help in a wide window with side notes. Any string
 starting with <code>help</code> that is not a narrow variant behaves
 this way.</td>
 </tr>
 <tr>
-<td><code>&#39;help-narrow&#39;</code>, <code>&#39;help-n&#39;</code></td>
+<td><code>'help-narrow'</code>, <code>'help-n'</code></td>
 <td>Display the help in a narrower window without side notes, until the
 window is widened.</td>
 </tr>
 <tr>
-<td><code>&#39;parms&#39;</code></td>
+<td><code>'parms'</code></td>
 <td>Reload library parameters from <code>∆F/ParmDefs.apla</code> and
 <code>./.∆F</code>, and display them. Library objects are
 preserved.</td>
 </tr>
 <tr>
-<td><code>&#39;parms-c&#39;</code></td>
-<td>As <code>&#39;parms&#39;</code>, with a compact display.</td>
+<td><code>'parms-c'</code></td>
+<td>As <code>'parms'</code>, with a compact display.</td>
 </tr>
 <tr>
-<td><code>&#39;path&#39;</code></td>
+<td><code>'path'</code></td>
 <td>Display the effective library search path.</td>
 </tr>
 <tr>
-<td><code>&#39;globals&#39;</code></td>
+<td><code>'globals'</code></td>
 <td>Display all load-time globals and their values. Any string starting
 with <code>glo</code> works.</td>
 </tr>
 <tr>
-<td><code>&#39;symbols&#39;</code></td>
+<td><code>'symbols'</code></td>
 <td>Display the special symbols <code>⍹</code>, <code>£</code>, and the
 escape character. Any string starting with <code>sym</code> works.</td>
 </tr>
 <tr>
-<td><code>&#39;*&#39;</code></td>
+<td><code>'*'</code></td>
 <td>Display symbols, globals, library parameters, and library path.</td>
 </tr>
 </tbody>
@@ -1079,7 +1249,7 @@ escape character. Any string starting with <code>sym</code> works.</td>
 <h2 id="load-time-configuration">Load-time configuration</h2>
 <p>Installation-level settings live in <code>∆F/Globals.aplns</code> and
 take effect when ∆F is loaded. Edit that file and reload to change them.
-<code>∆F⍨ &#39;globals&#39;</code> shows the current values.</p>
+<code>∆F⍨ 'globals'</code> shows the current values.</p>
 <table>
 <thead>
 <tr>
@@ -1091,7 +1261,7 @@ take effect when ∆F is loaded. Edit that file and reload to change them.
 <tbody>
 <tr>
 <td><code>VERSION</code></td>
-<td><code>&#39;v.0.4.5&#39;</code></td>
+<td><code>'v.0.4.5'</code></td>
 <td>Package version.</td>
 </tr>
 <tr>
@@ -1119,13 +1289,13 @@ which can help debugging.</td>
 </tr>
 <tr>
 <td><code>ESCAPE_CHAR</code></td>
-<td><code>&#39;`&#39;</code></td>
+<td><code>'`'</code></td>
 <td>The escape character used in f-strings. Must be a scalar; empty
 means backtick. All syntax in this document assumes the default.</td>
 </tr>
 <tr>
 <td><code>QUOTES_SUPPLEMENTAL</code></td>
-<td><code>&#39;«»&#39;</code></td>
+<td><code>'«»'</code></td>
 <td>Extra quote pairs for code fields, as left/right pairs. May be
 empty.</td>
 </tr>
@@ -1143,7 +1313,7 @@ be enabled at once.</td>
 </tr>
 <tr>
 <td><code>FUTURES</code></td>
-<td><code>&#39;⍥⊇…&#39;</code></td>
+<td><code>'⍥⊇…'</code></td>
 <td>Which future behaviours are recognised in code fields.</td>
 </tr>
 <tr>
@@ -1155,27 +1325,27 @@ autoload services (the <code>£</code> namespace still exists).</td>
 </tr>
 <tr>
 <td><code>LIB_PARM_FI</code></td>
-<td><code>&#39;∆F/ParmDefs.apla&#39;</code></td>
+<td><code>'∆F/ParmDefs.apla'</code></td>
 <td>Default library parameter file.</td>
 </tr>
 <tr>
 <td><code>LIB_USER_FI</code></td>
-<td><code>&#39;.∆F&#39;</code></td>
+<td><code>'.∆F'</code></td>
 <td>User library parameter file, relative to the current directory.</td>
 </tr>
 <tr>
 <td><code>LIB_SRC_FI</code></td>
-<td><code>&#39;∆F/LibUtils.aplns&#39;</code></td>
+<td><code>'∆F/LibUtils.aplns'</code></td>
 <td>Library autoload source file.</td>
 </tr>
 <tr>
 <td><code>HELP_HTML_FI</code></td>
-<td><code>&#39;∆F/Help.html&#39;</code></td>
+<td><code>'∆F/Help.html'</code></td>
 <td>Help file loaded at load time, or on demand.</td>
 </tr>
 <tr>
 <td><code>SRC_FI</code></td>
-<td><code>&#39;∆F/FString.aplns&#39;</code></td>
+<td><code>'∆F/FString.aplns'</code></td>
 <td>Main source file, used by the loader.</td>
 </tr>
 <tr>
@@ -1229,7 +1399,7 @@ outside the f-string.</li>
 side effect, so a cached call will not retry loading a library object
 that has since been deleted or replaced. Use <code>(cache: 0)</code> to
 force a rescan.</li>
-<li><strong>GetUrl needs the network</strong> and Dyalog&#39;s HttpCommand,
+<li><strong>GetUrl needs the network</strong> and Dyalog's HttpCommand,
 loaded on first use. The cleaned-text mode is a simple tag stripper, not
 an HTML parser.</li>
 <li><strong>Performance.</strong> Scanning an f-string is interpreted
@@ -1240,6 +1410,7 @@ formatting, and informal interaction, not for bulk output in a hot
 loop.</li>
 </ul>
 <h2 id="copyright">Copyright</h2>
-<p>Copyright © 2025, 2026 Sam the Cat Foundation. ∆F version 0.4.5.</p>
+<p>Copyright © 2025, 2026 Sam the Cat Foundation. ∆F version 0.5.0. All
+rights reserved.</p>
 </body>
 </html>
