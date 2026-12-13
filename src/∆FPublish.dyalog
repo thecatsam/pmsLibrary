@@ -25,6 +25,7 @@ pCmd← ' -V fontsize=20px -f gfm -t html5 -s  input.md -o output.html'
  ⎕←60⍴'='
 ⎕SH ⎕←∊ 'cp  ',pfx1,'/src/∆F/*',' ', pfx2,'/∆F'
 ⎕SH ⎕←∊ 'cp  ',pfx1,'/src/∆F.dyalog',' ', pfx2, '/∆F.dyalog'
+⎕SH ⎕←∊ 'cp  ',pfx1,'/src/∆F/README.md', ' ',pfx2
   ⎕SH ⎕←'ls  -l /Users/petermsiegel/MyDyalogLibrary/f-string-apl'
   ⎕SH ⎕←'ls  -l /Users/petermsiegel/MyDyalogLibrary/f-string-apl/∆F'
  ⎕←60⍴'='
