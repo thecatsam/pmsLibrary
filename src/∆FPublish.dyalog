@@ -15,8 +15,8 @@
  ⎕←' There are no modifications along the way except'
  ⎕←' to generate the README.html from README.md'
   ⎕←60⍴'='
- pandocBin←'/usr/local/bin/pandoc'
-pCmd← ' -V fontsize=20px -f gfm -t html5 -s  input.md -o output.html'
+ pandocBin← '/opt/homebrew/Cellar/pandoc/3.14/bin/pandoc'
+pCmd← '-f gfm -t html5 -s ∆F/README.md -o ∆F/README.html'
  ⎕SH ⎕←pandocBin,' ',pCmd 
    ⎕←60⍴'='
  ⎕← 'Copying ∆F into the f-string library' 
