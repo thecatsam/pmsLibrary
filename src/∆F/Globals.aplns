@@ -97,7 +97,7 @@
     LIB_SRC_FI←  '∆F/LibUtils.aplns'                 ⍝  Library shortcuts (£,  `L) utilities.
 ⍝  HELP FILE
 ⍝  File is loaded into FString at load-time for use by ∆F⍨'help'.
-    HELP_HTML_FI← '∆F/Help.html'                       
+    HELP_HTML_FI← '∆F/README.html'                       
     
 ⍝  ==================================================================================
 ⍝  VARIABLES FOR ∆F OPTIONS: Positional and keyword

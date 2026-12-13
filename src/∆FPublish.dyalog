@@ -8,12 +8,27 @@
   ; PubF; Say; Temp; Tp; UpdatePgm                                         
   ; _OptsC; _OptsM                                                         
   ; ∆F    
+⍝ Minimal mode...
+  ; pfx1; pfx2; pCmd; pandocBin   
 
+ ⎕←' ∆FPublish does minimum to copy files to the f-string library'
+ ⎕←' There are no modifications along the way except'
+ ⎕←' to generate the README.html from README.md'
+  ⎕←60⍴'='
+ pandocBin←'/usr/local/bin/pandoc'
+pCmd← ' -V fontsize=20px -f gfm -t html5 -s  input.md -o output.html'
+ ⎕SH ⎕←pandocBin,' ',pCmd 
+   ⎕←60⍴'='
  ⎕← 'Copying ∆F into the f-string library' 
-  ⎕SH 'cp /Users/petermsiegel/MyDyalogLibrary/pmsLibrary/src/∆F/* /Users/petermsiegel/MyDyalogLibrary/f-string-apl'
-  ⎕SH 'ls  -l /Users/petermsiegel/MyDyalogLibrary/f-string-apl'
-  ⎕SH 'ls  -l /Users/petermsiegel/MyDyalogLibrary/f-string-apl/*'
-
+ pfx1← '/Users/petermsiegel/MyDyalogLibrary/pmsLibrary'
+ pfx2← '/Users/petermsiegel/MyDyalogLibrary/f-string-apl'
+ ⎕←60⍴'='
+⎕SH ⎕←∊ 'cp  ',pfx1,'/src/∆F/*',' ', pfx2,'/∆F'
+⎕SH ⎕←∊ 'cp  ',pfx1,'/src/∆F.dyalog',' ', pfx2, '/∆F.dyalog'
+  ⎕SH ⎕←'ls  -l /Users/petermsiegel/MyDyalogLibrary/f-string-apl'
+  ⎕SH ⎕←'ls  -l /Users/petermsiegel/MyDyalogLibrary/f-string-apl/∆F'
+ ⎕←60⍴'='
+ ''
   'Exiting now...'
   →0 
 ⍝ ∆FPublish: Update and Synchronize ∆F-related files,
