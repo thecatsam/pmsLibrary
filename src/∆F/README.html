@@ -194,13 +194,11 @@ character vectors mixing literal text with embedded APL code fields. It
 evaluates the fields in the caller's environment, formats each field as
 a two-dimensional block, aligns the blocks at the top, pads shorter
 blocks with spaces underneath, and catenates them left to right into a
-single character matrix.</p>
-<p>∆F requires <strong>Dyalog APL 20 or later</strong>. It is inspired
-by Python f-strings, but the two syntaxes are <strong>not</strong>
-compatible. ∆F itself is <code>⎕IO</code>- and
-<code>⎕ML</code>-independent; the examples below assume
-<code>⎕IO←0</code> and <code>⎕ML←1</code>, which affects the values the
-embedded APL expressions produce.</p>
+single character matrix. <strong>∆F</strong> is inspired by Python
+f-strings, but comes with an APL array style and syntax.</p>
+<p>∆F is <code>⎕IO</code>- and <code>⎕ML</code>-independent; the
+examples below use <code>⎕IO←0</code> and <code>⎕ML←1</code>, but you
+can use whatever you wish.</p>
 <h2 id="contents">Contents</h2>
 <ul>
 <li><a href="#quick-start">Quick start</a></li>
@@ -297,11 +295,11 @@ from GitHub. The file <code>∆F.dyalog</code> and the directory
   LibUtils.aplns   session library autoload
   Shortcuts.aplf   code field shortcuts
   ParmDefs.apla    default library parameters
-  Help.html        in-APL help</code></pre>
+  README.html      in-APL help</code></pre>
 </small>
 
 <p>Load ∆F into <code>⎕SE</code> (or another target namespace):</p>
-<pre><code>      ]load ∆F -target=⎕SE</code></pre>
+<pre><code>    ]load ∆F -target=⎕SE</code></pre>
 <p>This creates the namespace <code>⎕SE.FString</code>, containing
 <code>∆F</code>, and by default prepends it to <code>⎕PATH</code>, so ∆F
 can be called simply as <code>∆F</code>. It can always be called in full
@@ -315,8 +313,7 @@ directory when they are reloaded later. Keep the layout above
 intact.</p>
 <p>Display the in-APL help (via Dyalog's HtmlRenderer, falling back to
 Ride) with either of:</p>
-<pre><code>   ∆F⍨ &#39;help&#39;
-   &#39;help&#39; ∆F ⍬</code></pre>
+<p><code>∆F⍨ 'help'</code> or <code>'help' ∆F ⍬</code></p>
 <h2 id="call-syntax">Call syntax</h2>
 <table>
 <thead>
@@ -333,8 +330,8 @@ character matrix.</td>
 </tr>
 <tr>
 <td><code>∆F fstr arg1 arg2 …</code></td>
-<td>As above; the arguments may be referenced from code fields with
-omega shortcuts.</td>
+<td>As above with arguments; the args may be referenced from code fields
+with omega shortcuts.</td>
 </tr>
 <tr>
 <td><code>options ∆F fstr <small>[arg1 arg2 …]</small></code></td>
@@ -506,10 +503,10 @@ automatic spacing between fields; all spacing is under your control.</p>
 </tr>
 </tbody>
 </table>
-<p>Each field is formatted with <code>⎕FMT</code>, so numbers, nested
-arrays, and higher-dimensional arrays display as APL would display them.
-Fields are top-aligned and padded below to the height of the tallest
-field.</p>
+<p>Each field is formatted behind the scenes with <code>⎕FMT</code>, so
+numbers, nested arrays, and higher-dimensional arrays display as APL
+would display them. Fields are top-aligned and padded below to the
+height of the tallest field.</p>
 <h3 id="text-fields">Text fields</h3>
 <p>Text is literal, including any Unicode characters. The escape
 character is the backtick (configurable at load time; see <a
@@ -532,22 +529,28 @@ Cat      Felix
 Elephant Dumbo
 Mouse    Mickey</code></pre>
 <h3 id="space-fields">Space fields</h3>
-<p>A space field is braces containing only spaces: <code>{ }</code> is
-one column of spaces, <code>{     }</code> is five, and <code>{}</code>
-is a null space field of width zero. The field is as tall as the tallest
-neighbouring field. For very wide gaps, use a code field instead, for
-example <code>{1000⍴""}</code>. A null space field's only job is to
-separate adjacent fields, typically two text fields, so each is
-formatted in its own rectangle:</p>
+<p>A space field is comprised of braces with zero or more spaces inside:
+<code>{ }</code> is one column of spaces, <code>{     }</code> is five,
+and <code>{}</code> is a null space field of width zero. The field is as
+tall as the tallest neighbouring field. For very wide gaps, use a code
+field instead, for example <code>{1000⍴""}</code>. A null space field's
+only job is to separate adjacent fields, typically two text fields, so
+each is formatted in its own rectangle:</p>
+<small>
+
 <pre><code>   ∆F &#39;Cat`◇Elephant `◇Mouse{}Felix`◇Dumbo`◇Mickey&#39;
 Cat      Felix
 Elephant Dumbo
 Mouse    Mickey</code></pre>
+</small>
+
 <h3 id="code-fields">Code fields</h3>
 <p>A code field is a dfn body in braces. It may contain arbitrary APL:
 variables, expressions of any shape, depth, and type, multiple
 statements separated by <code>⋄</code>, guards, and local assignments.
 It must return a value on every path; that value becomes the field.</p>
+<small>
+
 <pre><code>   name← &#39;Fred&#39; ◇ age← 43
    ∆F &#39;The patient&#39;&#39;s name is {name}. {name} is {age} years old.&#39;
 The patient&#39;s name is Fred. Fred is 43 years old.
@@ -556,6 +559,8 @@ The patient&#39;s name is Fred. Fred is 43 years old.
    ∆F &#39;The temperature is {tempC}{2 2⍴&quot;°C&quot;} or {32+tempC×9÷5}{2 2⍴&quot;°F&quot;}&#39;
 The temperature is 35°C or  95°F.
                    85°C    185°F</code></pre>
+</small>
+
 <p>Points to remember:</p>
 <ul>
 <li>Braces nest, so a code field may contain inner dfns:
@@ -702,6 +707,8 @@ source text is displayed alongside its value. <code>→</code> puts the
 source to the left of the value; <code>↓</code> and <code>%</code>
 centre it above the value. Spaces immediately before and after the
 symbol are preserved verbatim in the output.</p>
+<small>
+
 <pre><code>   name←&#39;John Smith&#39; ◇ age← 34
    ∆F &#39;Current employee: {name → }, {age→ }.&#39;
 Current employee: name → John Smith, age→ 34.
@@ -709,6 +716,8 @@ Current employee: name → John Smith, age→ 34.
    ∆F &#39;Current employee: {name↓} {age↓}.&#39;
 Current employee:  name↓     age↓.
                   John Smith  34</code></pre>
+</small>
+
 <p><code>%</code> is also the dyadic Above shortcut. Position decides:
 <code>%</code> with a right operand inside the field is Above;
 <code>%</code> as the final non-space character is a vertical
@@ -873,389 +882,635 @@ template; see the Dyalog documentation for <code>1200⌶</code> for the
 template language.</p></li>
 </ul>
 <small>
-  ```
-     ∆F 'It is now {"t:mm pp" `T ⎕TS}.'
-  It is now 8:08 am.
 
-<pre><code> ∆F &#39;{&quot;D MMM YYYY &#39;&#39;was a&#39;&#39; Dddd.&quot; `T 2025 01 01}&#39;</code></pre>
-<p>1 JAN 2025 was a Wednesday.</p>
-<pre><code>
-&lt;/small&gt;
+<pre><code>   ∆F &#39;It is now {&quot;t:mm pp&quot; `T ⎕TS}.&#39;
+It is now 8:08 am.
 
-- **Format** (`$`, alias `` `F ``) is `⎕FMT`, monadic or dyadic.
+   ∆F &#39;{&quot;D MMM YYYY &#39;&#39;was a&#39;&#39; Dddd.&quot; `T 2025 01 01}&#39;
+1 JAN 2025 was a Wednesday.</code></pre>
+  </small>
 
-- **GetUrl** (`` `G ``) prepends `https://` if the URL contains no `://`.
-It loads Dyalog&#39;s `HttpCommand` on first use. With the default `⍺=1` it
-strips scripts, styles, comments, and tags, unescapes the common HTML
-entities, and returns the remaining text as a vector of lines with blank
-lines collapsed; with `⍺=0` it returns the raw response text. It signals
-a domain error if HttpCommand is unavailable, the URL is invalid, or the
-URL cannot be found.
+<ul>
+<li><p><strong>Format</strong> (<code>$</code>, alias <code>`F</code>)
+is <code>⎕FMT</code>, monadic or dyadic.</p></li>
+<li><p><strong>GetUrl</strong> (<code>`G</code>) prepends
+<code>https://</code> if the URL contains no <code>://</code>. It loads
+Dyalog's <code>HttpCommand</code> on first use. With the default
+<code>⍺=1</code> it strips scripts, styles, comments, and tags,
+unescapes the common HTML entities, and returns the remaining text as a
+vector of lines with blank lines collapsed; with <code>⍺=0</code> it
+returns the raw response text. It signals a domain error if HttpCommand
+is unavailable, the URL is invalid, or the URL cannot be found.</p></li>
+</ul>
+<small>
 
-&lt;small&gt;
-</code></pre>
-<pre><code> ∆F &#39;{r← ⊃⌽⎕VFI ∊&quot; &quot;,¨`G &quot;https://www.random.org/integers/?num=10&amp;min=0&amp;max=9&amp;col=1&amp;base=10&amp;format=plain&amp;rnd=new&quot; ⋄ &quot;Nums:&quot;,r,&quot; Ave:&quot;,(+/÷≢) r}&#39;</code></pre>
-<p>Nums: 4 9 6 5 9 8 9 1 5 7 Ave: 6.3</p>
-<pre><code>
-&lt;/small&gt;
+<pre><code>   ∆F &#39;{r← ⊃⌽⎕VFI ∊&quot; &quot;,¨`G &quot;https://www.random.org/integers/?num=10&amp;min=0&amp;max=9&amp;col=1&amp;base=10&amp;format=plain&amp;rnd=new&quot; ⋄ &quot;Nums:&quot;,r,&quot; Ave:&quot;,(+/÷≢) r}&#39;
+Nums: 4 9 6 5 9 8 9 1 5 7  Ave: 6.3</code></pre>
+  </small>
 
-(The numbers, of course, differ on every call.)
+<p>(The numbers, of course, differ on every call.)</p>
+<ul>
+<li><p><strong>Justify</strong> (<code>`J</code>) rearranges the blanks
+within each row of <code>⎕FMT ⍵</code>; it does not change the width.
+Numbers are shown with maximum print precision. An invalid left argument
+signals a domain error.</p></li>
+<li><p><strong>Quote</strong> (<code>`Q</code>) distinguishes character
+data from numeric data. The left argument gives the quote pair: a scalar
+is used on both sides, and a two-element argument gives left and right
+quotes, as in <code>'«»'</code>. Rows of a character matrix are quoted
+individually; a character vector is quoted whole; nesting is scanned
+recursively.</p></li>
+</ul>
+<small>
 
-- **Justify** (`` `J ``) rearranges the blanks within each row of
-`⎕FMT ⍵`; it does not change the width. Numbers are shown with maximum
-print precision. An invalid left argument signals a domain error.
+<pre><code>   iv← 1 2 &#39;3&#39; 4 &#39;5&#39;
+   ∆F &#39;{iv}&#39;
+1 2 3 4 5
+   ∆F &#39;{`Q iv}&#39;
+1 2 &#39;3&#39; 4 &#39;5&#39;</code></pre>
+  </small>
 
-- **Quote** (`` `Q ``) distinguishes character data from numeric data. The
-left argument gives the quote pair: a scalar is used on both sides, and
-a two-element argument gives left and right quotes, as in `&#39;«»&#39;`. Rows of
-a character matrix are quoted individually; a character vector is quoted
-whole; nesting is scanned recursively.
+<ul>
+<li><strong>Serialise</strong> (<code>`S</code>) displays data arrays
+and namespaces (name classes 2 and 9) in APL array notation, via
+<code>⎕SE.Dyalog.Array.Serialise</code>, much as
+<code>]APLAN.output on</code> would. If the object contains a function
+or operator, or cannot be serialised, it is displayed unformatted
+instead.</li>
+</ul>
+<small>
 
-&lt;small&gt;
-</code></pre>
-<pre><code> iv← 1 2 &#39;3&#39; 4 &#39;5&#39;
- ∆F &#39;{iv}&#39;</code></pre>
-<p>1 2 3 4 5 ∆F '{`Q iv}' 1 2 '3' 4 '5'</p>
-<pre><code>
-&lt;/small&gt;
+<pre><code>   ∆F &#39;{ `S (scal: 3 ◇ vec: ⍳3 ◇ mx: 3 3⍴⎕A ◇ vv: &quot;cats&quot; &quot;dogs&quot; )}&#39;
+(
+  mx:[
+   &#39;ABC&#39;
+   &#39;DEF&#39;
+   &#39;GHI&#39;
+  ]
+  scal:3
+  vec:0 1 2
+  vv:(
+   &#39;cats&#39;
+   &#39;dogs&#39;
+  )
+)
+   ∆F &#39;{ 1 `S (scal: 3 ◇ vec: ⍳3 ◇ mx: 3 3⍴⎕A ◇ vv: &quot;cats&quot; &quot;dogs&quot; )}&#39;
+(mx:[◇&#39;ABC&#39;◇&#39;DEF&#39;◇&#39;GHI&#39;◇]◇scal:3◇vec:0 1 2◇vv:(&#39;cats&#39;◇&#39;dogs&#39;◇)◇)</code></pre>
+  </small>
 
-- **Serialise** (`` `S ``) displays data arrays and namespaces (name classes
-2 and 9) in APL array notation, via `⎕SE.Dyalog.Array.Serialise`, much as
-`]APLAN.output on` would. If the object contains a function or operator,
-or cannot be serialised, it is displayed unformatted instead.
-
-&lt;small&gt;
-</code></pre>
-<pre><code> ∆F &#39;{ `S (scal: 3 ◇ vec: ⍳3 ◇ mx: 3 3⍴⎕A ◇ vv: &quot;cats&quot; &quot;dogs&quot; )}&#39;</code></pre>
-<p>( mx:[ 'ABC' 'DEF' 'GHI' ] scal:3 vec:0 1 2 vv:( 'cats' 'dogs' ) ) ∆F
-'{ 1 `S (scal: 3 ◇ vec: ⍳3 ◇ mx: 3 3⍴⎕A ◇ vv: "cats" "dogs" )}'
-(mx:[◇'ABC'◇'DEF'◇'GHI'◇]◇scal:3◇vec:0 1 2◇vv:('cats'◇'dogs'◇)◇)</p>
-<pre><code>
-&lt;/small&gt;
-
-- **Wrap** (`` `W ``) decorates every row of every simple array in its right
-argument, numeric or character, recursing into nesting. The left argument
-`⍺` supplies the decorators as `0⊃2⍴⍺` (left) and `1⊃2⍴⍺` (right): a
-scalar or single enclosed string is replicated to both sides, so `&#39;[]&#39;`
+<ul>
+<li><strong>Wrap</strong> (<code>`W</code>) decorates every row of every
+simple array in its right argument, numeric or character, recursing into
+nesting. The left argument <code>⍺</code> supplies the decorators as
+<code>0⊃2⍴⍺</code> (left) and <code>1⊃2⍴⍺</code> (right): a scalar or
+single enclosed string is replicated to both sides, so <code>'[]'</code>
 brackets each row, while a suffix alone needs an explicit empty left
-decorator, as in `(⍬ &#39;°C&#39;)` or `&#39;wins &#39; &#39;&#39;`. Unlike `` `Q ``, Wrap does
-not double quote characters inside the wrapped text.
+decorator, as in <code>(⍬ '°C')</code> or <code>'wins ' ''</code>.
+Unlike <code>`Q</code>, Wrap does not double quote characters inside the
+wrapped text.</li>
+</ul>
+<small>
 
-&lt;small&gt;
-</code></pre>
-<pre><code> ∆F &#39;{&quot;[]&quot; `W (&quot;cats&quot;)(⍳2 2 1)(2 2⍴⍳4)(3 3⍴⎕A) }&#39;</code></pre>
-<p>[cats] [0 0 0] [0 1] [ABC] [0 1 0] [2 3] [DEF] [GHI] [1 0 0] [1 1
-0]</p>
-<pre><code>
-&lt;/small&gt;
+<pre><code>   ∆F &#39;{&quot;[]&quot; `W (&quot;cats&quot;)(⍳2 2 1)(2 2⍴⍳4)(3 3⍴⎕A) }&#39;
+ [cats]   [0 0 0]   [0 1]  [ABC]
+          [0 1 0]   [2 3]  [DEF]
+                           [GHI]
+          [1 0 0]
+          [1 1 0]</code></pre>
+</small>
 
-## Session library
+<h2 id="session-library">Session library</h2>
+<p><code>£</code> (alias <code>`L</code>) denotes a private namespace,
+<code>⎕SE.FString.userLibrary</code> when ∆F is loaded into
+<code>⎕SE</code>, that persists for the APL session. Use it for
+utilities you want on hand in code fields, and for state that must
+survive between ∆F calls, without cluttering your own namespace.
+Reloading ∆F discards the library and its contents; reloading library
+parameters with <code>∆F⍨ 'parms'</code> does not.</p>
+<p>Objects can be placed there explicitly, by assignment or by
+copying:</p>
+<small>
 
-`£` (alias `` `L ``) denotes a private namespace, `⎕SE.FString.userLibrary`
-when ∆F is loaded into `⎕SE`, that persists for the APL session. Use it for
-utilities you want on hand in code fields, and for state that must survive
-between ∆F calls, without cluttering your own namespace. Reloading ∆F
-discards the library and its contents; reloading library parameters with
-`∆F⍨ &#39;parms&#39;` does not.
+<pre><code>   ∆F &#39;{&quot;sieve&quot; &quot;to&quot; £.⎕CY &quot;dfns&quot;}{£.sieve 2 £.to 100}&#39;
+2 3 5 7 11 13 17 19 23 29 31 37 41 43 47 53 59 61 67 71 73 79 83 89 97
 
-Objects can be placed there explicitly, by assignment or by copying:
+   ∆F &#39;{ ⍬⊣£.ctr←0 }&#39;         ⍝ Initialise £.ctr.
+   t← &#39;We&#39;&#39;ve been called {£.ctr← £.ctr+1} times.&#39;
+   ∆F t
+We&#39;ve been called 1 times.
+   ∆F t
+We&#39;ve been called 2 times.</code></pre>
+</small>
 
-&lt;small&gt;
-</code></pre>
-<p>∆F '{"sieve" "to" £.⎕CY "dfns"}{£.sieve 2 £.to 100}' 2 3 5 7 11 13 17
-19 23 29 31 37 41 43 47 53 59 61 67 71 73 79 83 89 97</p>
-<p>∆F '{ ⍬⊣£.ctr←0 }' ⍝ Initialise £.ctr. t← 'We''ve been called {£.ctr←
-£.ctr+1} times.' ∆F t We've been called 1 times. ∆F t We've been called
-2 times.</p>
-<pre><code>
-&lt;/small&gt;
+<p><code>£</code> on its own is the namespace reference, so ordinary
+namespace operations work: <code>£.⎕NL ¯3</code>,
+<code>£.(name1 name2)</code>, and so on. Only the <code>£.name</code>
+form triggers autoload, described next.</p>
+<h3 id="autoload-rules">Autoload rules</h3>
+<p>When a code field references <code>£.name</code> (or
+<code>`L.name</code>) and <code>name</code> is not yet defined in the
+library, ∆F tries to load it during its scan of the f-string, before any
+field is evaluated, searching in order:</p>
+<ol type="1">
+<li>directory <code>./MyDyalogLib</code>,</li>
+<li>workspace <code>dfns</code>,</li>
+<li>directory <code>./</code>.</li>
+</ol>
+<p>The search path, file types, and related behaviour are configurable;
+see <a href="#library-parameters">Library parameters</a>. With the
+defaults, utilities from the <code>dfns</code> workspace are available
+on first use:</p>
+<small>
 
-`£` on its own is the namespace reference, so ordinary namespace operations
-work: `£.⎕NL ¯3`, `£.(name1 name2)`, and so on. Only the `£.name` form
-triggers autoload, described next.
+<pre><code>   ∆F &#39;{ ⍸ 1 £.pco ⍳100 }&#39;
+2 3 5 7 11 13 17 19 23 29 31 37 41 43 47 53 59 61 67 71 73 79 83 89 97</code></pre>
+</small>
 
-### Autoload rules
+<p>The rules, precisely:</p>
+<ul>
+<li>Autoload is attempted at most once per name per ∆F call, the first
+time the name is seen in the scan, whether or not the code containing it
+is eventually executed. A name already in the library, or not a valid
+APL name, is not loaded.</li>
+<li>For a qualified name <code>£.nm1.nm2</code>, the first segment
+<code>nm1</code> is loaded, presumed to be a namespace; the whole
+namespace comes with it.</li>
+<li>A simple assignment <code>£.name←value</code> never autoloads: you
+are defining the object. As usual in APL, an existing object can only be
+reassigned a value of a compatible class. A modified assignment such as
+<code>£.name+←1</code> does autoload first if needed.</li>
+<li>Other forms, such as <code>£.(name1 name2)</code> or
+<code>£.⎕NC "name"</code>, never autoload.</li>
+<li><code>(auto: 0)</code> disables autoload for one call; objects
+already loaded still work, and explicit assignment and <code>⎕CY</code>
+still work. Autoload also stays off if the library parameters set
+<code>auto: 0</code>, or if ∆F was loaded with the <code>LIB_AUTO</code>
+global set to <code>0</code>.</li>
+<li>If the object cannot be found or loaded, the default behaviour
+(<code>SIGNAL_LIB_ERRS</code> global <code>0</code>) is quiet unless
+verbose: the failure is reported as information only, and the expected
+APL error (typically a value error) is signalled later if and when the
+code field actually executes. Code that is guarded off therefore does
+not error. With <code>SIGNAL_LIB_ERRS</code> set to <code>1</code> at
+load time, the error is signalled during the scan even if the code never
+runs.</li>
+<li>With <code>(verbose: 1)</code>, or <code>verbose: 1</code> in the
+library parameters, each autoload is reported, for example:
+<code>∆F: Copied "pco" into £ibrary from "ws:dfns"</code>. Later uses of
+an object already in the library are quiet.</li>
+<li>Because generated code is cached, a repeated identical call does not
+rescan the f-string and so does not retry autoload. After deleting a
+library object, replacing a library file, or changing parameters, use
+<code>(cache: 0)</code> once to force a rescan. See <a
+href="#precomputed-dfns-and-caching">Precomputed dfns and
+caching</a>.</li>
+</ul>
+<h3 id="library-parameters">Library parameters</h3>
+<p>Default parameters live in <code>∆F/ParmDefs.apla</code>. User
+parameters live in a file named <code>.∆F</code> in the current
+directory, in APL array notation, as a namespace. The file is optional:
+with no <code>.∆F</code>, the defaults are used as they stand, and any
+parameter may be omitted to keep its default.</p>
+<p>After editing <code>.∆F</code>, apply the changes without losing
+library objects:</p>
+<pre><code>   ∆F⍨ &#39;parms&#39;     ⍝ reload and display parameters
+   ∆F⍨ &#39;parms-c&#39;   ⍝ same, compact display
+   ∆F⍨ &#39;path&#39;      ⍝ display the effective search path</code></pre>
+<p>These display their result and return an empty <code>1 0</code>
+matrix.</p>
+<p>The parameters are:</p>
+<small>
 
-When a code field references `£.name` (or `` `L.name ``) and `name` is not
-yet defined in the library, ∆F tries to load it during its scan of the
-f-string, before any field is evaluated, searching in order:
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>auto</code></td>
+<td><code>1</code></td>
+<td><code>1</code>: autoload undefined <code>£.name</code> objects.
+<code>0</code>: never autoload.</td>
+</tr>
+<tr>
+<td><code>verbose</code></td>
+<td><code>⎕NULL</code></td>
+<td><code>1</code>: report autoloads and parameter loading.
+<code>⎕NULL</code> means take the <code>VERBOSE_RUNTIME</code>
+global.</td>
+</tr>
+<tr>
+<td><code>path</code></td>
+<td><code>('MyDyalogLib' ⋄ ('dfns' ⋄) ⋄ '.' ⋄)</code></td>
+<td>Directories and workspaces to search, left to right.</td>
+</tr>
+<tr>
+<td><code>prefix</code></td>
+<td><code>⍬</code></td>
+<td>File name prefixes to try in each directory. Ignored for
+workspaces.</td>
+</tr>
+<tr>
+<td><code>suffix</code></td>
+<td>see below</td>
+<td>File suffixes to try, in order, each with its leading dot. Ignored
+for workspaces.</td>
+</tr>
+</tbody>
+</table>
+</small>
 
-1. directory `./MyDyalogLib`,
-2. workspace `dfns`,
-3. directory `./`.
+<p>In <code>path</code>, a simple character vector is a directory, and a
+vector of character vectors is a list of workspaces to copy from with
+<code>⎕CY</code>, in order. Only the named object is copied from a
+workspace, not anything it may reference there. For directories,
+candidate file names are built from each <code>prefix</code> in turn,
+then each <code>suffix</code> in turn, so the search order is: path
+entry, then prefix, then suffix. For example, with
+<code>(prefix: '∆F_' 'MyLib/' ⋄ suffix: ⊂'.aplf')</code>, the name
+<code>mydfn</code> is sought as <code>∆F_mydfn.aplf</code> and then
+<code>MyLib/mydfn.aplf</code> in each directory.</p>
+<p>The first candidate file that exists decides the outcome: if it fails
+to load, or loads without defining the requested name, the search stops
+with an error rather than falling through to later candidates. A file
+fixed with <code>⎕FIX</code> may define several objects; all of them
+stay in the library, but the requested name must be among them. To
+disable autoload entirely, set <code>auto: 0</code> here, use
+<code>(auto: 0)</code> per call, or set the <code>LIB_AUTO</code> global
+to <code>0</code> before loading ∆F.</p>
+<p>An example <code>.∆F</code> that searches two directories and two
+workspaces, with a file name prefix:</p>
+<small>
 
-The search path, file types, and related behaviour are configurable; see
-[Library parameters](#library-parameters). With the defaults, utilities
-from the `dfns` workspace are available on first use:
+<pre><code>(
+  auto: 1
+  verbose: 0
+  path: (&#39;MyDyalogLib&#39; ⋄ (&#39;dfns&#39; &#39;myDfns&#39;) ⋄ &#39;.&#39; ⋄)
+  prefix: ⊂&#39;∆F_&#39;
+  suffix: (&#39;.aplf&#39; ⋄ &#39;.apla&#39; ⋄ &#39;.aplo&#39; ⋄ &#39;.apln&#39; ⋄ &#39;.json&#39; ⋄ &#39;.dyalog&#39; ⋄ &#39;.txt&#39; ⋄ &#39;.aplv&#39; ⋄ &#39;.aplvv&#39; ⋄ &#39;.aplm&#39;)
+)</code></pre>
+</small>
 
-&lt;small&gt;
-</code></pre>
-<p>∆F '{ ⍸ 1 £.pco ⍳100 }' 2 3 5 7 11 13 17 19 23 29 31 37 41 43 47 53
-59 61 67 71 73 79 83 89 97</p>
-<pre><code>
-&lt;/small&gt;
-
-The rules, precisely:
-
-- Autoload is attempted at most once per name per ∆F call, the first time
-  the name is seen in the scan, whether or not the code containing it is
-  eventually executed. A name already in the library, or not a valid APL
-  name, is not loaded.
-- For a qualified name `£.nm1.nm2`, the first segment `nm1` is loaded,
-  presumed to be a namespace; the whole namespace comes with it.
-- A simple assignment `£.name←value` never autoloads: you are defining the
-  object. As usual in APL, an existing object can only be reassigned a
-  value of a compatible class. A modified assignment such as `£.name+←1`
-  does autoload first if needed.
-- Other forms, such as `£.(name1 name2)` or `£.⎕NC &quot;name&quot;`, never autoload.
-- `(auto: 0)` disables autoload for one call; objects already loaded still
-  work, and explicit assignment and `⎕CY` still work. Autoload also stays
-  off if the library parameters set `auto: 0`, or if ∆F was loaded with
-  the `LIB_AUTO` global set to `0`.
-- If the object cannot be found or loaded, the default behaviour
-  (`SIGNAL_LIB_ERRS` global `0`) is quiet unless verbose: the failure is
-  reported as information only, and the expected APL error (typically a
-  value error) is signalled later if and when the code field actually
-  executes. Code that is guarded off therefore does not error. With
-  `SIGNAL_LIB_ERRS` set to `1` at load time, the error is signalled during
-  the scan even if the code never runs.
-- With `(verbose: 1)`, or `verbose: 1` in the library parameters, each
-  autoload is reported, for example:
-  `∆F: Copied &quot;pco&quot; into £ibrary from &quot;ws:dfns&quot;`. Later uses of an object
-  already in the library are quiet.
-- Because generated code is cached, a repeated identical call does not
-  rescan the f-string and so does not retry autoload. After deleting a
-  library object, replacing a library file, or changing parameters, use
-  `(cache: 0)` once to force a rescan. See
-  [Precomputed dfns and caching](#precomputed-dfns-and-caching).
-
-### Library parameters
-
-Default parameters live in `∆F/ParmDefs.apla`. User parameters live in a
-file named `.∆F` in the current directory, in APL array notation, as a
-namespace. The file is optional: with no `.∆F`, the defaults are used
-as they stand, and any parameter may be omitted to keep its default.
-
-After editing `.∆F`, apply the changes without losing library objects:
-</code></pre>
-<p>∆F⍨ 'parms' ⍝ reload and display parameters ∆F⍨ 'parms-c' ⍝ same,
-compact display ∆F⍨ 'path' ⍝ display the effective search path</p>
-<pre><code>
-These display their result and return an empty `1 0` matrix.
-
-The parameters are:
-
-&lt;small&gt;
-
-| Parameter | Default | Meaning |
-| --- | --- | --- |
-| `auto` | `1` | `1`: autoload undefined `£.name` objects. `0`: never autoload. |
-| `verbose` | `⎕NULL` | `1`: report autoloads and parameter loading. `⎕NULL` means take the `VERBOSE_RUNTIME` global. |
-| `path` | `(&#39;MyDyalogLib&#39; ⋄ (&#39;dfns&#39; ⋄) ⋄ &#39;.&#39; ⋄)` | Directories and workspaces to search, left to right. |
-| `prefix` | `⍬` | File name prefixes to try in each directory. Ignored for workspaces. |
-| `suffix` | see below | File suffixes to try, in order, each with its leading dot. Ignored for workspaces. |
-
-&lt;/small&gt;
-
-In `path`, a simple character vector is a directory, and a vector of
-character vectors is a list of workspaces to copy from with `⎕CY`, in
-order. Only the named object is copied from a workspace, not anything it
-may reference there. For directories, candidate file names are built from
-each `prefix` in turn, then each `suffix` in turn, so the search order is:
-path entry, then prefix, then suffix. For example, with
-`(prefix: &#39;∆F_&#39; &#39;MyLib/&#39; ⋄ suffix: ⊂&#39;.aplf&#39;)`, the name `mydfn` is sought
-as `∆F_mydfn.aplf` and then `MyLib/mydfn.aplf` in each directory.
-
-The first candidate file that exists decides the outcome: if it fails to
-load, or loads without defining the requested name, the search stops with
-an error rather than falling through to later candidates. A file fixed
-with `⎕FIX` may define several objects; all of them stay in the library,
-but the requested name must be among them. To disable autoload entirely,
-set `auto: 0` here, use `(auto: 0)` per call, or set the `LIB_AUTO` global
-to `0` before loading ∆F.
-
-An example `.∆F` that searches two directories and two workspaces, with a
-file name prefix:
-
-&lt;small&gt;
-</code></pre>
-<p>( auto: 1 verbose: 0 path: ('MyDyalogLib' ⋄ ('dfns' 'myDfns') ⋄ '.'
-⋄) prefix: ⊂'∆F_' suffix: ('.aplf' ⋄ '.apla' ⋄ '.aplo' ⋄ '.apln' ⋄
-'.json' ⋄ '.dyalog' ⋄ '.txt' ⋄ '.aplv' ⋄ '.aplvv' ⋄ '.aplm') )</p>
-<pre><code>
-&lt;/small&gt;
-
-### Library file types
-
-The default suffix list, in search order, is `.aplf`, `.apla`, `.aplo`,
-`.apln`, `.json`, `.dyalog`, `.txt`, `.aplv`, `.aplvv`, `.aplm`. Put the
+<h3 id="library-file-types">Library file types</h3>
+<p>The default suffix list, in search order, is <code>.aplf</code>,
+<code>.apla</code>, <code>.aplo</code>, <code>.apln</code>,
+<code>.json</code>, <code>.dyalog</code>, <code>.txt</code>,
+<code>.aplv</code>, <code>.aplvv</code>, <code>.aplm</code>. Put the
 suffixes you use most first. A suffix not in the list is never tried;
-adding your own suffix enables that file type, handled like `.dyalog` with
-an array-notation fallback.
+adding your own suffix enables that file type, handled like
+<code>.dyalog</code> with an array-notation fallback.</p>
+<table>
+<thead>
+<tr>
+<th>Suffix</th>
+<th>Action on load</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.aplf</code>, <code>.aplo</code>, <code>.apln</code>,
+<code>.dyalog</code></td>
+<td><code>⎕FIX</code> the file into the library. The requested name must
+be among the objects fixed. The expected class (function, operator,
+namespace) is not enforced.</td>
+</tr>
+<tr>
+<td><code>.apla</code></td>
+<td>Deserialise APL array notation and assign the resulting array or
+namespace.</td>
+</tr>
+<tr>
+<td><code>.json</code></td>
+<td>Parse as JSON5 (nulls become <code>⎕NULL</code>) and assign the
+resulting namespace.</td>
+</tr>
+<tr>
+<td><code>.txt</code>, <code>.aplv</code></td>
+<td>Assign the file contents as a character vector with line feeds.</td>
+</tr>
+<tr>
+<td><code>.aplvv</code></td>
+<td>Assign as a vector of character vectors, one per line.</td>
+</tr>
+<tr>
+<td><code>.aplm</code></td>
+<td>Assign as a character matrix.</td>
+</tr>
+<tr>
+<td>any other suffix you add</td>
+<td>Try <code>⎕FIX</code>; if that fails, deserialise as APL array
+notation and assign.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="precomputed-dfns-and-caching">Precomputed dfns and caching</h2>
+<p>By default, ∆F caches the code generated for each f-string together
+with the options used (all options except <code>cache</code> itself), so
+repeated calls with the same f-string and options skip the scan. The
+cache holds up to 100 entries by default (<code>FS_CACHE_MAX</code>
+global), trimming back to 50 (<code>FS_CACHE_KEEP</code>) when full; it
+can be disabled at load time with <code>FS_CACHE_ENABLED</code>, or per
+call with <code>(cache: 0)</code>, which is also the way to force a
+rescan after library objects or parameters change.</p>
+<p>For a heavily used f-string, <code>(dfn: 1)</code> goes further: ∆F
+returns a dfn that produces the same matrix when called, with no
+scanning at all. The dfn's right argument is the vector of extra
+arguments only; the f-string is embedded in the dfn and remains
+available inside it as <code>`⍵0</code>.</p>
+<small>
 
-| Suffix | Action on load |
-| --- | --- |
-| `.aplf`, `.aplo`, `.apln`, `.dyalog` | `⎕FIX` the file into the library. The requested name must be among the objects fixed. The expected class (function, operator, namespace) is not enforced. |
-| `.apla` | Deserialise APL array notation and assign the resulting array or namespace. |
-| `.json` | Parse as JSON5 (nulls become `⎕NULL`) and assign the resulting namespace. |
-| `.txt`, `.aplv` | Assign the file contents as a character vector with line feeds. |
-| `.aplvv` | Assign as a vector of character vectors, one per line. |
-| `.aplm` | Assign as a character matrix. |
-| any other suffix you add | Try `⎕FIX`; if that fails, deserialise as APL array notation and assign. |
+<pre><code>   cv← 11 30 60
+   t← &#39;The temperature is {&quot;I2&quot; $ `⍵1}°C or {&quot;F5.1&quot; $ 32+9×`⍵1÷5}°F&#39;
+   T← (dfn: 1) ∆F t        ⍝ or: T← 1 ∆F t
 
+   ∆F t cv
+The temperature is 11°C or  51.8°F
+                   30       86.0
+                   60      140.0
 
-## Precomputed dfns and caching
+   T ⊂cv                   ⍝ one vector argument, enclosed
+The temperature is 11°C or  51.8°F
+                   30       86.0
+                   60      140.0</code></pre>
+</small>
 
-By default, ∆F caches the code generated for each f-string together with
-the options used (all options except `cache` itself), so repeated calls
-with the same f-string and options skip the scan. The cache holds up to
-100 entries by default (`FS_CACHE_MAX` global), trimming back to 50
-(`FS_CACHE_KEEP`) when full; it can be disabled at load time with
-`FS_CACHE_ENABLED`, or per call with `(cache: 0)`, which is also the way
-to force a rescan after library objects or parameters change.
+<p>Calling conventions for the returned dfn <code>T</code>:</p>
+<ul>
+<li>No extra arguments: <code>T ⍬</code>.</li>
+<li>Several extra arguments: pass them as a strand,
+<code>T arg1 arg2</code>, exactly as they would follow the f-string in a
+∆F call.</li>
+<li>One extra argument that is a character vector or a non-simple array:
+enclose it, as in <code>T ⊂cv</code> above or <code>T ⊂'abc'</code>, so
+it is taken as a single argument rather than as a vector of
+arguments.</li>
+</ul>
+<p>The dfn evaluates its code fields in the environment where it is
+called, just as ∆F does, so it sees the current values of the variables
+it references. Combining <code>(dfn: 1 ◇ inline: 1)</code> embeds the
+shortcut code in the dfn, making it independent of the
+<code>FString</code> namespace except for session library references,
+which still point at the library namespace, and Dyalog system services
+such as <code>disp</code>, array serialisation, and HttpCommand.
+<code>(verbose: 1)</code> with <code>(dfn: 1)</code> displays the
+generated dfn source, including the embedded f-string, and still returns
+the dfn.</p>
+<p>With <code>(dfn: ¯1)</code>, equivalently <code>¯1 ∆F t</code>, ∆F
+returns that dfn source as a character vector instead of fixing it as a
+dfn, which is handy for inspecting exactly what an f-string compiles to,
+or for saving the generated code. Combining it with
+<code>(verbose: 1)</code> displays the source as well as returning it,
+with <code>`◇</code> newlines rendered visibly as <code>␤</code> in the
+returned text.</p>
+<h2 id="future-behaviours">Future behaviours</h2>
+<p>Three proposed APL behaviours are available inside code fields,
+controlled by the <code>FUTURES</code> load-time global, which defaults
+to <code>'⍥⊇…'</code> (all three on). Remove a glyph from
+<code>FUTURES</code> and reload to disable that behaviour; the glyph is
+then passed through untouched.</p>
+<ul>
+<li><strong>Depth, <code>⍥</code></strong>: Adám Brudzewsky's depth
+operator, extending circle diaeresis. Like rank <code>⍤</code>, but it
+selects array components by depth rather than rank: <code>f⍥d</code>
+applies <code>f</code> at depth <code>d</code>. See <a
+href="https://aplwiki.com/wiki/Depth_(operator)">Depth (operator)</a> on
+the APL wiki.</li>
+<li><strong>Select / last, <code>⊇</code></strong>: dyadically, sane
+indexing, selecting cells of the right argument at the indices given on
+the left; monadically, the last cell of the argument, with scalars and
+empty arrays returned unchanged, so <code>{⊇⍪1 2 3}</code> displays
+<code>3</code>. See <a href="https://aplwiki.com/wiki/From">From</a> on
+the APL wiki.</li>
+<li><strong>Ellipsis, <code>…</code></strong>: a range function, like
+<code>to</code> in the <code>dfns</code> workspace extended to
+characters: <code>'a'…'j'</code> is <code>'abcdefghij'</code> and
+<code>1…10</code> is <code>1 2 3 4 5 6 7 8 9 10</code>, inclusive at
+both ends, with the step inferred from the first one or two items on the
+left when given. The ellipses is <code>⎕UCS 8230</code>. See <a
+href="https://dfns.dyalog.com/n_to.htm">the dfns <code>to</code>
+documentation</a>.</li>
+</ul>
+<h2 id="special-calls">Special calls</h2>
+<p>A character left argument selects a special call instead of an
+f-string evaluation. The right argument is ignored, matching is
+case-insensitive, and each call displays its result and returns an empty
+<code>1 0</code> matrix. <code>∆F⍨ 'help'</code> and
+<code>'help' ∆F ⍬</code> are equivalent, and likewise for the rest.</p>
+<small>
 
-For a heavily used f-string, `(dfn: 1)` goes further: ∆F returns a dfn
-that produces the same matrix when called, with no scanning at all. The
-dfn&#39;s right argument is the vector of extra arguments only; the f-string
-is embedded in the dfn and remains available inside it as `` `⍵0 ``.
+<table>
+<thead>
+<tr>
+<th>Left argument</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>'help'</code></td>
+<td>Display Help information in a separate window.</td>
+</tr>
+<tr>
+<td><code>'parms'</code></td>
+<td>Reload library parameters from <code>∆F/ParmDefs.apla</code> and
+<code>./.∆F</code>, and display them. Library objects are
+preserved.</td>
+</tr>
+<tr>
+<td><code>'parms-c'</code></td>
+<td>As <code>'parms'</code>, with a compact display.</td>
+</tr>
+<tr>
+<td><code>'path'</code></td>
+<td>Display the effective library search path.</td>
+</tr>
+<tr>
+<td><code>'globals'</code></td>
+<td>Display all load-time globals and their values. Any string starting
+with <code>glo</code> works.</td>
+</tr>
+<tr>
+<td><code>'symbols'</code></td>
+<td>Display the special symbols <code>⍹</code>, <code>£</code>, and the
+escape character. Any string starting with <code>sym</code> works.
+Useful for convenient access to these symbols.</td>
+</tr>
+<tr>
+<td><code>'*'</code></td>
+<td>Display symbols, globals, library parameters, and library path.</td>
+</tr>
+</tbody>
+</table>
+</small>
 
-&lt;small&gt;
-</code></pre>
-<p>cv← 11 30 60 t← 'The temperature is {"I2" $
-<code>⍵1}°C or {"F5.1" $ 32+9×</code>⍵1÷5}°F' T← (dfn: 1) ∆F t ⍝ or: T←
-1 ∆F t</p>
-<p>∆F t cv The temperature is 11°C or 51.8°F 30 86.0 60 140.0</p>
-<p>T ⊂cv ⍝ one vector argument, enclosed The temperature is 11°C or
-51.8°F 30 86.0 60 140.0</p>
-<pre><code>
-&lt;/small&gt;
+<h2 id="load-time-configuration">Load time configuration</h2>
+<p>Installation-level settings live in <code>∆F/Globals.aplns</code> and
+take effect when ∆F is loaded. Edit that file and reload to change them.
+<code>∆F⍨ 'globals'</code> shows the current values.</p>
+<small>
 
-Calling conventions for the returned dfn `T`:
+<table>
+<thead>
+<tr>
+<th>Global</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>VERSION</code></td>
+<td><code>'v.0.4.5'</code></td>
+<td>Package version.</td>
+</tr>
+<tr>
+<td><code>ADD_∆F_TO_PATH</code></td>
+<td><code>1</code></td>
+<td>Prepend the <code>FString</code> namespace to <code>⎕PATH</code> at
+load time.</td>
+</tr>
+<tr>
+<td><code>TRAP_ERRORS</code></td>
+<td><code>1</code></td>
+<td>Wrap errors from ∆F with a <code>∆F</code> message prefix,
+preserving the error number. <code>0</code> lets raw errors through,
+which can help debugging.</td>
+</tr>
+<tr>
+<td><code>VERBOSE_RUNTIME</code></td>
+<td><code>0</code></td>
+<td>Default for the <code>verbose</code> option.</td>
+</tr>
+<tr>
+<td><code>VERBOSE_LOADTIME</code></td>
+<td><code>0</code></td>
+<td>Report progress while loading.</td>
+</tr>
+<tr>
+<td><code>ESCAPE_CHAR</code></td>
+<td><code>'`'</code></td>
+<td>The escape character used in f-strings. Must be a scalar; empty
+means backtick. All syntax in this document assumes the default.</td>
+</tr>
+<tr>
+<td><code>QUOTES_SUPPLEMENTAL</code></td>
+<td><code>'«»'</code></td>
+<td>Extra quote pairs for code fields, as left/right pairs. May be
+empty.</td>
+</tr>
+<tr>
+<td><code>QUOTE_STYLES</code></td>
+<td>see file</td>
+<td>A menu of ready-made quote pairs (French, Japanese, German, Chinese
+styles) to assign to <code>QUOTES_SUPPLEMENTAL</code>. Several pairs may
+be enabled at once.</td>
+</tr>
+<tr>
+<td><code>INLINE_DEF</code></td>
+<td><code>0</code></td>
+<td>Default for the <code>inline</code> option.</td>
+</tr>
+<tr>
+<td><code>FUTURES</code></td>
+<td><code>'⍥⊇…'</code></td>
+<td>Which future behaviours are recognised in code fields.</td>
+</tr>
+<tr>
+<td><code>LIB_AUTO</code></td>
+<td><code>2</code></td>
+<td>Session library autoload: <code>2</code> load default and user
+parameters, <code>1</code> default parameters only, <code>0</code> no
+autoload services (the <code>£</code> namespace still exists).</td>
+</tr>
+<tr>
+<td><code>LIB_PARM_FI</code></td>
+<td><code>'∆F/ParmDefs.apla'</code></td>
+<td>Default library parameter file.</td>
+</tr>
+<tr>
+<td><code>LIB_USER_FI</code></td>
+<td><code>'.∆F'</code></td>
+<td>User library parameter file, relative to the current directory.</td>
+</tr>
+<tr>
+<td><code>LIB_SRC_FI</code></td>
+<td><code>'∆F/LibUtils.aplns'</code></td>
+<td>Library autoload source file.</td>
+</tr>
+<tr>
+<td><code>HELP_HTML_FI</code></td>
+<td><code>'∆F/README.html'</code></td>
+<td>Help file loaded at load time, or on demand.</td>
+</tr>
+<tr>
+<td><code>SRC_FI</code></td>
+<td><code>'∆F/FString.aplns'</code></td>
+<td>Main source file, used by the loader.</td>
+</tr>
+<tr>
+<td><code>OPTS_KW</code>, <code>OPTS_DEFval</code>,
+<code>OPTS_DEFns</code></td>
+<td>see file</td>
+<td>Option names, default values, and defaults as a namespace.</td>
+</tr>
+<tr>
+<td><code>FS_CACHE_ENABLED</code></td>
+<td><code>1</code></td>
+<td>Enable the generated-code cache for all calls.</td>
+</tr>
+<tr>
+<td><code>FS_CACHE_MAX</code>, <code>FS_CACHE_KEEP</code></td>
+<td><code>100</code>, <code>50</code></td>
+<td>Cache size limit, and the number of entries kept when trimming. Keep
+the second well below the first.</td>
+</tr>
+<tr>
+<td><code>SIGNAL_LIB_ERRS</code></td>
+<td><code>0</code></td>
+<td><code>1</code>: signal library autoload failures during the scan,
+even for code that never executes. <code>0</code>: report only when
+verbose, and let execution raise the error if the code runs.</td>
+</tr>
+<tr>
+<td><code>KEEP_SRC_CM</code></td>
+<td><code>0</code></td>
+<td>Keep source comments in the loaded <code>FString</code> and library
+namespaces.</td>
+</tr>
+</tbody>
+</table>
+</small>
 
-- No extra arguments: `T ⍬`.
-- Several extra arguments: pass them as a strand, `T arg1 arg2`, exactly
-  as they would follow the f-string in a ∆F call.
-- One extra argument that is a character vector or a non-simple array:
-  enclose it, as in `T ⊂cv` above or `T ⊂&#39;abc&#39;`, so it is taken as a
-  single argument rather than as a vector of arguments.
-
-The dfn evaluates its code fields in the environment where it is called,
-just as ∆F does, so it sees the current values of the variables it
-references. Combining `(dfn: 1 ◇ inline: 1)` embeds the shortcut code in
-the dfn, making it independent of the `FString` namespace except for
-session library references, which still point at the library namespace,
-and Dyalog system services such as `disp`, array serialisation, and
-HttpCommand. `(verbose: 1)` with `(dfn: 1)` displays the generated dfn
-source, including the embedded f-string, and still returns the dfn.
-
-With `(dfn: ¯1)`, equivalently `¯1 ∆F t`, ∆F returns that dfn source as a
-character vector instead of fixing it as a dfn, which is handy for
-inspecting exactly what an f-string compiles to, or for saving the
-generated code. Combining it with `(verbose: 1)` displays the source as
-well as returning it, with `` `◇ `` newlines rendered visibly as `␤` in
-the returned text.
-
-## Future behaviours
-
-Three proposed APL behaviours are available inside code fields, controlled
-by the `FUTURES` load-time global, which defaults to `&#39;⍥⊇…&#39;` (all three
-on). Remove a glyph from `FUTURES` and reload to disable that behaviour;
-the glyph is then passed through untouched.
-
-- **Depth, `⍥`**: Adám Brudzewsky&#39;s depth operator, extending circle
-  diaeresis. Like rank `⍤`, but it selects array components by depth
-  rather than rank: `f⍥d` applies `f` at depth `d`. See
-  [Depth (operator)](https://aplwiki.com/wiki/Depth_(operator)) on the
-  APL wiki.
-- **Select / last, `⊇`**: dyadically, sane indexing, selecting cells of
-  the right argument at the indices given on the left; monadically, the
-  last cell of the argument, with scalars and empty arrays returned
-  unchanged, so `{⊇⍪1 2 3}` displays `3`. See
-  [From](https://aplwiki.com/wiki/From) on the APL wiki.
-- **Ellipsis, `…`**: a range function, like `to` in the `dfns` workspace
-  extended to characters: `&#39;a&#39;…&#39;j&#39;` is `&#39;abcdefghij&#39;` and `1…10` is
-  `1 2 3 4 5 6 7 8 9 10`, inclusive at both ends, with the step inferred
-  from the first one or two items on the left when given. The ellipses is `⎕UCS 8230`. See
-  [the dfns `to` documentation](https://dfns.dyalog.com/n_to.htm).
-
-## Special calls
-
-A character left argument selects a special call instead of an f-string
-evaluation. The right argument is ignored, matching is case-insensitive,
-and each call displays its result and returns an empty `1 0` matrix.
-`∆F⍨ &#39;help&#39;` and `&#39;help&#39; ∆F ⍬` are equivalent, and likewise for the rest.
-
-&lt;small&gt;
-
-| Left argument | Effect |
-| --- | --- |
-| `&#39;help&#39;`, `&#39;help-wide&#39;` | Display the help in a wide window with side notes. Any string starting with `help` that is not a narrow variant behaves this way. |
-| `&#39;help-narrow&#39;`, `&#39;help-n&#39;` | Display the help in a narrower window without side notes, until the window is widened. |
-| `&#39;parms&#39;` | Reload library parameters from `∆F/ParmDefs.apla` and `./.∆F`, and display them. Library objects are preserved. |
-| `&#39;parms-c&#39;` | As `&#39;parms&#39;`, with a compact display. |
-| `&#39;path&#39;` | Display the effective library search path. |
-| `&#39;globals&#39;` | Display all load-time globals and their values. Any string starting with `glo` works. |
-| `&#39;symbols&#39;` | Display the special symbols `⍹`, `£`, and the escape character. Any string starting with `sym` works. |
-| `&#39;*&#39;` | Display symbols, globals, library parameters, and library path. |
-
-&lt;/small&gt;
-
-## Load-time configuration
-
-Installation-level settings live in `∆F/Globals.aplns` and take effect when
-∆F is loaded. Edit that file and reload to change them. `∆F⍨ &#39;globals&#39;`
-shows the current values.
-
-&lt;small&gt;
-
-| Global | Default | Meaning |
-| --- | --- | --- |
-| `VERSION` | `&#39;v.0.4.5&#39;` | Package version. |
-| `ADD_∆F_TO_PATH` | `1` | Prepend the `FString` namespace to `⎕PATH` at load time. |
-| `TRAP_ERRORS` | `1` | Wrap errors from ∆F with a `∆F` message prefix, preserving the error number. `0` lets raw errors through, which can help debugging. |
-| `VERBOSE_RUNTIME` | `0` | Default for the `verbose` option. |
-| `VERBOSE_LOADTIME` | `0` | Report progress while loading. |
-| `ESCAPE_CHAR` | `` &#39;`&#39; `` | The escape character used in f-strings. Must be a scalar; empty means backtick. All syntax in this document assumes the default. |
-| `QUOTES_SUPPLEMENTAL` | `&#39;«»&#39;` | Extra quote pairs for code fields, as left/right pairs. May be empty. |
-| `QUOTE_STYLES` | see file | A menu of ready-made quote pairs (French, Japanese, German, Chinese styles) to assign to `QUOTES_SUPPLEMENTAL`. Several pairs may be enabled at once. |
-| `INLINE_DEF` | `0` | Default for the `inline` option. |
-| `FUTURES` | `&#39;⍥⊇…&#39;` | Which future behaviours are recognised in code fields. |
-| `LIB_AUTO` | `2` | Session library autoload: `2` load default and user parameters, `1` default parameters only, `0` no autoload services (the `£` namespace still exists). |
-| `LIB_PARM_FI` | `&#39;∆F/ParmDefs.apla&#39;` | Default library parameter file. |
-| `LIB_USER_FI` | `&#39;.∆F&#39;` | User library parameter file, relative to the current directory. |
-| `LIB_SRC_FI` | `&#39;∆F/LibUtils.aplns&#39;` | Library autoload source file. |
-| `HELP_HTML_FI` | `&#39;∆F/Help.html&#39;` | Help file loaded at load time, or on demand. |
-| `SRC_FI` | `&#39;∆F/FString.aplns&#39;` | Main source file, used by the loader. |
-| `OPTS_KW`, `OPTS_DEFval`, `OPTS_DEFns` | see file | Option names, default values, and defaults as a namespace. |
-| `FS_CACHE_ENABLED` | `1` | Enable the generated-code cache for all calls. |
-| `FS_CACHE_MAX`, `FS_CACHE_KEEP` | `100`, `50` | Cache size limit, and the number of entries kept when trimming. Keep the second well below the first. |
-| `SIGNAL_LIB_ERRS` | `0` | `1`: signal library autoload failures during the scan, even for code that never executes. `0`: report only when verbose, and let execution raise the error if the code runs. |
-| `KEEP_SRC_CM` | `0` | Keep source comments in the loaded `FString` and library namespaces. |
-
-&lt;/small&gt;
-
-## Limitations and known issues
-
-- **Dyalog 20 or later is required.** Keyword options and APL array
-  notation parameters depend on it.
-- **Reserved glyphs in code fields.** Outside quoted strings, `$`, `%`,
-  `£`, `⍹`, backtick sequences, and any enabled future-behaviour glyphs
-  (`⍥`, `⊇`, `…`) always have their ∆F meanings. Enabling
-  `⍥` in `FUTURES` replaces its standard Dyalog meaning inside code fields.
-- **Cached calls do not rescan.** Autoload is a scan-time side effect, so
-  a cached call will not retry loading a library object that has since
-  been deleted or replaced. Use `(cache: 0)` to force a rescan.
-- **GetUrl needs the network** and Dyalog&#39;s HttpCommand, loaded on first
-  use. The cleaned-text mode is a simple tag stripper, not an HTML parser.
-- **Performance.** Scanning an f-string is interpreted APL and is
-  relatively slow on first use. The code cache makes repeated calls much
-  faster, and `(dfn: 1)` avoids scanning entirely. ∆F is designed for ease
-  of use, ad hoc debugging, fine-grained formatting, and informal
-  interaction, not for bulk output in a hot loop.
-
-## Copyright
-
-Copyright © 2025, 2026 Sam the Cat Foundation. ∆F version 0.5.0. All rights reserved.
-</code></pre>
+<h2 id="limitations-and-known-issues">Limitations and known issues</h2>
+<ul>
+<li><strong>Dyalog 20 or later is required.</strong> Keyword options and
+APL array notation parameters depend on it.</li>
+<li><strong>Reserved glyphs in code fields.</strong> Outside quoted
+strings, <code>$</code>, <code>%</code>, <code>£</code>, <code>⍹</code>,
+backtick sequences, and any enabled future-behaviour glyphs
+(<code>⍥</code>, <code>⊇</code>, <code>…</code>) always have their ∆F
+meanings. Enabling <code>⍥</code> in <code>FUTURES</code> replaces its
+standard Dyalog meaning inside code fields.</li>
+<li><strong>Cached calls do not rescan.</strong> Autoload is a scan-time
+side effect, so a cached call will not retry loading a library object
+that has since been deleted or replaced. Use <code>(cache: 0)</code> to
+force a rescan.</li>
+<li><strong>GetUrl needs the network</strong> and Dyalog's HttpCommand,
+loaded on first use. The cleaned-text mode is a simple tag stripper, not
+an HTML parser.</li>
+<li><strong>Performance.</strong> Scanning an f-string is interpreted
+APL and is relatively slow on first use. The code cache makes repeated
+calls much faster, and <code>(dfn: 1)</code> avoids scanning entirely.
+∆F is designed for ease of use, ad hoc debugging, fine-grained
+formatting, and informal interaction, not for bulk output in a hot
+loop.</li>
+</ul>
+<h2 id="copyright">Copyright</h2>
+<p>Copyright © 2025, 2026 Sam the Cat Foundation. ∆F version 0.5.0. All
+rights reserved.</p>
 </body>
 </html>

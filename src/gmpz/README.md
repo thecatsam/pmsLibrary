@@ -28,7 +28,7 @@ Install the GMP 6.3+ shared library, **gmplib**, from https://gmplib.org in a st
 0 1 0 0 1 1 0 1 0 0 1 0 1 0 1 0 0 1 1 0 0 0 0 0 0 1 0 0 1 1 0
 ```
 
-> **Note on terminology**: <small>We'll use the term `gmpz` to refer to the internally defined *class* and its services, and the term `mpz` to refer to a *multiple-precision integer*.</small>
+> **Note on terminology**: <small>We'll use the term ***gmpz*** to refer to the internally defined *class* and its services, and the term ***mpz*** to refer to a *multiple-precision integer*.</small>
 > <br>**Note on floating point format `⎕FR`:** <small>Inside the `gmpz` class, `⎕IO ⎕ML ⎕PP ⎕FR ⎕DCT← 0 1 34 1287 0`. Setting `⎕FR← 1287` in your session lets you pass full 64-bit integers up to **2⁶³-1** directly&mdash; that's **16** decimal digits&mdash; without string conversion. Numeric literals are parsed using the `⎕FR` active when code is fixed, so **use strings for large constants in saved code**.</small>
 
 ---
@@ -59,49 +59,57 @@ If you already know GMP's `mpz_*` functions, these six conventions explain every
 > * **Aliases vs. Copies:** `b← a` creates a second reference to the *same* `mpz`; use `b← a.Copy` for an independent object.
 > * **Not Saved Across Sessions**: `mpz` objects hold raw C pointers (`⍙ptr`). Never reuse them after `)LOAD`, `)COPY`, `⎕CY`, or `⎕OR`—serialise instead with&mdash;
 >
+> <small>
+>
 >   | Methods<br>***To APL***&nbsp;&hArr;&nbsp;***To gmpz*** | APL type | Notes for APL "side" | Modify<br>Ok? |
 >   | :---------------------------------- | :---- | :------- | :---: |
 >   | <code>f←&nbsp;c.Freeze&nbsp;&hArr;</code><br>`c.Thaw f` (or `⎕OR ∆Z`) | `f`: APL int vector | Fastest, compact, good for IPC or binary files. | No! |
 >   | `b←c.Bits` &hArr; `c.Bits←b` | `b`: APL bool vector | Easy to manipulate bits.<br>Compact but slower to generate. | Yes! |
 >   | <code>s←&nbsp;0&nbsp;c.GetInBase&nbsp;62&nbsp;&hArr;</code><br>`62 c.Set s` | `s`: APL char vector | Easy to share, uses only ASCII characters. Great for text files. | Why? |
 >
+> </small>
+>
 > * **Memory Limits**: GMP aborts the active APL process when out of memory. Methods like `Fac`, `Pow`, `Shift`, and `RandB` accept arguments up to `UL_MAX` (2⁶⁴-1 on Unix, 2³²-1 on Windows); a typo like `c.Fac 1E12` will terminate your APL session.
 
 ---
 
+<small>
+
 ## **2. Creating, Converting & Inspecting Values**
 
 ```apl
-   a← gmpz.New0                        ⍝ a set to 0
-   b← gmpz.New ' ¯123 456 789 '        ⍝ Blanks ok (exc. after '-¯')
-   c← 16 gmpz.New 'bee cafe'           ⍝ Base 16 → 200198910
-   d← 2 gmpz.New '10101110'            ⍝ Base 2  → 174
-   d.Bits← 0 1 0 1 0 1 1 1 0           ⍝ Two's complement vector → 174
-   e← d.Copy                           ⍝ Independent copy of d's data
+   a← gmpz.New0                    ⍝ a set to 0
+   b← gmpz.New ' ¯123 456 789 '    ⍝ Blanks ok (exc. after '-¯')
+   c← 16 gmpz.New 'bee cafe'       ⍝ Base 16 → 200198910
+   d← 2 gmpz.New '10101110'        ⍝ Base 2  → 174
+   d.Bits← 0 1 0 1 0 1 1 1 0       ⍝ Two's complement vector → 174
+   e← d.Copy                       ⍝ Independent copy of d's data
 ```
+
+</small>
 
 | Syntax | Result & Notes |
 | :--- | :--- |
-| <code>str←&nbsp;⌷c</code><br><code>str←&nbsp;c.String</code> | Base-10 string of any length (`¯` for negative).<br>`⌷` is APL's ***materialise***. <small>See also `⌷∆Z` and `⍕∆Z`.</small> |
-| <code>c←&nbsp;gmpz.New0</code> | Create `c`, a *new* `mpz` instance, initialized to `0`. <code>c←&nbsp;⎕NEW&nbsp;gmpz</code> is an alternative syntax. |
-| <code>c←&nbsp;{base}&nbsp;gmpz.New&nbsp;b</code> | Create instance `c` from object `b`. <small>See `c.Set` for object *types*. Option `base` (`base∊`2…62) is only valid with string right arguments. An alternative syntax is `a← ⎕NEW gmpz (value base)`.</small> |
-| <code>{c}←&nbsp;{base}&nbsp;c.Set&nbsp;b</code> | Overwrite `c` with `b`; returns `c`. `b` may be an `mpz`, APL integer/whole float (≤34 digits), string (in `base`, default `10`), or boolean vector (≥2 bits, two's complement). <small>`b` must be a string if `base` (`base∊`2…62) is specified.</small> |
-| <code>c←&nbsp;gmpz.Coerce&nbsp;b</code> | If `b` is an *mpz* object, sets `c← b` (`c` is an *alias* to `b`). Otherwise, creates a **new** *mpz* `c`, setting its value to `b`. |
-| <code>d←&nbsp;c.Copy</code> | `d` is an *mpz* copying *mpz* `c` (the expression `d← c` only aliases). <small>Equivalent to `d← gmpz.New c`.</small> |
-| <code>int←&nbsp;c.IntL</code> | `c` as a signed C `long` <small>(64-bit Unix, 32-bit Windows)</small>. Signals `badIntÊ` if out of range. |
+| <small><code>str←&nbsp;⌷c</code><br><code>str←&nbsp;c.String</code> | Base-10 string of any length (`¯` for negative).<br>`⌷` is APL's ***materialise***. <small>See also `⌷∆Z` and `⍕∆Z`.</small> |
+| <small><code>c←&nbsp;gmpz.New0</code> | Create `c`, a *new* `mpz` instance, initialized to `0`. <code>c←&nbsp;⎕NEW&nbsp;gmpz</code> is an alternative syntax. |
+| <small><code>c←&nbsp;{base}&nbsp;gmpz.New&nbsp;b</code> | Create instance `c` from object `b`. <small>See `c.Set` for object *types*. Option `base` (`base∊`2…62) is only valid with string right arguments. An alternative syntax is `a← ⎕NEW gmpz (value base)`.</small> |
+|<small><code>{c}←&nbsp;{base}&nbsp;c.Set&nbsp;b</code> | Overwrite `c` with `b`; returns `c`. `b` may be an `mpz`, APL integer/whole float (≤34 digits), string (in `base`, default `10`), or boolean vector (≥2 bits, two's complement). <small>`b` must be a string if `base` (`base∊`2…62) is specified.</small> |
+| <small><code>c←&nbsp;gmpz.Coerce&nbsp;b</code> | If `b` is an *mpz* object, sets `c← b` (`c` is an *alias* to `b`). Otherwise, creates a **new** *mpz* `c`, setting its value to `b`. |
+| <small><code>d←&nbsp;c.Copy</code> | `d` is an *mpz* copying *mpz* `c` (the expression `d← c` only aliases). <small>Equivalent to `d← gmpz.New c`.</small> |
+| <small><code>int←&nbsp;c.IntL</code> | `c` as a signed C `long` <small>(64-bit Unix, 32-bit Windows)</small>. Signals `badIntÊ` if out of range. |
 | <code>int←&nbsp;c.IntDF</code> | `c` as an APL decimal float with ≤34 digits, *i.e.* in ±(10³⁴−1). Signals `badIntÊ` if larger. |
-| <code>ok&nbsp;int←&nbsp;c.VFI</code> | Returns `1 n` if `c` fits in 34 decimal digits<small>, else `0 0`. Never errors. (See `c.IntDF`)</small> |
-| <code>f←&nbsp;c.Float</code> | Approximate IEEE double (`mpz_get_d`, 53-bit precision). Signals `badIntÊ` if `>1024` bits. |
-| <code>frozen←&nbsp;c.Freeze</code><br><code>{d}←&nbsp;d.Thaw&nbsp;frozen</code> | Fastest binary serialization: `Freeze` exports an object to APL without bit-unpacking or base conversion; `Thaw` restores the *value* of `c` in object `d`. <small>Ideal for reliably storing *mpz* objects between sessions and communicating with *isolates* or other processes. `frozen` consists of an integer and an integer vector; do not modify it. Also available via `⎕OR ∆Z`.</small> |
-| <code>str←&nbsp;{<small>aplMinus</small>}&nbsp;c.GetInBase&nbsp;n</code> | `c` as a string in base `n` (2…62). Base 62 is compact and ASCII-safe for text files. If <small>`aplMinus=1`</small> (the default), prefixes `'¯'` to negative numbers. If <small>`aplMinus=0`</small>, prefixes `'-'` to negative numbers: `str` is guaranteed to contain only ASCII characters: <small>`'¯',⎕D,⎕A,⎕C ⎕A`.</small> |
-| <code>str←&nbsp;{base}&nbsp;gmpz.Get&nbsp;b</code> | Convert `b` (any valid type) to a string in `base` (default 10). Always uses `'¯'` with negative numbers. |
-| <code>int←&nbsp;c.StrLen</code><br><code>int←&nbsp;c.StrLenInBase&nbsp;n</code> | Exact character count in base 10 or base `n` (2…62), including any minus sign, without building the string. |
-| <code>int←&nbsp;c.BitLen</code> | Minimum two's-complement bit width, *including the sign bit* (`BitLen` of `0` is 1; `BitLen` of `8` is 5 <small>[bits `0 1 0 0 0]`</small>; `BitLen` of `¯8` is 4 <small>[bits `1 0 0 0`]</small>). Equals `≢c.Bits`. |
-| <code>int←&nbsp;c.Signum</code> | Sign of `c`: `¯1`, `0`, or `1`. |
-| <code>bool←&nbsp;c.Even</code><br><code>bool←&nbsp;c.Odd</code> | Parity tests for *mpz* `c`. Returns `1` or `0`. |
-| <code>{c}←&nbsp;c.ImportUnicode&nbsp;s</code><br><code>s←&nbsp;c.ExportUnicode</code> | Transforms an APL char vector (or `⎕UCS` integer vector) into an *mpz* integer via UTF-8, or (in reverse) exports it back to an APL char vector. |
-| <code>int←&nbsp;c.ptr</code> | Raw C address of the `mpz_t` (`0` if already freed). Managed entirely by ***gmpz***. Internal/advanced use only. |
-| `c.Attr` | Provides key attributes of an `mpz`:<br><small>[0] How many limbs (integers) used?  &nbsp;&nbsp; [1] Signum ¯1, 0, 1  <br>[2] String length in base 10&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;[3] Minimum bits needed<br>[4] Does it fit in an int?&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;[5]  Does it fit in a decimal float as an integer </small><br>`c.Attr[1 3 5]` accesses attributes `1`, `3`, and `5`.|
+| <small><code>ok&nbsp;int←&nbsp;c.VFI</code> | Returns `1 n` if `c` fits in 34 decimal digits<small>, else `0 0`. Never errors. (See `c.IntDF`)</small> |
+| <small><code>f←&nbsp;c.Float</code> | Approximate IEEE double (`mpz_get_d`, 53-bit precision). Signals `badIntÊ` if `>1024` bits. |
+| <small><code>frozen←&nbsp;c.Freeze</code><br><code>{d}←&nbsp;d.Thaw&nbsp;frozen</code> | Fastest binary serialization: `Freeze` exports an object to APL without bit-unpacking or base conversion; `Thaw` restores the *value* of `c` in object `d`. <small>Ideal for reliably storing *mpz* objects between sessions and communicating with *isolates* or other processes. `frozen` consists of an integer and an integer vector; do not modify it. Also available via `⎕OR ∆Z`.</small> |
+| <small><code>str←&nbsp;{<small>aplMinus</small>}&nbsp;c.GetInBase&nbsp;n</code> | `c` as a string in base `n` (2…62). Base 62 is compact and ASCII-safe for text files. If <small>`aplMinus=1`</small> (the default), prefixes `'¯'` to negative numbers. If <small>`aplMinus=0`</small>, prefixes `'-'` to negative numbers: `str` is guaranteed to contain only ASCII characters: <small>`'¯',⎕D,⎕A,⎕C ⎕A`.</small> |
+| <small><code>str←&nbsp;{base}&nbsp;gmpz.Get&nbsp;b</code> | Convert `b` (any valid type) to a string in `base` (default 10). Always uses `'¯'` with negative numbers. |
+| <small><code>int←&nbsp;c.StrLen</code><br><code>int←&nbsp;c.StrLenInBase&nbsp;n</code> | Exact character count in base 10 or base `n` (2…62), including any minus sign, without building the string. |
+| <small><code>int←&nbsp;c.BitLen</code> | Minimum two's-complement bit width, *including the sign bit* (`BitLen` of `0` is 1; `BitLen` of `8` is 5 <small>[bits `0 1 0 0 0]`</small>; `BitLen` of `¯8` is 4 <small>[bits `1 0 0 0`]</small>). Equals `≢c.Bits`. |
+| <small><code>int←&nbsp;c.Signum</code> | Sign of `c`: `¯1`, `0`, or `1`. |
+| <small><code>bool←&nbsp;c.Even</code><br><code>bool←&nbsp;c.Odd</code> | Parity tests for *mpz* `c`. Returns `1` or `0`. |
+| <small><code>{c}←&nbsp;c.ImportUnicode&nbsp;s</code><br><code>s←&nbsp;c.ExportUnicode</code> | Transforms an APL char vector (or `⎕UCS` integer vector) into an *mpz* integer via UTF-8, or (in reverse) exports it back to an APL char vector. |
+| <small><code>int←&nbsp;c.ptr</code> | Raw C address of the `mpz_t` (`0` if already freed). Managed entirely by ***gmpz***. Internal/advanced use only. |
+| <small>`c.Attr` | Provides key attributes of an `mpz`:<br><small>[0] # limbs (ints)  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; [1] signum <br>[2] strlen base 10&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;[3] bitlen <br>[4] int ⎕DR≤326&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;[5] int ⎕DR=1287 </small><br>`c.Attr[1 3 5]` accesses attributes `1`, `3`, and `5`.|
    
 
 ---
@@ -185,6 +193,8 @@ Positive bit indices honor the caller's `⎕IO`; negative indices always start a
 
 ## **6. Primes, Number Theory & Random Numbers**
 
+<small>
+
 ```apl
    c← gmpz.New 100
    c.NextPrime c      ⍝ c ← 101
@@ -193,6 +203,8 @@ Positive bit indices honor the caller's `⎕IO`; negative indices always start a
    gmpz.RandSeed 42   ⍝ Seed for shared RNG (0: from system entropy)
    ⌷c.RandB 64        ⍝ Uniform in ⎕IO … ⎕IO + ¯1 + 2*64
 ```
+
+</small>
 
 | Syntax | Meaning |
 | :--- | :--- |

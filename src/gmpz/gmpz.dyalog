@@ -531,7 +531,7 @@
          (⍵=⌊⍵)∧ (|⍵)≤ UI64_MAX                                ⍝ Only decimal floats reach floor/bounds check
       }  
       IsUI← { IsInt ⍵: (⍵≥0)∧(⍵≤UL_MAX) ⋄ 0 }                  ⍝ fits a C unsigned long
-      IsUI32← { IsInt ⍵: (⍵≥0)∧(⍵≤UI32_MAX) ⋄ 0 }          ⍝ fits a C unsigned or an APL integer.
+      IsUI32← { IsInt ⍵: (⍵≥0)∧(⍵≤UI32_MAX) ⋄ 0 }              ⍝ fits a C unsigned or an APL integer.
       IsStr← { IsMpz ⍵: 0 ⋄ ' '=⊃0⍴⍵ }                         ⍝ Must test IsMpz to avoid creating and destroying an mpz prototype
       Str2I← {
          ok i← ⎕VFI '¯'@('-'∘=)⊢ ⍵
@@ -941,7 +941,7 @@
          :Else                        
             k← RAW.SizeInBase ⍙ptr 2
             lowBit← RAW.Scan1 ⍙ptr 0                           ⍝ 0-based index of the lowest '1' bit in magnitude
-            len← k + lowBit≠ k- 1                                   ⍝ k bits if exact power of 2, else k + 1
+            len← k + lowBit≠ k- 1                              ⍝ k bits if exact power of 2, else k + 1
          :EndSelect 
       ∇
    ⍝:EndSection Value Access
@@ -1275,7 +1275,7 @@
        :Access Public
          ⎕TRAP← ∆TRAP   
          cycles← ToInt cycles
-         :IF ~IsUI32 cycles ⋄ ⎕SIGNAL badUInt32Ê ⋄ :EndIf 
+         :If ~IsUI32 cycles ⋄ ⎕SIGNAL badUInt32Ê ⋄ :EndIf 
          bool← RAW.ProbabPrime ⍙ptr (cycles 24⊃⍨ 0= cycles) 
       ∇
    ⍝  {c}← c.NextPrime b: Sets c to the next (pseudo)prime greater than b (shy alias to c).
@@ -2040,8 +2040,11 @@
    
 ⍝ ───────────────────────────────────────────────────────────────────────────────
 ⍝  ∆Z — a primitive-style wrapper (operator) around the gmpz methods
+⍝  ∆ZX- a similar operator as ∆Z, but the user passes a gmpz obj c to avoid reallocations.
+⍝       Roughly runs 2-6 times faster, just 15-20% slower than direct gmpz method calls.
+⍝       Except for the added gmpz object, the syntax is IDENTICAL.
 ⍝
-⍝    res← [a] (fn ∆Z) b
+⍝    res← [a] (fn ∆Z) b            res← [a] (fn ∆Z c) b
 ⍝
 ⍝    fn  A single APL primitive (or ∘ composition) naming the operation.
 ⍝        The arguments a and b may be gmpz objects, APL integers, or strings.
@@ -2111,7 +2114,8 @@
 ⍝                    which the name `gmpz` is replaced by the class's full name,
 ⍝                    so `∆Z` can be used from any namespace.
 ⍝ ───────────────────────────────────────────────────────────────────────────────
-   ∇ res← {a}(fn ∆Z)b
+⍝  Template version. Template elements are _c_ etc of the form  _c_ or _c_xxx_
+   ∇ res← {a}(fn _∆Z_ _c_)b
         ; b1; b2; c; m; nm; t; ⎕ML; ⎕TRAP
       ⎕ML← 1
       ⎕TRAP← (
@@ -2121,50 +2125,50 @@
       nm← ⊃⍣(1=≢nm)⊢ nm← ∊⎕NR'fn'
       :If 900⌶⍬                                                ⍝ MONADIC
          :Select nm
-          :Case '-'    ⋄ res← (⎕NEW gmpz b).Neg
-          :Case '|'    ⋄ res← (⎕NEW gmpz b).Abs
+          :Case '-'    ⋄ res← (_c_New_ b).Neg                  ⍝ gmpz.New 
+          :Case '|'    ⋄ res← (_c_New_ b).Abs
           :Case '?'
-            t← gmpz.Coerce b
+            t← _c_Coerce_b_                                    ⍝ gmpz.Coerce b 
             :Select t.Signum
-             :Case  1  ⋄ res← gmpz.New0.Rand t
-             :Case ¯1  ⋄ res← gmpz.New0.RandB (-t.IntDF)
-             :Case  0  ⋄ res← ⎕NEW gmpz gmpz.RSGet
+             :Case  1  ⋄ res← _c_New0_.Rand t
+             :Case ¯1  ⋄ res← _c_New0_.RandB (-t.IntDF)
+             :Case  0  ⋄ res← _c_New_ gmpz.RSGet
             :EndSelect
-          :Case '×'    ⋄ res← (gmpz.Coerce b).Signum
-          :Case '≢'    ⋄ res← (gmpz.Coerce b).StrLen
-          :Case '⍎'    ⋄ res← (gmpz.Coerce b).IntDF
-          :Case '⌷'    ⋄ res← (gmpz.Coerce b).Bits
-          :Case '!'    ⋄ res← gmpz.New0.Fac b
-          :Case '<'    ⋄ res← (gmpz.New b).Dec
-          :Case '>'    ⋄ res← (gmpz.New b).Inc
-          :Case '~'    ⋄ res← (gmpz.New b).Com
-          :Case '⊥'    ⋄ res← ⎕NEW gmpz b
+          :Case '×'    ⋄ res← _c_Coerce_b_.Signum
+          :Case '≢'    ⋄ res← _c_Coerce_b_.StrLen
+          :Case '⍎'    ⋄ res← _c_Coerce_b_.IntDF
+          :Case '⌷'    ⋄ res← _c_Coerce_b_.Bits
+          :Case '!'    ⋄ res← _c_New0_.Fac b
+          :Case '<'    ⋄ res← (_c_New_ b).Dec     
+          :Case '>'    ⋄ res← (_c_New_ b).Inc
+          :Case '~'    ⋄ res← (_c_New_ b).Com
+          :Case '⊥'    ⋄ res← (_c_New_ b)
           :Caselist '⊤' '⍕' 
-                       ⋄ res← gmpz.Get b
-          :Case '○'    ⋄ res← (gmpz.Coerce b).ProbabPrime 0
-          :Case '⎕VFI' ⋄ res← (gmpz.Coerce b).VFI
-          :Case '⎕AT'  ⋄ res← (gmpz.Coerce b).Attr 
+            ⋄ res← gmpz.Get b
+          :Case '○'    ⋄ res← _c_Coerce_b_ .ProbabPrime 0
+          :Case '⎕VFI' ⋄ res← _c_Coerce_b_ .VFI
+          :Case '⎕AT'  ⋄ res← _c_Coerce_b_ .Attr 
           :Case '⎕UCS'
             :Select 80|⎕DR b
              :Case 6 ⋄ res← b.ExportUnicode
-             :Caselist 0 3 ⋄ res← gmpz.New0.ImportUnicode b
+             :Caselist 0 3 ⋄ res← _c_New0_.ImportUnicode b
             :Else ⋄ ⎕SIGNAL 11
             :EndSelect
           :Case '⎕OR'
             :If gmpz.IsMpz b 
                res← b.Freeze
             :Else 
-               res← gmpz.New0.Thaw b                           ⍝ Let Thaw handle any errors.
+               res← _c_New0_.Thaw b                            ⍝ Let Thaw handle any errors.
             :EndIf
          :Else ⋄ ⎕SIGNAL⊂('EN' 11)('Message' 'Unknown operand')
          :EndSelect
       :Else                                                    ⍝ DYADIC
          :Select nm
-          :Case '⌷'    ⋄ res← (gmpz.Coerce b).Bit[a]
-          :Case '≢'    ⋄ res← (gmpz.Coerce b).StrLenInBase a
+          :Case '⌷'    ⋄ res← _c_Coerce_b_ .Bit[a]
+          :Case '≢'    ⋄ res← _c_Coerce_b_ .StrLenInBase a
           :Caselist '⊤' '⍕' ⋄ res← a gmpz.Get b
          :Else
-            c← ⎕NEW gmpz
+            c← _c_New0_                
             :Select nm
              :Case '+'    ⋄ res← a c.Add b
              :Case '-'    ⋄ res← a c.Sub b
@@ -2200,7 +2204,7 @@
              :Case '|∘*'  ⋄ res← a c.PowM b m ⊣ (m(a b))← a b
              :Case '|∘×'  ⋄ res← a c.MulM b m ⊣ (m(a b))← a b
              :Case '÷∘|'  ⋄ res← c (a c.DivRem b)
-             :Case '⎕AT'  ⋄ res← (gmpz.Coerce b).Attr[a]
+             :Case '⎕AT'  ⋄ res← _c_Coerce_b_.Attr[a]
             :Else         
                ⎕SIGNAL⊂('EN' 11)('Message' 'Unknown operand')
             :EndSelect
@@ -2208,7 +2212,20 @@
       :EndIf
    ∇
    
-   ##.⎕FX '\bgmpz\b' ⎕R (⍕⎕THIS)⊢⎕NR '∆Z'                      ⍝ Be sure ∆Z refers to this gmpz
+   ∇ ok← Load_∆Z_Ops ; mapIn; mapMon; mapDy; M2
+      mapIn mapMon mapDy← ↓⍉↑ (
+         ('_c_New_'          ⋄  'gmpz.New'         ⋄ 'c.Set '    )
+         ('c\h*←\h*_c_New0_' ⋄  'c← gmpz.New0'     ⋄  ''         )
+         ('_c_New0_'         ⋄  'gmpz.New0'        ⋄ 'c'         ) 
+         ('_c_Coerce_b_'     ⋄  '(gmpz.Coerce b)'  ⋄ '(c.Set b)' )
+         ('_c_'              ⋄  ''                 ⋄ 'c'         )
+         ('_∆Z_'             ⋄  '∆Z'               ⋄ '∆ZX'       )
+      )
+      M2← 'gmpz' ⎕R  (⍕⎕THIS )
+      ok←  ##.⎕FX M2 mapIn ⎕R mapMon ⊢⎕NR '_∆Z_'             ⍝ Be sure ∆Z refers to this gmpz
+      ok,← ##.⎕FX M2 mapIn ⎕R mapDy  ⊢⎕NR '_∆Z_'
+   ∇ 
+   Load_∆Z_Ops 
    
 ⍝ ⎕← 'Created class ',(⍕⎕THIS),' and operator ',(⍕⎕THIS.##),'.∆Z'
    ⎕DF '[*GMPZ*]'
