@@ -853,4 +853,4 @@ shows the current values.
 
 ## Copyright
 
-Copyright © 2025, 2026 Sam the Cat Foundation. ∆F version 0.4.5.
+Copyright © 2025, 2026 Sam the Cat Foundation. ∆F version 0.5.0. All rights reserved.
