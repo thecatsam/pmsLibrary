@@ -148,16 +148,16 @@
       :If fail>0
          ⎕← 'Tip: Inspect full matrix with   ⎕ED ''gmpzTests.LAST_RESULTS'''
       :EndIf
-      ⎕←60⍴'='
-      :IF pass = total
-          ⎕←'   ALL gmpz METHOD TESTS PASSED!'
-          ⎕←'   ¯¯¯ ¯¯¯¯ ¯¯¯¯¯¯ ¯¯¯¯¯ ¯¯¯¯¯¯¯'
-       :Else
-          ⎕←'   NOT ALL GMP METHOD TESTS PASSED.',fail,'FAILED!!!'
-          ⎕←'   ¯¯¯ ¯¯¯ ¯¯¯ ¯¯¯¯¯¯ ¯¯¯¯¯ ¯¯¯¯¯¯¯ ¯¯¯¯ ¯¯¯¯¯¯¯¯¯'
+      ⎕← 60⍴'='
+      :If pass = total
+         ⎕← '   ALL gmpz METHOD TESTS PASSED!'
+         ⎕← '   ¯¯¯ ¯¯¯¯ ¯¯¯¯¯¯ ¯¯¯¯¯ ¯¯¯¯¯¯¯'
+      :Else
+         ⎕← '   NOT ALL GMP METHOD TESTS PASSED.',fail,'FAILED!!!'
+         ⎕← '   ¯¯¯ ¯¯¯ ¯¯¯ ¯¯¯¯¯¯ ¯¯¯¯¯ ¯¯¯¯¯¯¯ ¯¯¯¯ ¯¯¯¯¯¯¯¯¯'
       :EndIf
-      ⎕←60⍴'='
-      ⎕←''
+      ⎕← 60⍴'='
+      ⎕← ''
       :If mode=2
          ⎕ED 'LAST_RESULTS'
       :EndIf
@@ -175,16 +175,16 @@
          ⎕← ' Numbers used are randomly generated'
          ⎕← ' ',(⍕ntests),' tests with numbers between',min,'and',max
          good← +/ T¨ min+?ntests⍴ntests⍴max-1
-         _←  { ~⍵: 0 
-             ⎕←' ___ _____ _________'
-             ⎕←' ALL TESTS PASSED!!!'
-             ⎕←' ¯¯¯ ¯¯¯¯¯ ¯¯¯¯¯¯¯¯¯'  
-             ⎕←'' ⋄ 0
+         _← { ~⍵: 0 
+            ⎕← ' ___ _____ _________'
+            ⎕← ' ALL TESTS PASSED!!!'
+            ⎕← ' ¯¯¯ ¯¯¯¯¯ ¯¯¯¯¯¯¯¯¯'  
+            ⎕← '' ⋄ 0
          } good=ntests 
          _← { ~⍵: 0  
-             ⎕←' ________ ____ _____ ______'
-             ⎕←' WARNING: SOME TESTS FAILED'
-             ⎕←' ¯¯¯¯¯¯¯¯ ¯¯¯¯ ¯¯¯¯¯ ¯¯¯¯¯¯'
+            ⎕← ' ________ ____ _____ ______'
+            ⎕← ' WARNING: SOME TESTS FAILED'
+            ⎕← ' ¯¯¯¯¯¯¯¯ ¯¯¯¯ ¯¯¯¯¯ ¯¯¯¯¯¯'
             ⎕← '   Matches:',good,' Doesn''t match:',(ntests-good),' Errors Signaled:',errs
             ⎕← '   Total Success Rate: ',(1⍕100×good÷ntests),'%'
             ⎕← ' ',66⍴'=' 

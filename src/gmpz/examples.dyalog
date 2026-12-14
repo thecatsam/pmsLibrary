@@ -256,7 +256,7 @@
       futures← seedState⊂⍛workers.PrimeWorker portions  
    ⍝  Gather results from workers and thaw each via ⎕OR ∆Z
    ⍝  While we return <primes> as the result, we don't use the result in the demo.
-   ⍝ For fun, try: 
+   ⍝ For fun, try:
    ⍝       ∊⌷¨∊TestIsos 4
       primes← ⎕OR ∆Z¨ futures
    ⍝  Stop the clock

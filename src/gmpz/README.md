@@ -234,9 +234,10 @@ Every `gmpz` result is an *independent object* without side effects, making `∆
 
 ```apl
    x← 2 *∆Z 100      ⍝ New gmpz: 2*100
-   10 |∆Z (x +∆Z 1)  ⍝ New gmpz: 10 | (x + 1)
+   10 |∆Z (x +∆Z 5)  ⍝ New gmpz: 10 | (x + 5)
+   10 |∆Z >∆Z x      ⍝ New gmpz: 10 | (x + 1)
    7 <∆Z x           ⍝ APL boolean: 1
-   ⍕∆Z !∆Z 30        ⍝ Decimal string of !30 (or ⊤∆Z !∆Z 30, or ⌷ !∆Z 30)
+   ⍕∆Z !∆Z 30        ⍝ Decimal string of !30 <==> ⌷!∆Z 30
 ```
 
 | Dyadic | Meaning | Monadic | Meaning |
@@ -256,16 +257,30 @@ Every `gmpz` result is an *independent object* without side effects, making `∆
 | <code>a&nbsp;⌈∆Z&nbsp;b</code><br><code>a&nbsp;⌊∆Z&nbsp;b</code> | Max `a⌈b`<br>Min `a⌊b` | | |
 | <code>a&nbsp;⊥∆Z&nbsp;b</code> | Decode <small>string `b` in base `a` into a new `mpz`:</small> <br>`a gmpz.New b` | <code>⊥∆Z&nbsp;b</code> | Decode <small>base-10 `b` into a new `mpz`:</small><br>`gmpz.New b` |
 | <code>a&nbsp;⊤∆Z&nbsp;b</code><br><code>a&nbsp;⍕∆Z&nbsp;b</code> | Encode/format <small>`b` as an APL string in base `a`:</small><br>`a gmpz.Get b`</small> | <code>⊤∆Z&nbsp;b</code><br><code>⍕∆Z&nbsp;b</code> | Encode/format <small>`b` as a base-10 APL string</small><br>`gmpz.Get b`|
-| <code>m&nbsp;\|∘×∆Z&nbsp;(a&nbsp;b)</code><br><code>a&nbsp;×∘\|∆Z&nbsp;(b&nbsp;m)</code> | Modular product (`MulM`)<br><small>APL Style:</small> `m\|a×b`<br><small>GMP Style:</small> `(a×b)\|⍨m` | | |
-| <code>m&nbsp;\|∘*&thinsp;∆Z&nbsp;(b&nbsp;e)</code><br><code>a&nbsp;\*∘\|&thinsp;∆Z&nbsp;(b&nbsp;m)</code> | Modular power (`PowM`)<br><small>APL Style:</small> `m\|b*e`<br><small>GMP Style:</small> `(a*b)\|⍨m` | | |
-| <code>a&nbsp;+∘×∆Z&nbsp;(b1&nbsp;b2)</code><br><code>a&nbsp;-∘×∆Z&nbsp;(b1&nbsp;b2)</code> | <small>AddMul:</small> `a + b1×b2`<br><small>SubMul:</small> `a − b1×b2` | | |
+| <small><code>m&nbsp;\|∘×∆Z&nbsp;(a&nbsp;b)</code><br><code>a&nbsp;×∘\|∆Z&nbsp;(b&nbsp;m)</code> | Modular product (`MulM`)<br><small>APL Style:</small> `m\|a×b`<br><small>GMP Style:</small> `(a×b)\|⍨m` | | |
+| <small><code>m&nbsp;\|∘*&thinsp;∆Z&nbsp;(b&nbsp;e)</code><br><code>a&nbsp;\*∘\|&thinsp;∆Z&nbsp;(b&nbsp;m)</code> | Modular power (`PowM`)<br><small>APL Style:</small> `m\|b*e`<br><small>GMP Style:</small> `(a*b)\|⍨m` | | |
+| <small><code>a&nbsp;+∘×∆Z&nbsp;(b1&nbsp;b2)</code><br><code>a&nbsp;-∘×∆Z&nbsp;(b1&nbsp;b2)</code> | <small>AddMul:</small> `a + b1×b2`<br><small>SubMul:</small> `a − b1×b2` | | |
 | | | <code>⎕UCS&nbsp;∆Z&nbsp;b</code> | `gmpz` ↔ Unicode string via UTF-8 |
 | | | <code>⎕OR&nbsp;∆Z&nbsp;b</code> | `gmpz` ↔ Frozen array (`Freeze` / `Thaw`) |
 | <code>a&nbsp;⍳∆Z&nbsp;i</code> | Lowest bit index of `a` equal to `i` (`UL_INF` if none) | | |
 | <code>a&nbsp;⌷∆Z&nbsp;b</code> | `b.Bit[a]`: Bit `a` of `b` | <code>⌷∆Z&nbsp;b</code> | `b.Bits`: Two's-complement bit vector |
 | <code>a&nbsp;≢∆Z&nbsp;b</code> | String length of `b` in base `a` (`StrLenInBase`) | | |
 | <code>a&nbsp;○&thinsp;∆Z&nbsp;b</code> | `a=1`: next prime `p>b`<br>`a=¯1`: prior prime `p<b`<br>`a=0`: `ProbabPrime b` | <code>○&thinsp;∆Z&nbsp;b</code> | Is `b` a prime?<br><small>`2`=*yes*, `1`=*probably*, `0`=*nope*</small> |
-|<code>a&nbsp;⎕AT&thinsp;∆Z&nbsp;b</code>| Return attributes `a` of `b` (`a` one or more attribute indices). See `b.Attr` |<code>⎕AT&thinsp;∆Z&nbsp;b</code>| Return all attributes of *mpz* `b`.|
+|<code>a&nbsp;⎕AT&thinsp;∆Z&nbsp;b</code>| Return attributes `a` of `b` (`a` one or more attribute indices). See `b.Attr` |<code>⎕AT&thinsp;∆Z&nbsp;b</code>| Return all attributes of *mpz*&nbsp;`b`.|
+
+### **7A. `∆ZX`, a Higher-Performing Variant on `∆Z`**
+
+`∆ZX` is a variant of  `∆Z`. 
+
+| Syntax | Details | Example |
+| :-----: | :------: | :------: | 
+| `r← a op ∆ZX c⊢ b`<br>`r← a (op ∆ZX c) b` | `c`, a *gmpz* object | `r← 10 *∆ZX c⊢ 3`<br>`r← 10 (*∆ZX c) 3` |
+
+* Its main advantage is `∆ZX` is typically 3–5× faster than `∆Z`, or roughly 1.3–1.5× slower than the corresponding  method call for typical dyadic ops. 
+* `∆ZX` requires a right operand `c`, which is a *gmpz* object used in place of any dynamically allocated gmpz object used
+in `∆Z`. It thus sacrifices simplicity for near *gmpz* method performance. 
+* `∆ZX` is otherwise ***identical*** to `∆Z`.
+
 
 ---
 
@@ -290,28 +305,28 @@ Every `gmpz` result is an *independent object* without side effects, making `∆
         ; chunk; futures; itersEach; portions; primes
         ; seedState; t0; totIters; ∆t; workers;  ⎕IO
        ⎕IO← 0
-       'isolate' ⎕CY 'isolate'                       ⍝ Grab isolate code
+       'isolate' ⎕CY 'isolate'               ⍝ Grab isolate code
     ⍝  Initiate our workers (isolates) 
        workers← isolate.New¨ nWorkers⍴⊂''               
-       _← 2 workers.⎕FIX ⊂'gmpz/gmpz.dyalog'         ⍝ ship gmpz code to each 
-       _← workers.⎕FX ⊂⎕NR 'PrimeWorker'             ⍝ ship worker code
+       _← 2 workers.⎕FIX ⊂'gmpz/gmpz.dyalog' ⍝ ship gmpz code to each 
+       _← workers.⎕FX ⊂⎕NR 'PrimeWorker'     ⍝ ship worker code
     ⍝  Initialise data in home task  
-       totIters← 240                                 ⍝ Fixed total work
+       totIters← 240                         ⍝ Fixed total work
        itersEach← ⌈totIters ÷ nWorkers
        chunk← ⌈1E6 ÷ nWorkers 
     ⍝  Generate an initial mpz value and freeze it via ⎕OR ∆Z so it can be shipped to each isolate.
        seedState← ⎕OR ∆Z (1536 ⌽∆Z 2)                 
     ⍝  Apportion work to each worker 
-       portions← (⊂itersEach),¨ chunk× ⍳nWorkers     ⍝ Work each
+       portions← (⊂itersEach),¨ chunk× ⍳nWorkers  ⍝ Work each
     ⍝  Start the clock 
-       t0← ⎕AI[2]                                    ⍝ Wallclock in ms   
+       t0← ⎕AI[2]                            ⍝ Wallclock in ms   
     ⍝  Ship the work (lhs) and assignment (rhs) to each
     ⍝  Each runs its own assignment through PrimeWorker code            
        futures← seedState⊂⍛workers.PrimeWorker portions  
     ⍝  Gather results from workers and thaw each via ⎕OR ∆Z
        primes← ⎕OR ∆Z¨ futures
     ⍝  Stop the clock
-       ∆t← ⌊0.5 + ⎕AI[2]- t0                         ⍝ Elapsed in ms                
+       ∆t← ⌊0.5 + ⎕AI[2]- t0                 ⍝ Elapsed in ms                
     ⍝  Report 
        ⎕← ∊(
         'With ',(2 0⍕nWorkers),' workers'

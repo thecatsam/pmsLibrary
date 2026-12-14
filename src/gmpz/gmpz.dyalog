@@ -2213,16 +2213,17 @@
    ∇
    
    ∇ ok← Load_∆Z_Ops ; mapIn; mapMon; mapDy; M2
+   ⍝  For:  ∆Z     ∆ZX
       mapIn mapMon mapDy← ↓⍉↑ (
-         ('_c_New_'          ⋄  'gmpz.New'         ⋄ 'c.Set '    )
-         ('c\h*←\h*_c_New0_' ⋄  'c← gmpz.New0'     ⋄  ''         )
-         ('_c_New0_'         ⋄  'gmpz.New0'        ⋄ 'c'         ) 
-         ('_c_Coerce_b_'     ⋄  '(gmpz.Coerce b)'  ⋄ '(c.Set b)' )
-         ('_c_'              ⋄  ''                 ⋄ 'c'         )
-         ('_∆Z_'             ⋄  '∆Z'               ⋄ '∆ZX'       )
+         ('_c_New_'          ⋄  'gmpz.New'         ⋄ 'c.Set '            )
+         ('c\h*←\h*_c_New0_' ⋄  'c← gmpz.New0'     ⋄  ''                 )
+         ('_c_New0_'         ⋄  'gmpz.New0'        ⋄ 'c'                 ) 
+         ('_c_Coerce_b_'     ⋄  '(gmpz.Coerce b)'  ⋄ '(c gmpz.Coerce b)' )
+         ('_c_'              ⋄  ''                 ⋄ 'c'                 )
+         ('_∆Z_'             ⋄  '∆Z'               ⋄ '∆ZX'               )
       )
       M2← 'gmpz' ⎕R  (⍕⎕THIS )
-      ok←  ##.⎕FX M2 mapIn ⎕R mapMon ⊢⎕NR '_∆Z_'             ⍝ Be sure ∆Z refers to this gmpz
+      ok← ##.⎕FX M2 mapIn ⎕R mapMon ⊢⎕NR '_∆Z_'                ⍝ Be sure ∆Z refers to this gmpz
       ok,← ##.⎕FX M2 mapIn ⎕R mapDy  ⊢⎕NR '_∆Z_'
    ∇ 
    Load_∆Z_Ops 
