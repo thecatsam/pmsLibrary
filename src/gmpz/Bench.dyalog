@@ -1,18 +1,47 @@
-:Namespace
+﻿:Namespace
    
 ⍝ GmpzBench — benchmark standard gmpz methods vs ∆Z calls, vector lengths 1..n.
 ⍝ Requires gmpz loaded (]load gmpz/gmpz). Paste-and-check: not run in Dyalog by Muse.
 ⍝
-⎕← 'Call:  GmpzBench n'
-⎕← '      (bits@256 minMs@100 maxTot@10000) GmpzBench n'
-⍝   n       max vector length (benchmarks lengths 1..n)
-⍝   bits    operand size in bits                 (default 256)
-⍝   minMs   target minimum ms per measure        (default 100)
-⍝   maxTot  cap on total ops per measure         (default 10000)
-⍝ Returns a namespace with lens, ops, std, gi (ms for L ops), ratio (gi÷std),
-⍝ and the bits/minMs/maxTot used. Plots ratio vs length (one line per op, in
-⍝ ops order); re-plot absolute times from std/gi if you prefer.
-⍝
+∇ h← Help 
+  h← ↑(
+   'Call:  GmpzBench n'
+   '      (bits@256 minMs@100 maxTot@10000) GmpzBench 25'
+   'Right arg'
+   '- n       max vector length (benchmarks lengths 1..n)'
+   'Left arg (options)'
+   '- bits    operand size in bits                 (default 256)'
+   '- minMs   target minimum ms per measure        (default 100)'
+   '- maxTot  cap on total ops per measure         (default 10000)'
+   '- Returns a namespace with lens, ops, std, gi (ms for L ops), ratio (gi÷std),'
+   '  and the bits/minMs/maxTot used. Plots ratio vs length (one line per op, in'
+   '  ops order); re-plot absolute times from std/gi if you prefer.'
+  70⍴'='
+   '∘ The plot shows, for each of ten operations (Add, Mul, Div, DivRem,'
+   '  Pow, PowM, ShiftL, ShiftR, Gcd, and Res) on 256-bit operands, '
+   '  how the cost of the idiomatic ∆Z form compares with the corresponding '
+   ' in-place method as the number of operations in a batch grows: '
+   '∘ the horizontal axis is the batch length L, from 1 to n, '
+   '∘ the vertical axis is the ratio of the ∆Z time to the method time for '
+   '  L operations (so a ratio of 1 means the two forms cost the same, and '
+   '  a ratio of, say, 7 means ∆Z takes seven times as long), and each '
+   '  operation gets its own line, in the order listed. '
+   '∘ Because both timings are for the same L operations on fresh, identical '
+   '  operands, the plot isolates ∆Z''s per-call overhead — chiefly allocating '
+   '  a fresh result where the method overwrites a destination in place — and '
+   '  shows whether that overhead is a fixed per-operation tax (a roughly '
+   '  horizontal line well above 1) or whether it amortises as batches grow '
+   '  (a line descending toward 1); '
+   '∘ it deliberately does not show absolute times, which are returned separately '
+   '  in the result namespace for anyone who wants to re-plot them.'
+   70⍴'='
+   'Demo Test:'
+   ' save← 1000 100 100 GmpzBench 10         ⍝ save: only if you want details'
+   'Production Run:'
+   ' save← 256 100 10000 GmpzBench 100       ⍝ ⍺ shows the default'
+) 
+∇
+⎕← Help 
 ⍝ Method: for each op and length L, tot = L×reps fresh operand pairs are
 ⍝ prepared (not timed), then the op is applied to all of them in one timed
 ⍝ interval, doubling reps until the interval reaches minMs (so the measured
@@ -26,7 +55,10 @@
 ⍝ the benchmark exposes. The gmpz RNG is reseeded (RandSeed 12345) so
 ⍝ operands are reproducible.
    
-   ∇ res← {opts} GmpzBench n ; ⎕IO; ⎕ML; bits; minMs; maxTot; lens; ops; std; gi; ratio; TimeOp; MakeOperands; ApplyOperands; MakeTemplate; x; y; d; exp; mod; powExp; shiftAmt
+   ∇ res← {opts} GmpzBench n 
+           ; ⎕IO; ⎕ML; bits; minMs; maxTot; lens; ops; std; gi; ratio
+           ; TimeOp; MakeOperands; ApplyOperands; MakeTemplate; x; y
+           ; d; exp; mod; powExp; shiftAmt
       ⎕IO← 0 ⋄ ⎕ML← 1
       2 ⎕FIX 'gmpz/gmpz.dyalog'
       :If 900⌶⍬ ⋄ opts← 256 100 10000 ⋄ :EndIf
@@ -140,6 +172,7 @@
       res← () ⎕NS 'lens' 'ops' 'std' 'gi' 'ratio' 'bits' 'minMs' 'maxTot'
       
    ⍝ Plot ratio vs length (rows = ops, in ops order). Best-effort; data is in res.
+      ⎕← 'Plotting ratio vs length'
       :Trap 0
          #.gmpzBenchRatio← ratio
          ⎕SE.UCMD 'Plot #.gmpzBenchRatio'

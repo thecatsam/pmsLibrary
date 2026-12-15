@@ -4,6 +4,11 @@
 * Requires **Dyalog APL v20+** (64-bit; developed on v21) and **GMP 6.3+** (`libgmp`)
 * Tested on macOS; designed for macOS, Linux, and Windows
 
+<div style="background-color: #f0f4f8; padding: 16px; border-radius: 6px; border-left: 4px solid #0066cc;">
+
+**Note:** This is a shaded box with custom background color, padding, and a left accent border.
+
+</div>
 
 ## Contents
 
@@ -472,8 +477,9 @@ Public entry points trap internal failures and re-signal `⎕DMX` at your call s
 
 <small> 
 
-> `gmpz` method calls vs `∆ZX` vs `∆Z`
-> (3 runs each, ≥100 ms per run, done on a Macbook Air 2025)
+
+<b><i>gmpz</i> Method Calls vs. <code>∆ZX</code> vs. <code>∆Z</code> Operators</b><br>
+<small> 3 runs were done for each case&mdash; ≥100 ms per run&mdash; on a Macbook Air 2025.</small>
 
 </small>
 <small><small>

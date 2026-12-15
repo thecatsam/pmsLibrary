@@ -2130,12 +2130,9 @@
           :Case '-'    ⋄ res← (_c_New_ b).Neg                  ⍝ gmpz.New 
           :Case '|'    ⋄ res← (_c_New_ b).Abs
           :Case '?'
-            :IF gmpz.IsMpz b              ⍝ Must be before IsInt, since that's assumed.
-                i← 0 ⋄ sgn← b.Signum 
-            :ElseIf gmpz.IsInt b 
-                i← 1 ⋄ sgn← ×b  
-            :Else 
-                i← 0 ⋄ sgn← (b← _c_Coerce_b_).Signum  
+            :IF gmpz.IsMpz b ⋄ i← 0 ⋄ sgn← b.Signum 
+            :ElseIf 0=⊃0⍴ b  ⋄ i← 1 ⋄ sgn← ×b  
+            :Else ⋄ i← 0 ⋄ b← _c_Coerce_b_ ⋄ sgn← b.Signum  
             :EndIf  
             :Select sgn 
               :Case  1  ⋄ res← _c_New0_.Rand b
