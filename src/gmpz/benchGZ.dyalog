@@ -282,9 +282,9 @@
         code≡'NegM': NegM ops
         code≡'NegZX': NegZX ops
         code≡'NegZ': NegZ ops
-         code≡'IncM':Incm ops
-         code≡'IncZX':Inczx ops
-         code≡'IncZ':Incz ops
+         code≡'IncM':IncM ops
+         code≡'IncZX':IncZX ops
+         code≡'IncZ':IncZ ops
         code≡'BitsM': BitsM ops
         code≡'BitsZ': BitsZ ops
         code≡'BitsZX': BitsZX ops
@@ -431,11 +431,18 @@
       
    ⍝ --- formatting ---
       Show← {,⍕⌷⍵}                                                                                  ⍝ ravel: ⍕ of a nested result (Freeze) is a matrix, and 80↑ of that would break the CHECK FAIL line
-      Fmt← {⍵<0: '—' ⋄ ⍕⍵}
-      Rel← {m x← ⍵ ⋄ (x<0)∨m≤0: '—' ⋄ ⍕x÷m}
-      Pad← {(-⍺)↑⍵}
-      Line← {label bits m zx z← ⍵ ⋄ (28↑label),(7 Pad ⍕bits),(11 Pad Fmt m),(11 Pad Fmt zx),(11 Pad Fmt z),(9 Pad Rel m zx),(9 Pad Rel m z)}
-      header← (28↑'case'),(7 Pad 'bits'),(11 Pad 'method µs'),(11 Pad '∆ZX µs'),(11 Pad '∆Z µs'),(9 Pad '∆ZX rel'),(9 Pad '∆Z rel')
+      Rel← {m x← ⍵ ⋄ (x<0)∨m≤0: ¯1 ⋄ x÷m}    ⍝ ¯1: printed as '-'
+      PadF← {
+         ⍵<0: '-'↑⍨ ⊃⍺ ⋄ ⍵⍕⍨ ⍺}
+      Pad← { ⍵↑⍨ ⍺}
+  
+      Line← {
+         label bits m zx z← ⍵ 
+         relmzx← Rel m zx ⋄ relmz←  Rel m z  
+         star←' *'⊃⍨  0.05>(|relmzx-relmz)÷relmzx 
+       (28↑label),(7 0 PadF bits),(11 2 PadF m),(11 2 PadF zx),(11 2 PadF z),(9 3 PadF relmzx),star,(9 3 PadF relmz)
+      }
+      header← (31↑'case'),(6 Pad 'bits'),(14 Pad 'method µs'),(11 Pad '∆ZX µs'),(8 Pad '∆Z µs'),(10 Pad '∆ZX rel'),' ',(9 Pad '∆Z rel')
       table← header⍪(≢header)⍴'-'
       ⎕← header
       ⎕← (≢header)⍴'-'
@@ -481,8 +488,10 @@
       rel← ↑{⍵÷⊃⍵}¨↓us
       avgRel← (+⌿rel)÷≢rel
       geoRel← *(+⌿⍟rel)÷≢rel
-      ⎕← 'average rel:  ∆ZX ',(⍕avgRel[1]),'   ∆Z ',(⍕avgRel[2])
-      ⎕← 'geomean rel:  ∆ZX ',(⍕geoRel[1]),'   ∆Z ',(⍕geoRel[2])
+      ⎕← 'average rel (to method):  ∆ZX ',(⍕avgRel[1]),'   ∆Z ',(⍕avgRel[2])
+      ⎕← 'geomean rel (to method):  ∆ZX ',(⍕geoRel[1]),'   ∆Z ',(⍕geoRel[2])
+      ⎕← '--------------------------------'
+      ⎕← '*  (∆ZX rel) and (∆Z rel) are within 5% of each other; that''s negligible'
       bits← rowBits
       res← ⎕NS 'labels' 'bits' 'us' 'rel' 'avgRel' 'geoRel' 'table' 'minMs' 'maxOps'
    ∇

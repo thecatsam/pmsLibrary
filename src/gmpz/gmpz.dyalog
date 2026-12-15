@@ -524,12 +524,14 @@
       ∇                                
       IsMpzX← { 9.2≠⎕NC ⊂,'⍵': 0 ⋄ gmpz∊⍥⎕CLASS ⍵ }            ⍝ A full test of an object. Much slower.
       IsNum← 0=(⊃0⍴⊢)    
-      IsInt← {                                                 ⍝ Requires ⎕DCT← 0
-        0≠⍴⍴⍵: 0                                               ⍝ Reject non-scalars (arrays/vectors) immediately
-        (d← ⎕DR ⍵)∊ 83 163 323: 1                              ⍝ Fast path: native 1/2/4-byte signed ints (incl scalar 1)
-        ~d∊ 645 1287: 0                                   
-         (⍵=⌊⍵)∧ (|⍵)≤ UI64_MAX                                ⍝ Only decimal floats reach floor/bounds check
-      }  
+      ∇ b← IsInt o 
+        :Access Public Shared 
+         :IF 0≠ ⍴⍴o ⋄ b← 0 
+         :ElseIf (d← ⎕DR o)∊ 83 163 323 ⋄ b← 1 
+         :Elseif ~d∊ 645 1287 ⋄ b← 0
+         :Else ⋄  b← (o=⌊o)∧ (|o)≤ UI64_MAX   
+      :EndIf 
+      ∇      
       IsUI← { IsInt ⍵: (⍵≥0)∧(⍵≤UL_MAX) ⋄ 0 }                  ⍝ fits a C unsigned long
       IsUI32← { IsInt ⍵: (⍵≥0)∧(⍵≤UI32_MAX) ⋄ 0 }              ⍝ fits a C unsigned or an APL integer.
       IsStr← { IsMpz ⍵: 0 ⋄ ' '=⊃0⍴⍵ }                         ⍝ Must test IsMpz to avoid creating and destroying an mpz prototype
@@ -2116,7 +2118,7 @@
 ⍝ ───────────────────────────────────────────────────────────────────────────────
 ⍝  Template version. Template elements are _c_ etc of the form  _c_ or _c_xxx_
    ∇ res← {a}(fn _∆Z_ _c_)b
-        ; b1; b2; c; m; nm; t; ⎕ML; ⎕TRAP
+        ; b1; b2; c; i; m; nm; sgn; ⎕ML; ⎕TRAP
       ⎕ML← 1
       ⎕TRAP← (
          0 'E' '⎕SIGNAL⊂⎕DMX.(''EN'' EN ⋄ ''Message'' Message)'
@@ -2128,11 +2130,20 @@
           :Case '-'    ⋄ res← (_c_New_ b).Neg                  ⍝ gmpz.New 
           :Case '|'    ⋄ res← (_c_New_ b).Abs
           :Case '?'
-            t← _c_Coerce_b_                                    ⍝ gmpz.Coerce b 
-            :Select t.Signum
-             :Case  1  ⋄ res← _c_New0_.Rand t
-             :Case ¯1  ⋄ res← _c_New0_.RandB (-t.IntDF)
-             :Case  0  ⋄ res← _c_New_ gmpz.RSGet
+            :IF gmpz.IsMpz b              ⍝ Must be before IsInt, since that's assumed.
+                i← 0 ⋄ sgn← b.Signum 
+            :ElseIf gmpz.IsInt b 
+                i← 1 ⋄ sgn← ×b  
+            :Else 
+                i← 0 ⋄ sgn← (b← _c_Coerce_b_).Signum  
+            :EndIf  
+            :Select sgn 
+              :Case  1  ⋄ res← _c_New0_.Rand b
+              :Case ¯1  ⋄ 
+                  :IF i ⋄ res← _c_New0_.RandB -b 
+                  :Else ⋄ res← _c_New0_.RandB b.Neg 
+                  :EndIf 
+              :Case  0  ⋄ res← _c_New_ gmpz.RSGet
             :EndSelect
           :Case '×'    ⋄ res← _c_Coerce_b_.Signum
           :Case '≢'    ⋄ res← _c_Coerce_b_.StrLen
