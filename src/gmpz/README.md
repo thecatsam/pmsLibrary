@@ -1,14 +1,8 @@
-## ***gmpz***: Multiple-Precision Integers for Dyalog APL<br><small><small>Dec 2026 Edition (2026-12-10)</small></small>
+## ***gmpz***: Multiple-Precision Integers for Dyalog APL<br><small><small>Dec 2026 Edition (2026-12-10)</small></small>  
 
 * An APL interface to the *GMP* library's ***mpz*** (multiple-precision integer) routines
 * Requires **Dyalog APL v20+** (64-bit; developed on v21) and **GMP 6.3+** (`libgmp`)
-* Tested on macOS; designed for macOS, Linux, and Windows
-
-<div style="background-color: #f0f4f8; padding: 16px; border-radius: 6px; border-left: 4px solid #0066cc;">
-
-**Note:** This is a shaded box with custom background color, padding, and a left accent border.
-
-</div>
+* Tested on macOS; designed for macOS, Linux, and Windows.
 
 ## Contents
 
@@ -313,7 +307,7 @@ Every `gmpz` result is an *independent object* without side effects, making `∆
 
 ### **7A. `∆ZX`, a Higher-Performing Variant of `∆Z`**
 
-`∆ZX` is a variant of  `∆Z`, *viz.* `∆Z`<small><small>e</small></small>`X`<small><small>tended</small></small>. 
+`∆ZX` is a variant of  `∆Z`, *viz.* `∆Z`<small>e</small></small>`X`<small>tended</small></small>. 
 
 | Syntax | Details | Example |
 | :-----: | :------: | :------: | 
