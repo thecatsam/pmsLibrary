@@ -1,18 +1,26 @@
 ﻿GitPublish arg
 ⍝ Minimal mode...
   ;lib;srcL;dstL;pandoc;B;C;R
+  ; Earlier; FilesOnly; BaseName 
 
 lib←'/Users/petermsiegel/MyDyalogLibrary/'
 srcL←lib,'pmsLibrary/'
-dstL←lib,'f-string-apl/'
+
 pandoc←'/opt/homebrew/Cellar/pandoc/3.14/bin/pandoc '
 
-B←{50⍴'-='⊃⍨2=⍵}
+ Earlier ← {  ~∧/⎕NEXISTS ⍺ ⍵: 0 ⋄ >/ 13 ⎕NINFO ⍺ ⍵ }
+ FilesOnly ← { names types ← 0 1 (⎕NINFO⍠1) ⍵,'/*' ⋄ (types=2)/names }
+ BaseNames ← {
+    names types ← 0 1 (⎕NINFO⍠1) ⍵,'/*'
+    ∊¨1∘↓¨ ⎕NPARTS (types=2)/names
+}
+
+  B←{50⍴'-='⊃⍨2=⍵}
 
 :If '∆F'≡arg
+   dstL←lib,'f-string-apl/'
     C←{⎕←'> ',R ⍵ ⋄ ' ',' ',↑0 0⊃⎕SHELL ⍵}
     R←{(¯1↓lib)⎕R'${LIB}'⊣⍵}
-
 
     ⎕←' ∆FPublish does minimum to copy files to the f-string library'
     ⎕←' There are no modifications along the way'
@@ -39,11 +47,20 @@ B←{50⍴'-='⊃⍨2=⍵}
 
     ''
 :ElseIf 'gmpz'≡arg
-    C←{⎕←⍵ ⋄ ⎕CMD ⍵}
-    C'cp ',srcL,'src/gmpz/* ',lib,'gmpz-apl'
-    B 1
-    C'ls ',lib,'gmpz-apl/'
-    B 2
+   dstL←lib
+    ⎕SHADOW 'base' 'in' 'ut'  
+    C←{⎕←⍵ ⋄ ⎕CMD ⍵}  
+    :For base :IN BaseNames srcL,'src/gmpz'
+        in← srcL,'src/gmpz/',base
+        ut← dstL,'gmpz-apl/',base
+        :IF in Earlier ut 
+           ⎕CMD 'cp ',in,' ',ut 
+           ⎕← '*** Updated:    ',base 
+        :Else 
+           ⎕← '    Up to date: ',base 
+        :EndIf 
+    :EndFor 
+      B 2
 :Else
      '!!! Error! arg must be ''∆F'' or ''gmpz'''
 :EndIf
