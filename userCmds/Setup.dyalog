@@ -24,7 +24,8 @@
  ⎕←'⍝    ⎕SH ''/Users/petermsiegel/MyDyalogLibrary/pmsLibrary/userCmds/updateMyUcmds'''
  ⎕←'To update GitPublish'
  ⎕←'⍝    ]load GitPublish'
- ⎕←'⍝    GitPublish ''q''    ⍝ or Use ''fq'''
+ ⎕←'⍝    GitPublish ''gmpz'''
+ ⎕←'⍝    GitPublish ''∆F'''
  ⎕←'Then go to Github Desktop and push to Github site'
  ⎕←50⍴'-'
 
