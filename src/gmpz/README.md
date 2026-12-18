@@ -4,6 +4,12 @@
 * Requires **Dyalog APL v20+** (64-bit; developed on v21) and **GMP 6.3+** (`libgmp`)
 * Tested on macOS; designed for macOS, Linux, and Windows.
 
+APL's exact integers run out. With `⎕FR←1287` you get 34 exact digits; in doubles, about 15–16. Past that ceiling, arithmetic silently rounds — fine for most work, fatal for number theory, exact combinatorics, and cryptographic prototyping, where the whole point is that every digit is right.
+
+*gmpz* removes the ceiling. It wraps *GMP*'s `mpz` arbitrary-precision integers for Dyalog APL: roughly ninety methods covering arithmetic, number theory, bitwise operations, primality, and random generation, plus the `∆Z`/`∆ZX` operators, which give big integers primitive-style syntax (`a +∆Z b`) with an optional reusable destination when allocation matters. Operations run at *GMP* speed; the wrapper's cost is APL dispatch, quantified honestly in §7A and Appendix B.
+
+When *not* to use it: if your values fit in native APL integers, native arithmetic is far faster and simpler. *gmpz* is for when they don't fit — or when you can't prove they always will.
+
 ## Contents
 
 - [0. Setup & Quick Start](#setup)
@@ -20,13 +26,34 @@
 - [10. Referenced Constants](#constants)
 - [Appendix A: Worked Examples](#appendix-a)
 - [Appendix B: Benchmarks](#appendix-b)
+- [Licence](#licence)
 
 <a id="setup"></a>
 
 
 ## **0. Setup & Quick Start**
 
-Install the GMP 6.3+ shared library, **gmplib**, from https://gmplib.org in a standard system location <small>(**/opt/homebrew/opt/gmp/lib**, **/usr/local/opt/gmp/lib**, **/usr/lib**,</small> or in your path). `PrevPrime` binds `mpz_prevprime`, which requires GMP 6.3 or later; an older library signals the error `gmpLoadÊ`.
+*gmpz* needs **GMP 6.3 or later** (the method `PrevPrime` binds `mpz_prevprime`, new in 6.3.0; an older library signals `gmpLoadÊ`). You need only the runtime library, not headers or a development package:
+
+- **macOS:** `brew install gmp`
+- **Debian/Ubuntu:** `sudo apt install libgmp10` — Ubuntu 24.04 (noble) and later ship 6.3; older releases ship 6.2, which is too old. If `apt` gives you an older *GMP*, build 6.3+ from source (https://gmplib.org) or use a newer distribution.
+- **Windows:** install [MSYS2](https://www.msys2.org/), then in an MSYS2 shell: `pacman -S mingw-w64-x86_64-gmp`. That provides `libgmp-10.dll` (in `C:\msys64\mingw64\bin`); put that folder on your `PATH` so the loader can find the DLL by name. Do not download `libgmp-10.dll` from a DLL-download site.
+
+The distribution is a single folder:
+
+```
+gmpz/
+    gmpz.dyalog      the class
+    examples.dyalog  worked examples (Appendix A)
+    tests.dyalog     the test suite — run it once to verify your install
+    bench.dyalog     the benchmarks (Appendix B)
+    Readme.md        this file
+    LICENSE          MIT licence
+```
+
+Put the `gmpz/` folder where `]load` can see it (your working directory, or a folder on your load path), then `]load gmpz/gmpz` as below.
+
+**Platforms:** developed and tested on macOS. The Windows and Linux paths (library probing, `long` widths) are implemented but, as of this edition, untested by the author — if you run *gmpz* there, a report either way is welcome, and running `tests.dyalog` is the fastest way to find out where you stand.
 
 ```apl
      ]load gmpz/gmpz            ⍝ Load gmpz
@@ -44,7 +71,7 @@ Install the GMP 6.3+ shared library, **gmplib**, from https://gmplib.org in a st
       ⌷(¯1⌽∆Z a) -∆Z b          ⍝ ¯1⌽∆Z a ("binary shift") <=>  a÷ 2                            
 123456789                       ⍝ And we have our original value
    ⍝  Move an mpz integer into APL as a set of bits  
-      bits← a.Bits              ⍝ 647311398 as APL bits
+      ⊣bits← a.Bits              ⍝ 647311398 as APL bits
 0 1 0 0 1 1 0 1 0 0 1 0 1 0 1 0 0 1 1 0 0 0 0 0 0 1 0 0 1 1 0
 ```
 
@@ -95,7 +122,13 @@ If you already know GMP's `mpz_*` functions, these six conventions explain every
 
 ---
 
-<small>
+> **Deliberate omissions.** Division is floored (`Div`/`DivRem`/`Res`), following APL semantics; there is no truncating (`mpz_tdiv_*`) or ceiling (`mpz_cdiv_*`) family. Porting C code that relies on truncation: take the floored quotient and add 1 when the remainder is non-zero and the operands' signs differ. There is no float input (`mpz_set_d`); construct from strings or integers. There is no vectorised form: vectors of *gmpz* objects work with `¨`, at per-element dispatch cost. `PowM` is **not** constant-time (*GMP*'s `mpz_powm`, not `mpz_powm_sec`); the RSA example in Appendix A is for teaching and prototyping, not production key handling.
+>
+> **Extending *gmpz*.** `gmpz.RAW` is public: every bound *GMP* routine is callable directly if you need something the method layer doesn't wrap. Adding a method is usually one row in the `RAW` table plus a short method copied from a neighbour (see `_Dyad_` and `Fib` in the source; the class header is the maintainer's manual).
+>
+> One caveat: `IsMpz` accepts any scalar object and assumes it is a *gmpz* (a deliberate speed trade-off); passing another class's instance will fail later and obscurely. Where that risk matters, `IsMpz` could be replaced by `IsMpzX` (at a modest cost), which verifies that any passed class object is exactly a *gmpz* object.
+
+---
 
 <a id="creating"></a>
 
@@ -118,22 +151,22 @@ If you already know GMP's `mpz_*` functions, these six conventions explain every
 | <small><code>c←&nbsp;gmpz.New0</code> | Create `c`, a *new* `mpz` instance, initialized to `0`. <code>c←&nbsp;⎕NEW&nbsp;gmpz</code> is an alternative syntax. |
 | <small><code>c←&nbsp;{base}&nbsp;gmpz.New&nbsp;b</code> | Create instance `c` from object `b`. <small>See `c.Set` for object *types*. Option `base` (`base∊`2…62) is only valid with string right arguments. An alternative syntax is `a← ⎕NEW gmpz (value base)`.</small> |
 |<small><code>{c}←&nbsp;{base}&nbsp;c.Set&nbsp;b</code> | Overwrite `c` with `b`; returns `c`. `b` may be an `mpz`, APL integer/whole float (≤34 digits), string (in `base`, default `10`), or boolean vector (≥2 bits, two's complement). <small>`b` must be a string if `base` (`base∊`2…62) is specified.</small> |
-| <small><code>c←&nbsp;gmpz.Coerce&nbsp;b</code> | If `b` is an *mpz* object, sets `c← b` (`c` is an *alias* to `b`). Otherwise, creates a **new** *mpz* `c`, setting its value to `b`. |
+| <small><code>c←&nbsp;{dest}&nbsp;gmpz.Coerce&nbsp;b</code> | If `b` is an *mpz* object, sets `c← b` (`c` is an *alias* to `b`). Otherwise,if `dest` is omitted, creates a **new** *mpz* `c← gmpz.New0`, using `c← dest` instead (if defined). Gives `c` the value of `b`. |
 | <small><code>d←&nbsp;c.Copy</code> | `d` is an *mpz* copying *mpz* `c` (the expression `d← c` only aliases). <small>Equivalent to `d← gmpz.New c`.</small> |
 | <small><code>int←&nbsp;c.IntL</code> | `c` as a signed C `long` <small>(64-bit Unix, 32-bit Windows)</small>. Signals `badIntÊ` if out of range. |
 | <code>int←&nbsp;c.IntDF</code> | `c` as an APL decimal float with ≤34 digits, *i.e.* in ±(10³⁴−1). Signals `badIntÊ` if larger. |
-| <small><code>ok&nbsp;int←&nbsp;c.VFI</code> | Returns `1 n` if `c` fits in 34 decimal digits<small>, else `0 0`. Never errors. (See `c.IntDF`)</small> |
+| <small><code>ok&nbsp;int←&nbsp;c.VFI</code> | Returns `1 n` if `c` fits in 34 decimal digits as a whole number<small>, else `0 0`. The result may be a decimal float. Never errors.  (See `c.IntDF`)</small> |
 | <small><code>f←&nbsp;c.Float</code> | Approximate IEEE double (`mpz_get_d`, 53-bit precision). Signals `badIntÊ` if `>1024` bits. |
 | <small><code>frozen←&nbsp;c.Freeze</code><br><code>{d}←&nbsp;d.Thaw&nbsp;frozen</code> | Fastest binary serialization: `Freeze` exports an object to APL without bit-unpacking or base conversion; `Thaw` restores the *value* of `c` in object `d`. <small>Ideal for reliably storing *mpz* objects between sessions and communicating with *isolates* or other processes. `frozen` consists of an integer and an integer vector; do not modify it. Also available via `⎕OR ∆Z`.</small> |
-| <small><code>str←&nbsp;{<small>aplMinus</small>}&nbsp;c.GetInBase&nbsp;n</code> | `c` as a string in base `n` (2…62). Base 62 is compact and ASCII-safe for text files.<br><small>• If `aplMinus=1` (the default), prefixes `'¯'` to negative numbers.<br>• If `aplMinus=0`, prefixes `'-'` to negative numbers: `str` is guaranteed to contain only ASCII characters: `'¯',⎕D,⎕A,⎕C ⎕A`.</small> |
+| <small><code>str←&nbsp;{<small>aplMns</small>}&nbsp;c.GetInBase&nbsp;n</code> | `c` as a string in base `n` (2…62). Base 62 is compact and ASCII-safe for text files.<br><small>• If `aplMns=1` (the default), prefixes `'¯'` to negative numbers.<br>• If `aplMns=0`, prefixes `'-'` to negative numbers: `str` is guaranteed to contain only ASCII characters: `'¯',⎕D,⎕A,⎕C ⎕A`.</small> |
 | <small><code>str←&nbsp;{base}&nbsp;gmpz.Get&nbsp;b</code> | Convert `b` (any valid type) to a string in `base` (default 10). Always uses `'¯'` with negative numbers. |
 | <small><code>int←&nbsp;c.StrLen</code><br><code>int←&nbsp;c.StrLenInBase&nbsp;n</code> | Exact character count in base 10 or base `n` (2…62), including any minus sign, without building the string. |
 | <small><code>int←&nbsp;c.BitLen</code> | Minimum two's-complement bit width, *including the sign bit* (`BitLen` of `0` is 1; `BitLen` of `8` is 5 <small>[bits `0 1 0 0 0]`</small>; `BitLen` of `¯8` is 4 <small>[bits `1 0 0 0`]</small>). Equals `≢c.Bits`. |
 | <small><code>int←&nbsp;c.Signum</code> | Sign of `c`: `¯1`, `0`, or `1`. |
 | <small><code>bool←&nbsp;c.Even</code><br><code>bool←&nbsp;c.Odd</code> | Parity tests for *mpz* `c`. Returns `1` or `0`. |
 | <small><code>{c}←&nbsp;c.ImportUnicode&nbsp;s</code><br><code>s←&nbsp;c.ExportUnicode</code> | Transforms an APL char vector (or `⎕UCS` integer vector) into an *mpz* integer via UTF-8, or (in reverse) exports it back to an APL char vector. |
-| <small><code>int←&nbsp;c.ptr</code> | Raw C address of the `mpz_t` (`0` if already freed). Managed entirely by ***gmpz***. Internal/advanced use only. |
-| <small>`c.Attr` | Provides key attributes of an `mpz`:<br><small>[0] # limbs (ints)  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; [1] signum <br>[2] strlen base 10&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;[3] bitlen <br>[4] int ⎕DR≤326&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;[5] int ⎕DR=1287 </small><br>`c.Attr[1 3 5]` accesses attributes `1`, `3`, and `5`.|
+| <small><code>int←&nbsp;c.ptr</code> | Raw C address of the internal (*mpz_t*) pointer. Managed entirely by ***gmpz***. Internal/advanced use only. |
+| <small>`c.Attr` | Provides convenient attributes of an `mpz` (here, ⎕IO=0):<br><small>[0] # limbs (ints) &emsp;&emsp;&emsp; [1] signum <br>[2] strlen base 10 &emsp;&emsp;&emsp;[3] bitlen <br>[4] int (⎕DR=326)&emsp;&emsp;&emsp;[5] int (⎕DR=1287) </small><br>`c.Attr[1 3 5]` accesses attributes `1`, `3`, and `5` (when `⎕IO=0`).<br><small><i>Attr is a convenience snapshot, not a fast path:</i> all six attributes are computed on every call; computing the string length [2] and the large (1287) integer [5] elements dominates its cost. For interactive inspection and logging, it is ideal; inside loops, use the individual methods (`Signum`, `BitLen`, `StrLen`, …) and compute only what you need.</small>|
    
 
 ---
@@ -208,7 +241,7 @@ Positive bit indices honor the caller's `⎕IO`; negative indices always start a
 
 | Syntax | Meaning |
 | :--- | :--- |
-| <code>bits←&nbsp;c.Bit[ixs]</code><br><code>c.Bit[ixs]←&nbsp;vals</code> | **LSB first**. *Retrieves* or *sets* **one or more** bits of `c` following (extended) APL indexing conventions. Positive indices select bits from the least significant bit, bit `⎕IO`, up; negative indices (an extension) address from the most significant (sign) bit to the least: `c.Bit[¯1]` is the sign bit. Setting bits ***past*** `c.BitLen` grows `c` automatically. <small>See examples at `Bits`.</small> |
+| <code>bits←&nbsp;c.Bit[ixs]</code><br><code>c.Bit[ixs]←&nbsp;vals</code> | **LSB first**. *Retrieves* or *sets* **one or more** bits of `c` following (extended) APL indexing conventions. Positive indices select bits from the least significant bit, bit `⎕IO`, up; negative indices (an extension) address from the most significant (sign) bit to the least: `c.Bit[¯1]` is the sign bit. Setting bits ***past*** `c.BitLen` is valid and will grow `c` if not redundant. <small>See examples at `Bits`.</small> |
 | <code>bits←&nbsp;c.Bits</code><br><code>c.Bits←&nbsp;bits</code> | **MSB first**. *Retrieves* or *sets* **all** the bits of `c` as if a two's-complement number with the most-significant (sign) bit first:<br><small>`c.Bits← 1` sets `c` to `¯1`; `a.Bits← 0 1 0 0 1` sets `c` to `9`.<br>`c.Bits ≡ ⌽c.Bit[⍳c.BitLen]` `⋄` `c.Bits[⎕IO] ≡ c.Bit[¯1]`</small> |
 | <code>bits←&nbsp;c.ExportBits&nbsp;w</code><br><code>{c}←&nbsp;c.ImportBits&nbsp;bits</code> | Export exactly `w` sign-extended bits (`w=0` uses `BitLen`, the minimum), or import bits (same as `c.Bits← bits`, returning `c`). |
 | <code>{c}←&nbsp;{a}&nbsp;c.And&nbsp;b</code><br><code>{c}←&nbsp;{a}&nbsp;c.Or&nbsp;b</code><br><code>{c}←&nbsp;{a}&nbsp;c.Xor&nbsp;b</code> | Bitwise `a ∧ b`<br>Bitwise `a ∨ b`<br>Bitwise `a ≠ b` |
@@ -241,7 +274,7 @@ Positive bit indices honor the caller's `⎕IO`; negative indices always start a
 | Syntax | Meaning |
 | :--- | :--- |
 | <code>rc←&nbsp;c.ProbabPrime&nbsp;reps<br>rc←&nbsp;c.ProbabPrime&nbsp;0</code> | Miller-Rabin primality test. `reps` a non-neg integer.<br>Returns:&nbsp;&nbsp;&nbsp; `2` (definitely prime) &nbsp;&nbsp;&nbsp; `1` (probably prime) &nbsp;&nbsp;&nbsp; `0` (composite).<br><small>`24` reps (the default when `0`) has a likelihood of error \< *3.55 × 10⁻¹⁵*.<br>Suggested reps between 15 and 50.</small>|
-| <code>{c}←&nbsp;c.NextPrime&nbsp;b</code><br><code>{c}←&nbsp;c.PrevPrime&nbsp;b</code> | Set `c` to the next prime `> b` or greatest prime `< b` (GMP 6.3+). `PrevPrime` signals `noPrevPrimeÊ` if `b ≤ 2`. |
+| <code>{c}←&nbsp;c.NextPrime&nbsp;b</code><br><code>{c}←&nbsp;c.PrevPrime&nbsp;b</code> | Set `c` to the next prime `> b` or greatest prime `<b` (GMP 6.3+). `PrevPrime` signals `noPrevPrimeÊ` if `b ≤ 2`. |
 | <code>(c&nbsp;rc)←&nbsp;c.PrevPrime2&nbsp;b</code> | Like `PrevPrime`, returning `(c rc)` where `rc` is `2`/`1` (or `0` with `c` meaningless when `b ≤ 2`). Never errors. |
 | <code>{c}←&nbsp;{a}&nbsp;c.PowM&nbsp;(e&nbsp;m)</code> | `c← m\|a*e` (modular exponentiation; `e` and `m` may be any size `gmpz`/int/string). Signals `divZÊ` if `m=0`; `powÊ` if `e<0` or `m<0`. |
 | <code>rc←&nbsp;{a}&nbsp;c.Invert&nbsp;m</code> | Sets `c← a⁻¹ mod m` and returns `1` if the inverse exists, else `0` (`c` meaningless). Signals `divZÊ` if `m=0`; `powÊ` if `m<0`. |
@@ -313,14 +346,11 @@ Every `gmpz` result is an *independent object* without side effects, making `∆
 | :-----: | :------: | :------: | 
 | `r← a op ∆ZX c⊢ b`<br>`r← a (op ∆ZX c) b` | `c`<br><small>(a *gmpz* object)</small> | `r← 10 *∆ZX c⊢ 3`<br>`r← 10 (*∆ZX c) 3` |
 
-<small>
+`∆ZX` requires a right operand `c`, which is a *gmpz* object used in place of any dynamically allocated gmpz object `∆Z` might use. `∆ZX` is otherwise ***identical*** to `∆Z`. It sacrifices a bit of simplicity for performance closer to that of *gmpz* methods:
+* <small>`∆ZX`&mdash; across a range of benchmarks&mdash; takes about 1.6 times a direct *method* call for ordinary dyadic operations,  higher (about 3×) only for the cheapest monadic ops (`Neg`, `Inc`, `Com`, `Sqrt`), where there is almost no *GMP* work to hide the dispatch. `RandB`, at 1.93×, is not in that group, and string operands and heavy operations (`PowM`, `NextPrime`) sit near 1.0×, because parsing and *GMP* dominate.
+* `∆Z`, which allocates a fresh *mpz* object for many calls, runs 6-7 times a basic *method* call, so reusing a destination with `∆ZX` is often worthwhile. For APL-valued results (`Bits`, `TestBit`, `StrLen`, `ProbabPrime`, `Freeze`, `Signum`, `Attr`) the two operators cost more-or-less the same. </small>
 
-* `∆ZX` typically costs about 1.2–1.5× a direct *method* call for ordinary dyadic operations (median 1.40× in the table below), rising to 3–4× only for the cheapest monadic ops (`Neg`, `Inc`, `Com`, `RandB`); `∆Z`, which allocates a fresh result, runs a median 6.9× method, so reusing a destination with `∆ZX` is typically about five times faster than `∆Z`. For APL-valued results (`Bits`, `TestBit`, `StrLen`, `ProbabPrime`, `Freeze`, `Signum`, `Attr`) the two operators cost the same, since the destination is only used as scratch space.
-* `∆ZX` requires a right operand `c`, which is a *gmpz* object used in place of any dynamically allocated gmpz object used
-in `∆Z`. It thus sacrifices a bit of simplicity for near *gmpz* method performance. 
-* `∆ZX` is otherwise ***identical*** to `∆Z`.
 
-</small>
 
 ---
 
@@ -328,72 +358,18 @@ in `∆Z`. It thus sacrifices a bit of simplicity for near *gmpz* method perform
 
 ## **8. Thread Safety & Multi-Core Isolates**
 
-* **Dyalog Threads (`&`)**: Internally-shared scratch buffers, RNG state (`Rand`, `RandB`, `RandSeed`), and `∆Z` expressions are thread-safe via `:Hold`. If two threads mutate the *same* `gmpz` instance concurrently, guard that instance with `:Hold` or give each thread its own `Copy`.
+* **Dyalog Threads (`&`)**: Internally-shared scratch buffers, RNG state (`Rand`, `RandB`, `RandSeed`), and `∆Z` expressions are thread-safe, using  Dyalog's `:Hold` where required. If two threads mutate the *same* `gmpz` instance concurrently, the user must guard that instance with `:Hold` or give each thread its own `Copy`.
 
-* **True Multi-Core Parallelism (`isolate`)**: Dyalog threads multiplex on one OS thread and block during actual *GMP mpz* (`⎕NA`) calls. To run heavy GMP routines (`NextPrime`, `ProbabPrime`, `PowM`, large `Fac`) across multiple CPU cores in separate OS processes, use Dyalog's `isolate` workspace: 
+* **True Multi-Core Parallelism (via Dyalog's `isolate` workspace)**: Dyalog threads multiplex on one OS thread and block during actual *GMP mpz* (`⎕NA`) calls. To run heavy GMP routines (`NextPrime`, `ProbabPrime`, `PowM`, large `Fac`) across multiple CPU cores in separate OS processes, use Dyalog's `isolate` workspace. Here are a few tips: 
 
-  1. Load `gmpz` inside isolates (`workers`) using **`2 workers.⎕FIX`** (left argument `2` returns the character name `'#.gmpz'`, avoiding forbidden cross-process class references).
+  1. Load `gmpz` inside isolates (`workers`) using **`2 workers.⎕FIX`**; with left arg `2`, `⎕FIX` returns the character name `'#.gmpz'`, avoiding forbidden cross-process class references.
 
-  2. **Never pass `gmpz` instances across isolate boundaries**—each isolate has its own address space. Serialize via **`c.Freeze`/`c.Thaw…`** (**`⎕OR ∆Z…`**) for fastest binary transfer, **`c.Bits`**, or **base-62 strings** (`62 c.Get c` or `62 ⍕∆Z c`).
+  2. **Never pass `gmpz` instances across isolate boundaries**—each isolate has its own address space. Serialize instead via **`c.Freeze`/`c.Thaw…`** (**`⎕OR ∆Z…`**) for fastest binary transfer. You may also use `c.Bits` or *base-62 strings* (`62 c.Get c` or `62 ⍕∆Z c`), depending on your code.
 
-| **Example** |
-| :--- |
-| This code partitions a fixed computational workload of `240` prime searches across `nWorkers` parallel OS processes (Dyalog isolates), running `60` sequential iterations per worker when called with `4` workers. For large relatively-independent tasks (as in this case), you might expect a wallclock speedup that approaches the number of computationally-capable cores. |
+   3. Use threads `&` for fast operations under `5 ms`; use isolates when individual GMP calls take more than `5–10 ms` so multi-core gains outweigh IPC serialization.
 
-<small>
+> See `gmpz/examples.dyalog` for an example of a computationally-intensive workload that can be spread across a user-specified set of isolates and computational cores.
 
-```apl
-     ∇ {primes}← TestIsos nWorkers
-        ; chunk; futures; itersEach; portions; primes
-        ; seedState; t0; totIters; ∆t; workers;  ⎕IO
-       ⎕IO← 0
-       'isolate' ⎕CY 'isolate'               ⍝ Grab isolate code
-    ⍝  Initiate our workers (isolates) 
-       workers← isolate.New¨ nWorkers⍴⊂''               
-       _← 2 workers.⎕FIX ⊂'gmpz/gmpz.dyalog' ⍝ ship gmpz code to each 
-       _← workers.⎕FX ⊂⎕NR 'PrimeWorker'     ⍝ ship worker code
-    ⍝  Initialise data in home task  
-       totIters← 240                         ⍝ Fixed total work
-       itersEach← ⌈totIters ÷ nWorkers
-       chunk← ⌈1E6 ÷ nWorkers 
-    ⍝  Generate an initial mpz value and freeze it via ⎕OR ∆Z so it can be shipped to each isolate.
-       seedState← ⎕OR ∆Z (1536 ⌽∆Z 2)                 
-    ⍝  Apportion work to each worker 
-       portions← (⊂itersEach),¨ chunk× ⍳nWorkers  ⍝ Work each
-    ⍝  Start the clock 
-       t0← ⎕AI[2]                            ⍝ Wallclock in ms   
-    ⍝  Ship the work (lhs) and assignment (rhs) to each
-    ⍝  Each runs its own assignment through PrimeWorker code            
-       futures← seedState⊂⍛workers.PrimeWorker portions  
-    ⍝  Gather results from workers and thaw each via ⎕OR ∆Z
-       primes← ⎕OR ∆Z¨ futures
-    ⍝  Stop the clock
-       ∆t← ⌊0.5 + ⎕AI[2]- t0                 ⍝ Elapsed in ms                
-    ⍝  Report 
-       ⎕← ∊(
-        'With ',(2 0⍕nWorkers),' workers'
-        ' (', (3 0⍕itersEach), ' iters each)'
-        ' elapsed time was ',(4 0⍕∆t),' ms'
-       )
-     ∇
-     ∇ resState← seedState PrimeWorker (nIters offset); p; i
-       p← gmpz.New0.Thaw seedState ⋄ p.Add offset
-       :For i :In ⍳nIters
-           p.NextPrime p
-       :EndFor
-       resState← p.Freeze
-     ∇
-  ⍝  Let's run the test with 1, 4, 6, and 10 workers/isolates
-     TestIsos¨ 1 4 6 10  
-With  1 workers (240 iters each) elapsed time was 6998 ms
-With  4 workers ( 60 iters each) elapsed time was 2106 ms
-With  6 workers ( 40 iters each) elapsed time was 1591 ms
-With 10 workers ( 24 iters each) elapsed time was 1386 ms               
-```
-
-</small>
-
-   * *(Rule of thumb: use threads `&` for fast operations `<5 ms`; use isolates when individual GMP calls take `>5–10 ms` so multi-core gains outweigh IPC serialization.)*
       
 ---
       
@@ -415,20 +391,20 @@ Public entry points trap internal failures and re-signal `⎕DMX` at your call s
 | `frozLenÊ` | 11 | Object passed to `Thaw` failed a length, shape, or depth check |
 | `frozDRÊ` | 11 | Object passed to `Thaw` has an invalid data representation |
 | `badBitValÊ` | 11 | Bit value is not `0` or `1` |
-| `badBitIxÊ` | 3 | Bit index `< ⎕IO` or `> UL_MAX` |
+| `badBitIxÊ` | 3 | Bit index `<⎕IO` or `>UL_MAX` |
 | `baseXtraÊ` | 11 | Left `base` given with a non-string argument |
 | `divZÊ` | 11 | Zero divisor or zero modulus (`Div`, `DivRem`, `DivExact`, `MulM`, `PowM`, `Invert`) |
 | `powÊ` | 11 | Invalid exponent, root, or negative modulus (`Pow`, `PowM`, `Invert`) |
 | `powNegBaseÊ` | 11 | Even root of a negative number |
-| `shiftÊ` | 11 | Non-integer shift or `\|h\| > UL_MAX` |
-| `facBadÊ` | 11 | Negative, non-integer, or `> UL_MAX` argument to `Fac` |
-| `primeÊ` | 11 | Invalid `reps` for `ProbabPrime` |
+| `shiftÊ` | 11 | Non-integer shift or `\|h\| >UL_MAX` |
+| `facBadÊ` | 11 | Negative, non-integer, or `>UL_MAX` argument to `Fac` |
+| `badUInt32Ê` | 11 | Value must be a small non-negative APL integer (e.g. `reps` for `ProbabPrime` beyond the 32-bit range *GMP* accepts) |
 | `noPrevPrimeÊ` | 11 | `PrevPrime` called with argument `≤ 2` |
 | `propSetÊ` | 11 | Indexed assignment `a.Bits[i]← ` (use `a.Bit[i]← `) |
-| `badUIntÊ` | 11 | Argument `< 0` or `> UL_MAX` (`Bin`, `Fib`, `Primorial`) |
+| `badUIntÊ` | 11 | Argument `<0` or `>UL_MAX` (`Bin`, `Fib`, `Primorial`) |
 | `sqrtNegÊ` | 11 | `Sqrt` or `SqrtRem` of a negative number |
 | `randÊ` | 11 | Non-positive bound in `Rand` or invalid bit count in `RandB` |
-| `randSeedÊ` / `randStateÊ` | 11 | Invalid seed (`< 0` or `> UL_MAX`) or RNG state allocation failure |
+| `randSeedÊ` / `randStateÊ` | 11 | Invalid seed (`<0` or `>UL_MAX`) or RNG state allocation failure |
 | `unknownÊ` | 11 | Unsupported primitive glyph passed to `∆Z` |
 
 ---
@@ -480,60 +456,60 @@ Public entry points trap internal failures and re-signal `⎕DMX` at your call s
 
 | Case | Bits | Method µs | ∆ZX µs | ∆Z µs | ∆ZX rel | ∆Z rel |
 |---|---:|---:|---:|---:|---:|---:|
-| Add gmpz | 64 | 26.37 | 35.48 | 184.24 | 1.346 | 6.988 |
-| Add gmpz | 256 | 27.10 | 36.46 | 184.24 | 1.345 | 6.799 |
-| Add gmpz | 4096 | 27.51 | 36.95 | 184.24 | 1.343 | 6.698 |
-| Add gmpz | 32768 | 28.24 | 38.00 | 184.90 | 1.346 | 6.548 |
-| Add APL int | 4096 | 23.23 | 32.80 | 180.34 | 1.412 | 7.762 |
-| Add string | 256  |41.67  |    49.48  |   197.92 |   1.188 |    4.750 |
-| Add string  | 4096  |    46.88  |    49.48  |   197.92 |   1.056  |   4.222 |
-| Mul gmpz | 64 | 28.08 | 38.00 | 185.87 | 1.354 | 6.620 |
-| Mul gmpz | 256 | 27.99 | 38.00 | 192.06 | 1.358 | 6.860 |
-| Mul gmpz | 4096 | 29.05 | 38.74 | 189.78 | 1.333 | 6.532 |
-| Mul gmpz | 32768 | 48.67 | 57.29 | 205.73 | 1.177 | 4.227 |
-| Mul APL int | 4096 | 23.52 | 33.28 | 180.34 | 1.415 | 7.668 |
-| Mul string | 4096 | 47.28 | 56.15 | 208.98 | 1.188 | 4.420 |
-| Div (b half bits) | 256 | 33.94 | 43.62 | 194.66 | 1.285 | 5.736 |
-| Div (b half bits) | 4096 | 34.51 | 44.19 | 201.82 | 1.281 | 5.849 |
-| DivRem (quotient) | 4096 | 185.22 | 201.17 | 351.56 | 1.086 | 1.898 |
-| Res (mod half bits) | 4096 | 30.19 | 41.10 | 191.41 | 1.361 | 6.340 |
-| Gcd | 256 | 28.81 | 39.39 | 189.45 | 1.367 | 6.576 |
-| Gcd | 4096 | 40.53 | 51.11 | 199.22 | 1.261 | 4.916 |
-| Cmp Lt gmpz | 256 | 25.15 | 36.78 | 185.22 | 1.463 | 7.366 |
-| Cmp Lt gmpz | 4096 | 25.23 | 36.87 | 186.20 | 1.461 | 7.381 |
-| Cmp Lt string | 4096 | 40.04 | 54.04 | 226.56 | 1.350 | 5.659 |
-| Shift left bits/4 | 4096 | 36.05 | 55.34 | 175.78 | 1.535 | 4.876 |
-| Shift right bits/4 | 4096 | 24.45 | 37.19 | 183.92 | 1.521 | 7.521 |
-| Pow ^16 | 256 | 14.32 | 28.81 | 174.80 | 2.011 | 12.205 |
-| Pow 2^100000 | 100000 | 14.16 | 26.69 | 174.15 | 1.885 | 12.299 |
-| PowM | 256 | 49.32 | 66.08 | 218.10 | 1.340 | 4.422 |
-| PowM | 2048 | 1325.52 | 1338.54 | 1497.40 | 1.010 | 1.130 |
-| Sqrt | 4096 | 13.31 | 40.53 | 191.73 | 3.046 | 14.410 |
-| Neg | 4096 | 7.61 | 25.88 | 174.80 | 3.401 | 22.973 |
-| Inc | 4096 | 8.46 | 29.70 | 178.06 | 3.510 | 21.038 |
-| Bits export | 256 | 97.66 | 109.05 | 109.38 | 1.117* | 1.120 |
-| Bits export | 4096 | 1125.00 | 1132.81 | 1127.60 | 1.007* | 1.002 |
-| TestBit mid | 4096 | 16.19 | 33.94 | 33.69 | 2.095* | 2.080 |
-| StrLen | 4096 | 25.72 | 36.46 | 35.89 | 1.418* | 1.396 |
-| Fac n | 100 | 14.57 | 23.80 | 170.90 | 1.634 | 11.732 |
-| Fac n | 1000 | 16.93 | 25.96 | 175.46 | 1.534 | 10.365 |
-| NextPrime | 256 | 86.75 | 101.89 | 251.30 | 1.174 | 2.897 |
-| NextPrime | 1024 | 4302.08 | 4312.50 | 4468.75 | 1.002* | 1.039 |
-| ProbabPrime | 1024 | 18.72 | 28.97 | 29.05 | 1.548* | 1.552 |
-| RandB bits | 256 | 19.41 | 37.35 | 179.36 | 1.925 | 9.241 |
-| RandB bits | 4096 | 19.57 | 37.60 | 180.01 | 1.921 | 9.198 |
-| Lcm | 256 | 28.48 | 39.63 | 182.62 | 1.391 | 6.411 |
-| Com (bitwise not) | 4096 | 7.83 | 28.97 | 172.53 | 3.699 | 22.026 |
-| AddMul | 4096 | 32.71 | 60.06 | 204.43 | 1.836 | 6.249 |
-| MulM | 4096 | 56.97 | 74.22 | 218.75 | 1.303 | 3.840 |
-| String export | 4096 | 19.69 | 46.06 | 45.08 | 2.339* | 2.289 |
-| String import | 4096 | 19.78 | 29.62 | 178.39 | 1.498 | 9.021 |
-| Freeze | 4096 | 17.78 | 31.49 | 31.58 | 1.771* | 1.776 |
-| Thaw | 4096 | 12.33 | 27.75 | 168.95 | 2.251 | 13.703 |
-| Signum | 4096 | 11.88 | 20.55 | 20.71 | 1.729* | 1.743 |
-| Iota bit 0 | 4096 | 19.45 | 38.00 | 182.29 | 1.954 | 9.372 |
-| Attr | 4096 | 46.96 | 64.13 | 61.20 | 1.366* | 1.303 |
-| PrevPrime | 256 | 79.59 | 95.21 | 238.28 | 1.196 | 2.994 |
+| Add gmpz | 64 | 26.37&nbsp;| 35.48&nbsp;| 184.24&nbsp;| 1.346&nbsp;| 6.988&nbsp;|
+| Add gmpz | 256&nbsp;| 27.10&nbsp;| 36.46&nbsp;| 184.24&nbsp;| 1.345&nbsp;| 6.799&nbsp;|
+| Add gmpz | 4096&nbsp;| 27.51&nbsp;| 36.95&nbsp;| 184.24&nbsp;| 1.343&nbsp;| 6.698&nbsp;|
+| Add gmpz | 32768&nbsp;| 28.24&nbsp;| 38.00&nbsp;| 184.90&nbsp;| 1.346&nbsp;| 6.548&nbsp;|
+| Add APL int | 4096&nbsp;| 23.23&nbsp;| 32.80&nbsp;| 180.34&nbsp;| 1.412&nbsp;| 7.762&nbsp;|
+| Add string | 256&nbsp; |41.67&nbsp; |    49.48&nbsp; |   197.92&nbsp;|   1.188&nbsp;|    4.750&nbsp;|
+| Add string  | 4096&nbsp; |    46.88&nbsp; |    49.48&nbsp; |   197.92&nbsp;|   1.056&nbsp; |   4.222&nbsp;|
+| Mul gmpz | 64&nbsp;| 28.08&nbsp;| 38.00&nbsp;| 185.87&nbsp;| 1.354&nbsp;| 6.620&nbsp;|
+| Mul gmpz | 256&nbsp;| 27.99&nbsp;| 38.00&nbsp;| 192.06&nbsp;| 1.358&nbsp;| 6.860&nbsp;|
+| Mul gmpz | 4096&nbsp;| 29.05&nbsp;| 38.74&nbsp;| 189.78&nbsp;| 1.333&nbsp;| 6.532&nbsp;|
+| Mul gmpz | 32768&nbsp;| 48.67&nbsp;| 57.29&nbsp;| 205.73&nbsp;| 1.177&nbsp;| 4.227&nbsp;|
+| Mul APL int | 4096&nbsp;| 23.52&nbsp;| 33.28&nbsp;| 180.34&nbsp;| 1.415&nbsp;| 7.668&nbsp;|
+| Mul string | 4096&nbsp;| 47.28&nbsp;| 56.15&nbsp;| 208.98&nbsp;| 1.188&nbsp;| 4.420&nbsp;|
+| Div (b half bits) | 256&nbsp;| 33.94&nbsp;| 43.62&nbsp;| 194.66&nbsp;| 1.285&nbsp;| 5.736&nbsp;|
+| Div (b half bits) | 4096&nbsp;| 34.51&nbsp;| 44.19&nbsp;| 201.82&nbsp;| 1.281&nbsp;| 5.849&nbsp;|
+| DivRem (quotient) | 4096&nbsp;| 185.22&nbsp;| 201.17&nbsp;| 351.56&nbsp;| 1.086&nbsp;| 1.898&nbsp;|
+| Res (mod half bits) | 4096&nbsp;| 30.19&nbsp;| 41.10&nbsp;| 191.41&nbsp;| 1.361&nbsp;| 6.340&nbsp;|
+| Gcd | 256&nbsp;| 28.81&nbsp;| 39.39&nbsp;| 189.45&nbsp;| 1.367&nbsp;| 6.576&nbsp;|
+| Gcd | 4096&nbsp;| 40.53&nbsp;| 51.11&nbsp;| 199.22&nbsp;| 1.261&nbsp;| 4.916&nbsp;|
+| Cmp Lt gmpz | 256&nbsp;| 25.15&nbsp;| 36.78&nbsp;| 185.22&nbsp;| 1.463&nbsp;| 7.366&nbsp;|
+| Cmp Lt gmpz | 4096&nbsp;| 25.23&nbsp;| 36.87&nbsp;| 186.20&nbsp;| 1.461&nbsp;| 7.381&nbsp;|
+| Cmp Lt string | 4096&nbsp;| 40.04&nbsp;| 54.04&nbsp;| 226.56&nbsp;| 1.350&nbsp;| 5.659&nbsp;|
+| Shift left bits/4&nbsp;| 4096&nbsp;| 36.05&nbsp;| 55.34&nbsp;| 175.78&nbsp;| 1.535&nbsp;| 4.876&nbsp;|
+| Shift right bits/4&nbsp;| 4096&nbsp;| 24.45&nbsp;| 37.19&nbsp;| 183.92&nbsp;| 1.521&nbsp;| 7.521&nbsp;|
+| Pow ^16&nbsp;| 256&nbsp;| 14.32&nbsp;| 28.81&nbsp;| 174.80&nbsp;| 2.011&nbsp;| 12.205&nbsp;|
+| Pow 2^100000&nbsp;| 100000&nbsp;| 14.16&nbsp;| 26.69&nbsp;| 174.15&nbsp;| 1.885&nbsp;| 12.299&nbsp;|
+| PowM | 256&nbsp;| 49.32&nbsp;| 66.08&nbsp;| 218.10&nbsp;| 1.340&nbsp;| 4.422&nbsp;|
+| PowM | 2048&nbsp;| 1325.52&nbsp;| 1338.54&nbsp;| 1497.40&nbsp;| 1.010&nbsp;| 1.130&nbsp;|
+| Sqrt | 4096&nbsp;| 13.31&nbsp;| 40.53&nbsp;| 191.73&nbsp;| 3.046&nbsp;| 14.410&nbsp;|
+| Neg | 4096&nbsp;| 7.61&nbsp;| 25.88&nbsp;| 174.80&nbsp;| 3.401&nbsp;| 22.973&nbsp;|
+| Inc | 4096&nbsp;| 8.46&nbsp;| 29.70&nbsp;| 178.06&nbsp;| 3.510&nbsp;| 21.038&nbsp;|
+| Bits export | 256&nbsp;| 97.66&nbsp;| 109.05&nbsp;| 109.38&nbsp;| 1.117* | 1.120&nbsp;|
+| Bits export | 4096&nbsp;| 1125.00&nbsp;| 1132.81&nbsp;| 1127.60&nbsp;| 1.007* | 1.002&nbsp;|
+| TestBit mid | 4096&nbsp;| 16.19&nbsp;| 33.94&nbsp;| 33.69&nbsp;| 2.095* | 2.080&nbsp;|
+| StrLen | 4096&nbsp;| 25.72&nbsp;| 36.46&nbsp;| 35.89&nbsp;| 1.418* | 1.396&nbsp;|
+| Fac n | 100&nbsp;| 14.57&nbsp;| 23.80&nbsp;| 170.90&nbsp;| 1.634&nbsp;| 11.732&nbsp;|
+| Fac n | 1000&nbsp;| 16.93&nbsp;| 25.96&nbsp;| 175.46&nbsp;| 1.534&nbsp;| 10.365&nbsp;|
+| NextPrime | 256&nbsp;| 86.75&nbsp;| 101.89&nbsp;| 251.30&nbsp;| 1.174&nbsp;| 2.897&nbsp;|
+| NextPrime | 1024&nbsp;| 4302.08&nbsp;| 4312.50&nbsp;| 4468.75&nbsp;| 1.002* | 1.039&nbsp;|
+| ProbabPrime | 1024&nbsp;| 18.72&nbsp;| 28.97&nbsp;| 29.05&nbsp;| 1.548* | 1.552&nbsp;|
+| RandB bits | 256&nbsp;| 19.41&nbsp;| 37.35&nbsp;| 179.36&nbsp;| 1.925&nbsp;| 9.241&nbsp;|
+| RandB bits | 4096&nbsp;| 19.57&nbsp;| 37.60&nbsp;| 180.01&nbsp;| 1.921&nbsp;| 9.198&nbsp;|
+| Lcm | 256&nbsp;| 28.48&nbsp;| 39.63&nbsp;| 182.62&nbsp;| 1.391&nbsp;| 6.411&nbsp;|
+| Com (bitwise not) | 4096&nbsp;| 7.83&nbsp;| 28.97&nbsp;| 172.53&nbsp;| 3.699&nbsp;| 22.026&nbsp;|
+| AddMul | 4096&nbsp;| 32.71&nbsp;| 60.06&nbsp;| 204.43&nbsp;| 1.836&nbsp;| 6.249&nbsp;|
+| MulM | 4096&nbsp;| 56.97&nbsp;| 74.22&nbsp;| 218.75&nbsp;| 1.303&nbsp;| 3.840&nbsp;|
+| String export | 4096&nbsp;| 19.69&nbsp;| 46.06&nbsp;| 45.08&nbsp;| 2.339* | 2.289&nbsp;|
+| String import | 4096&nbsp;| 19.78&nbsp;| 29.62&nbsp;| 178.39&nbsp;| 1.498&nbsp;| 9.021&nbsp;|
+| Freeze | 4096&nbsp;| 17.78&nbsp;| 31.49&nbsp;| 31.58&nbsp;| 1.771* | 1.776&nbsp;|
+| Thaw | 4096&nbsp;| 12.33&nbsp;| 27.75&nbsp;| 168.95&nbsp;| 2.251&nbsp;| 13.703&nbsp;|
+| Signum | 4096&nbsp;| 11.88&nbsp;| 20.55&nbsp;| 20.71&nbsp;| 1.729* | 1.743&nbsp;|
+| Iota bit 0&nbsp;| 4096&nbsp;| 19.45&nbsp;| 38.00&nbsp;| 182.29&nbsp;| 1.954&nbsp;| 9.372&nbsp;|
+| Attr | 4096&nbsp;| 46.96&nbsp;| 64.13&nbsp;| 61.20&nbsp;| 1.366* | 1.303&nbsp;|
+| PrevPrime | 256&nbsp;| 79.59&nbsp;| 95.21&nbsp;| 238.28&nbsp;| 1.196&nbsp;| 2.994&nbsp;|
 
 µs/op, mean of 3 batches of at least 100 ms (`benchGZ.Go 100`); rel = relative to method (=1).
 
@@ -546,3 +522,11 @@ Public entry points trap internal failures and re-signal `⎕DMX` at your call s
 
 
 </small></small>
+
+<a id="licence"></a>
+
+## **Licence**
+
+*gmpz* is released under the **MIT License**; see the `LICENSE` file.
+
+*gmpz* is an interface to the *GMP* library, which is not part of *gmpz* and is licensed separately under the **GNU LGPL v3 or later** (with parts under the GNU GPL v2 or later). *gmpz* links to *GMP* dynamically at run time; distributing *gmpz* together with a copy of *GMP* is subject to *GMP*'s own licence terms.
