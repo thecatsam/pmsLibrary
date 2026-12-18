@@ -189,16 +189,16 @@
 <body>
 <h1 id="f-formatted-string-literals-for-dyalog-apl">∆F: Formatted String
 Literals for Dyalog APL</h1>
-<p><strong>∆F</strong> (version 0.4.5) interprets <em>f-strings</em>:
+<p><strong>∆F</strong> (version 0.4.5) interprets <em>f-strings</em>,
 character vectors mixing literal text with embedded APL code fields. It
 evaluates the fields in the caller's environment, formats each field as
 a two-dimensional block, aligns the blocks at the top, pads shorter
 blocks with spaces underneath, and catenates them left to right into a
 single character matrix. <strong>∆F</strong> is inspired by Python
 f-strings, but comes with an APL array style and syntax.</p>
-<p>∆F is <code>⎕IO</code>- and <code>⎕ML</code>-independent; the
-examples below use <code>⎕IO←0</code> and <code>⎕ML←1</code>, but you
-can use whatever you wish.</p>
+<p><strong>∆F</strong> is <code>⎕IO</code>- and
+<code>⎕ML</code>-independent; the examples below use <code>⎕IO←0</code>
+and <code>⎕ML←1</code>, but you can use whatever you wish.</p>
 <h2 id="contents">Contents</h2>
 <ul>
 <li><a href="#quick-start">Quick start</a></li>
@@ -298,21 +298,23 @@ from GitHub. The file <code>∆F.dyalog</code> and the directory
   README.html      in-APL help</code></pre>
 </small>
 
-<p>Load ∆F into <code>⎕SE</code> (or another target namespace):</p>
+<p>Load <strong>∆F</strong> into <code>⎕SE</code> (or another target
+namespace):</p>
 <pre><code>    ]load ∆F -target=⎕SE</code></pre>
 <p>This creates the namespace <code>⎕SE.FString</code>, containing
-<code>∆F</code>, and by default prepends it to <code>⎕PATH</code>, so ∆F
-can be called simply as <code>∆F</code>. It can always be called in full
-as <code>⎕SE.FString.∆F</code>, and you may alias it, for example
-<code>mydir.∆F← ⎕SE.FString.∆F</code>.</p>
+<code>∆F</code>, and by default prepends it to <code>⎕PATH</code>, so
+<strong>∆F</strong> can be called simply as <code>∆F</code>. It can
+always be called in full as <code>⎕SE.FString.∆F</code>, and you may
+alias it, for example</p>
+<pre><code>   mydir.∆F← ⎕SE.FString.∆F</code></pre>
 <p>Paths such as <code>∆F/Shortcuts.aplf</code>,
 <code>∆F/ParmDefs.apla</code>, and <code>∆F/Help.html</code> are
-resolved relative to the current directory when ∆F is loaded, and the
-help and parameter files are looked for relative to the then-current
-directory when they are reloaded later. Keep the layout above
-intact.</p>
+resolved relative to the current directory when <strong>∆F</strong> is
+loaded, and the help and parameter files are looked for relative to the
+then-current directory when they are reloaded later. Keep the layout
+above intact.</p>
 <p>Display the in-APL help (via Dyalog's HtmlRenderer, falling back to
-Ride) with either of:</p>
+Ride) with either:</p>
 <p><code>∆F⍨ 'help'</code> or <code>'help' ∆F ⍬</code></p>
 <h2 id="call-syntax">Call syntax</h2>
 <table>
@@ -381,11 +383,11 @@ order. Within a field, normal APL right-to-left evaluation applies.</li>
 (and via <code>⎕PATH</code>), not inside <code>FString</code>.</li>
 </ul>
 <h2 id="options">Options</h2>
-<p>Options are given as the left argument to ∆F, either positionally as
-a boolean vector or by keyword as a namespace in APL array notation.
-Omitted options take the defaults shown. Option values must be boolean
-(<code>0</code> or <code>1</code>), except <code>dfn</code>, which may
-also be <code>¯1</code>.</p>
+<p>Options are given as the left argument to <strong>∆F</strong>, either
+positionally as a boolean vector or by keyword as a namespace in APL
+array notation. Omitted options take the defaults shown. Option values
+must be boolean (<code>0</code> or <code>1</code>), except
+<code>dfn</code>, which may also be <code>¯1</code>.</p>
 <p>Defaults, in positional order:</p>
 <pre><code>0 0 0 1 0 1
 (
@@ -530,7 +532,7 @@ Elephant Dumbo
 Mouse    Mickey</code></pre>
 <h3 id="space-fields">Space fields</h3>
 <p>A space field is comprised of braces with zero or more spaces inside:
-<code>{ }</code> is one column of spaces, <code>{     }</code> is five,
+<code>{ }</code> is one column of spaces, <code>{     }</code> is five,
 and <code>{}</code> is a null space field of width zero. The field is as
 tall as the tallest neighbouring field. For very wide gaps, use a code
 field instead, for example <code>{1000⍴""}</code>. A null space field's
@@ -548,7 +550,8 @@ Mouse    Mickey</code></pre>
 <p>A code field is a dfn body in braces. It may contain arbitrary APL:
 variables, expressions of any shape, depth, and type, multiple
 statements separated by <code>⋄</code>, guards, and local assignments.
-It must return a value on every path; that value becomes the field.</p>
+It must return a value on every path; that value becomes the field. It
+may not include comments.</p>
 <small>
 
 <pre><code>   name← &#39;Fred&#39; ◇ age← 43
@@ -616,7 +619,7 @@ whole f-string is itself an APL single-quoted literal, so every
 </thead>
 <tbody>
 <tr>
-<td><code>`◇</code> or <code>`⋄</code></td>
+<td><code>`◇</code></td>
 <td>newline (<code>⎕UCS 13</code>)</td>
 <td>text fields, quoted strings</td>
 </tr>
@@ -677,8 +680,7 @@ whole f-string, including inside nested dfns. An explicit
 <code>`⍵5</code> sets the counter, so a following bare <code>`⍵</code>
 means <code>`⍵6</code>. The selected argument must exist, or evaluation
 signals an index error.</p>
-<small>
-
+<p><small><small></p>
 <pre><code>   C2F← 32+9×÷∘5
    ∆F &#39;The temperature is {&quot;I2&quot; $ `⍵1}°C or {&quot;F5.1&quot; $ C2F `⍵1}°F&#39; (11 15 20)
 The temperature is 11°C or 51.8°F
@@ -690,8 +692,7 @@ The temperature is 11°C or 51.8°F
 elephants      elephants       elephants
 cats              cats              cats
 rhinoceroses  rhinoceroses  rhinoceroses</code></pre>
-</small>
-
+<p></small></small></p>
 <p>The f-string itself is available as <code>`⍵0</code>:</p>
 <small>
 
@@ -718,8 +719,8 @@ Current employee:  name↓     age↓.
                   John Smith  34</code></pre>
 </small>
 
-<p><code>%</code> is also the dyadic Above shortcut. Position decides:
-<code>%</code> with a right operand inside the field is Above;
+<p><code>%</code> is also the dyadic Above (`A) shortcut. Position
+decides: <code>%</code> with a right operand inside the field is Above;
 <code>%</code> as the final non-space character is a vertical
 self-documenting field.</p>
 <h2 id="shortcuts">Shortcuts</h2>
@@ -764,7 +765,7 @@ string in <code>⍵</code>. Default: a comma every 3 digits.</td>
 <td>Date-time</td>
 <td><code>[⍺]`T ⍵</code></td>
 <td>Format <code>⎕TS</code>-style timestamp(s) <code>⍵</code> with
-<code>1200⌶</code> template <code>⍺</code>, default
+<em>string</em> template <code>⍺</code>, default
 <code>'%ISO%'</code>.</td>
 </tr>
 <tr>
@@ -904,14 +905,16 @@ is unavailable, the URL is invalid, or the URL cannot be found.</p></li>
 </ul>
 <small>
 
-<pre><code>   ∆F &#39;{r← ⊃⌽⎕VFI ∊&quot; &quot;,¨`G &quot;https://www.random.org/integers/?num=10&amp;min=0&amp;max=9&amp;col=1&amp;base=10&amp;format=plain&amp;rnd=new&quot; ⋄ &quot;Nums:&quot;,r,&quot; Ave:&quot;,(+/÷≢) r}&#39;
-Nums: 4 9 6 5 9 8 9 1 5 7  Ave: 6.3</code></pre>
+<pre><code> ⍝ Show the first 2 lines at dyalog.com
+   ∆F&#39;{ ∊&quot; &quot;,⍨¨2↑ `G &quot;www.dyalog.com&quot;}&#39;
+The tool of thought for software solutions      </code></pre>
   </small>
 
-<p>(The numbers, of course, differ on every call.)</p>
 <ul>
-<li><p><strong>Justify</strong> (<code>`J</code>) rearranges the blanks
-within each row of <code>⎕FMT ⍵</code>; it does not change the width.
+<li><p><strong>Justify</strong> (<code>`J</code>) justifies each row of
+<code>⎕FMT ⍵</code>, depending on the left argument: if <code>"R"</code>
+or <code>1</code>, it right justifies; if <code>"L"</code> or
+<code>¯1</code>, jusifies left; if <code>0</code>, it centers the text.
 Numbers are shown with maximum print precision. An invalid left argument
 signals a domain error.</p></li>
 <li><p><strong>Quote</strong> (<code>`Q</code>) distinguishes character

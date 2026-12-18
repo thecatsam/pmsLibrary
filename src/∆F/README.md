@@ -450,7 +450,7 @@ in `{(`B ⍳`⍵1) % `B ⍳`⍵2}` or `{%/ `B∘⍳¨ `⍵1 `⍵2}`.
 | `` `A ``, `%` | Above | `[⍺] % ⍵` | Centre `⍺` above `⍵`. Omitted `⍺` is a blank line. |
 | `` `B `` | Box | `` [⍺]`B ⍵ `` | Box `⍵`, including scalars and vectors. Optional `⍺` is passed to Dyalog's `disp`. |
 | `` `C `` | Commas | `` [⍺]`C ⍵ `` | Insert separators into the integer part of each number or numeric string in `⍵`. Default: a comma every 3 digits. |
-| `` `D ``, `` `T `` | Date-time | `` [⍺]`T ⍵ `` | Format `⎕TS`-style timestamp(s) `⍵` with `1200⌶` template `⍺`, default `'%ISO%'`. |
+| `` `D ``, `` `T `` | Date-time | `` [⍺]`T ⍵ `` | Format `⎕TS`-style timestamp(s) `⍵` with *string* template `⍺`, default `'%ISO%'`. |
 | `` `F ``, `$` | Format | `[⍺] $ ⍵` | Exactly `[⍺] ⎕FMT ⍵`. |
 | `` `G `` | GetUrl | `` [⍺]`G ⍵ `` | Fetch the text at URL `⍵`. `⍺=1` (default): cleaned text as a vector of lines. `⍺=0`: raw text. |
 | `` `J `` | Justify | `` [⍺]`J ⍵ `` | Justify each row of `⍵` left (`'L'` or `¯1`, the default), centre (`'C'` or `0`), or right (`'R'` or `1`). |
