@@ -1,15 +1,14 @@
 ﻿GitPublish arg
 ⍝ Minimal mode...
   ;lib;srcL;dstL;pandoc;B;C;R
-  ; Earlier; FilesOnly; BaseName 
+  ; Precedes; BaseName 
 
 lib←'/Users/petermsiegel/MyDyalogLibrary/'
 srcL←lib,'pmsLibrary/'
 
 pandoc←'/opt/homebrew/Cellar/pandoc/3.14/bin/pandoc '
 
- Earlier ← {  ~∧/⎕NEXISTS ⍺ ⍵: 0 ⋄ >/ 13 ⎕NINFO ⍺ ⍵ }
- FilesOnly ← { names types ← 0 1 (⎕NINFO⍠1) ⍵,'/*' ⋄ (types=2)/names }
+ Precedes ← { ∧/⎕NEXISTS ⍺ ⍵: </ 13 ⎕NINFO ⍺ ⍵ ⋄ 0  }
  BaseNames ← {
     names types ← 0 1 (⎕NINFO⍠1) ⍵,'/*'
     ∊¨1∘↓¨ ⎕NPARTS (types=2)/names
@@ -27,24 +26,45 @@ pandoc←'/opt/homebrew/Cellar/pandoc/3.14/bin/pandoc '
     ⎕←' EXCEPT to generate the README.html from README.md'
     B 2
 
-    ⎕←'Generating ∆F/README.html from ∆F/README.md'
-    C pandoc,'-f gfm -t html5 -s ∆F/README.md -o ∆F/README.html'
-    B 2
-
     ⎕←'Copying ∆F into the f-string library'
     ⎕←'Lib: ',lib
 
     B 1
-    C'cp  ',srcL,'src/∆F/*',' ',dstL,'∆F'
-    C'cp  ',srcL,'src/∆F.dyalog',' ',dstL,'∆F.dyalog'
-    C'cp  ',srcL,'src/∆F/README.md',' ',dstL
-    B 2
+    :FOR base :IN BaseNames srcL,'src/∆F'
+        :IF 1∊ 'html'⍷⎕C base  ⍝ handled separately
+            :CONTINUE
+        :EndIf 
+        in← srcL,'src/∆F/',base 
+        ut← dstL,'∆F',base 
+        :IF in Precedes ut 
+            ⎕←'Up to date: ', base 
+        :Else 
+            ⎕CMD 'cp ',in,' ',ut 
+            ⎕← '*** Updated:    ',base 
+         :EndIf 
+     :EndFor 
+      :IF (in← srcL,'∆F/README.md') Precedes (ut← srcL,'∆F/README.html')
+          ⎕← 'Up to date: README.html'
+     :Else 
+        C pandoc,'-f gfm -t html5 -s ∆F/README.md -o ∆F/README.html' 
+         ⎕←'Generating    README.html from ∆F/README.md'
+         ⎕←'Generating ../README.html  from ∆F/README.md'
+        'cp ',in,' ',dstL,'/README.html'
+      :EndIf 
 
-    C'ls  -l ',dstL
-    B 1
-    C'ls  -l ',dstL,'∆F'
+     :IF (in← srcL,'∆F.dyalog') Precedes (ut← dstL,'∆F.dyalog')
+          ⎕← 'Up to date: ∆F.dyalog'
+     :Else 
+         ⎕CMD 'cp ',in,' ',ut
+         ⎕← '*** Updated:  ../∆F.dyalog'
+      :EndIf 
+      :IF (in← srcL,'src/README.md') Precedes (ut← dstL,'README.md')
+           ⎕←'Up to date: ../README.md'
+      :Else 
+          ⎕CMD 'cp ',in,' ',ut 
+          ⎕← '*** Updated: ../README.md'
+      :EndIf  
     B 2
-
     ''
 :ElseIf 'gmpz'≡arg
    dstL←lib
@@ -53,11 +73,11 @@ pandoc←'/opt/homebrew/Cellar/pandoc/3.14/bin/pandoc '
     :For base :IN BaseNames srcL,'src/gmpz'
         in← srcL,'src/gmpz/',base
         ut← dstL,'gmpz-apl/',base
-        :IF in Earlier ut 
+        :IF in Precedes ut 
+            ⎕← '    Up to date: ',base 
+        :Else 
            ⎕CMD 'cp ',in,' ',ut 
            ⎕← '*** Updated:    ',base 
-        :Else 
-           ⎕← '    Up to date: ',base 
         :EndIf 
     :EndFor 
       B 2
