@@ -1,0 +1,299 @@
+﻿:Namespace ViewMD
+    ⎕IO ← 1 ⋄ ⎕ML ← 1
+
+    ∇ ViewFile path;raw
+      ⍝ Entry point: accepts a file path (char vector) or raw Markdown lines (nested vector)
+      :If 1=|≡path
+          raw ← ⊃⎕NGET path 1
+      :Else
+          raw ← path
+      :EndIf
+      OpenInRIDE FormatMD raw
+    ∇
+
+    ∇ OpenInRIDE lines;ns;fn
+      ⍝ Wraps formatted lines in a temporary function and opens read-only in RIDE
+      ns ← ⎕NS ''
+      fn ← (⊂'MarkdownPreview') , lines
+      _ ← ns.⎕FX fn
+      (ns.⎕ED ⍠ ('ReadOnly' 1) ('EditName' 'Disallow')) 'MarkdownPreview'
+    ∇
+
+    ∇ out ← FormatMD lines;MAXW;inCode;inTbl;tblBuf;toc;line;trimmed;lvl;title;clean;codeLang
+      MAXW ← ⎕PW   ⍝ Target maximum text width (excluding '⍝ ' prefix)
+      lines ← CleanHTML¨ lines
+      toc ← BuildTOC lines
+      out ← ⍬
+      inCode ← 0 ⋄ inTbl ← 0 ⋄ tblBuf ← ⍬ ⋄ codeLang ← ''
+
+      :For line :In lines
+          trimmed ← Strip line
+
+          ⍝ 1. Handle Fenced Code Blocks (```)
+          :If '```' ≡ 3↑trimmed
+              :If inTbl
+                  out ,← RenderTable tblBuf ⋄ tblBuf ← ⍬ ⋄ inTbl ← 0
+              :EndIf
+              :If ~inCode
+                  inCode ← 1
+                  codeLang ← 3↓trimmed
+                  out ,← ⊂'⍝ ┌── Code',((0<≢codeLang)/' (',codeLang,')'),' ──────────────────────'
+                  out ,← ⊂':If 0'
+              :Else
+                  inCode ← 0
+                  out ,← ⊂':EndIf'
+                  out ,← ⊂'⍝ └───────────────────────────────────────'
+              :EndIf
+              :Continue
+          :EndIf
+
+          :If inCode
+              :If (⊂Strip codeLang)∊'' 'apl' 'dyalog'
+                  out ,← ⊂line
+              :Else
+                  out ,← ⊂'⍝   ',line
+              :EndIf
+              :Continue
+          :EndIf
+
+          ⍝ 2. Handle Markdown Tables (lines starting and ending with pipes)
+          :If (0<≢trimmed) ∧ ('|' = 1↑trimmed) ∧ ('|' = ¯1↑trimmed)
+              inTbl ← 1
+              tblBuf ,← ⊂trimmed
+              :Continue
+          :ElseIf inTbl
+              out ,← RenderTable tblBuf
+              tblBuf ← ⍬ ⋄ inTbl ← 0
+          :EndIf
+
+          ⍝ 3. Handle [TOC] placeholder
+          :If (⊂trimmed) ∊ '[TOC]' '[[_TOC_]]'
+              out ,← toc
+              :Continue
+          :EndIf
+
+          ⍝ 4. Handle Headings (#, ##, ###, ...)
+          :If '#' = 1↑trimmed
+              lvl ← +/∧\'#'=trimmed
+              title ← StripInline Strip lvl↓trimmed
+              :If lvl = 1
+                  out ,← ⊂''
+                  out ,← ⊂'⍝ ╔═',((≢title)⍴'═'),'═╗'
+                  out ,← ⊂'⍝ ║ ',title,' ║'
+                  out ,← ⊂'⍝ ╚═',((≢title)⍴'═'),'═╝'
+              :ElseIf lvl = 2
+                  out ,← ⊂''
+                  out ,← ⊂'⍝ ▸ ',title
+                  out ,← ⊂'⍝ ',(2+≢title)⍴'─'
+              :Else
+                  out ,← ⊂'⍝ ',((lvl-2)⍴'  '),'▪ ',title
+              :EndIf
+              :Continue
+          :EndIf
+
+          ⍝ 5. Handle Horizontal Rules (---, ***, ___)
+          :If (3≤≢trimmed) ∧ (∧/trimmed∊'-*_ ') ∧ (3≤+/trimmed∊'-*_')
+              out ,← ⊂'⍝ ',MAXW⍴'─'
+              :Continue
+          :EndIf
+
+          ⍝ 6. Handle Blockquotes (>) with hanging wrap
+          :If '>' = 1↑trimmed
+              clean ← StripInline Strip 1↓trimmed
+              out ,← ('⍝ ┃ ' '⍝ ┃ ') WrapText MAXW clean
+              :Continue
+          :EndIf
+
+          ⍝ 7. Handle Unordered Lists (-, *, +) with hanging wrap
+          :If (2≤≢trimmed) ∧ ('- '≡2↑trimmed) ∨ ('* '≡2↑trimmed) ∨ ('+ '≡2↑trimmed)
+              clean ← StripInline 2↓trimmed
+              out ,← ('⍝   • ' '⍝     ') WrapText MAXW clean
+              :Continue
+          :EndIf
+
+          ⍝ 8. Normal Paragraph / Blank Line with word wrap
+          :If 0 = ≢trimmed
+              out ,← ⊂''
+          :Else
+              out ,← ('⍝ ' '⍝ ') WrapText MAXW (StripInline trimmed)
+          :EndIf
+      :EndFor
+
+      :If inTbl
+          out ,← RenderTable tblBuf
+      :EndIf
+      :If inCode
+          out ,← ⊂':EndIf'
+      :EndIf
+
+      ⍝ Prepend Auto-TOC if no explicit [TOC] marker was found and headings exist
+      :If (~∨/(Strip¨lines)∊'[TOC]' '[[_TOC_]]') ∧ (0<≢toc)
+          out ← toc , (⊂'') , out
+      :EndIf
+    ∇
+
+    ∇ wrapped ← prefixes WrapText args;p1;p2;width;txt;avail;words;cur;w;first
+      ⍝ Word-wraps txt to width, prepending p1 to line 1 and p2 to continuation lines
+      (p1 p2) ← prefixes
+      (width txt) ← args
+      avail ← 20⌈width - ≢p1
+      words ← ' ' (≠⊆⊢) txt
+      :If 0 = ≢words
+          wrapped ← ⊂p1
+          :Return
+      :EndIf
+      wrapped ← ⍬ ⋄ cur ← '' ⋄ first ← 1
+      :For w :In words
+          :If 0 = ≢cur
+              cur ← w
+          :ElseIf avail ≥ (≢cur) + 1 + ≢w
+              cur ,← ' ',w
+          :Else
+              wrapped ,← ⊂((1+first)⊃p2 p1),cur
+              first ← 0
+              avail ← 20⌈width - ≢p2
+              cur ← w
+          :EndIf
+      :EndFor
+      :If 0 < ≢cur
+          wrapped ,← ⊂((1+first)⊃p2 p1),cur
+      :EndIf
+    ∇
+
+    ∇ toc ← BuildTOC lines;inCode;line;t;lvl;title;items;i;n;prefix
+      ⍝ Extracts H1-H3 headings outside code blocks into a formatted box TOC
+      toc ← ⍬ ⋄ items ← ⍬ ⋄ inCode ← 0
+      :For line :In lines
+          t ← Strip line
+          :If '```' ≡ 3↑t
+              inCode ← ~inCode
+          :ElseIf (~inCode) ∧ ('#' = 1↑t)
+              lvl ← +/∧\'#'=t
+              :If lvl ≤ 3
+                  title ← StripInline Strip lvl↓t
+                  items ,← ⊂lvl title
+              :EndIf
+          :EndIf
+      :EndFor
+
+      n ← ≢items
+      :If n = 0 ⋄ :Return ⋄ :EndIf
+
+      toc ,← ⊂'⍝ ┌── TABLE OF CONTENTS ──────────────────'
+      :For i :In ⍳n
+          (lvl title) ← i⊃items
+          prefix ← (1+i=n)⊃'├─ ' '└─ '
+          toc ,← ⊂'⍝ │ ',((lvl-1)⍴'  '),prefix,title
+      :EndFor
+      toc ,← ⊂'⍝ └───────────────────────────────────────'
+    ∇
+
+    ∇ box ← RenderTable rows;parsed;isSep;data;ncols;cells;widths;padRow;top;mid;bot
+      ⍝ Converts Markdown pipe rows into an aligned Unicode box-drawing table
+      box ← ⍬
+      :If 0 = ≢rows ⋄ :Return ⋄ :EndIf
+
+      ⍝ Split each row on unescaped '|' outside backticks, then unescape '\|' -> '|'
+      parsed ← {
+          r ← 1↓¯1↓⍵
+          esc ← ¯1↓0,r='\'
+          inCode ← ≠\ (r='`') ∧ ~esc
+          pipes ← (r='|') ∧ (~esc) ∧ (~inCode)
+          cells ← 1↓¨ (1,pipes) ⊂ '|',r
+          cells ← {('\\\|' ⎕R '|') ⍵}¨ cells
+          StripInline¨ Strip¨ cells
+      }¨ rows
+
+      ⍝ Identify separator rows like | :--- | :---: |
+      isSep ← {∧/(∊⍵)∊'-: '}¨ parsed
+      data ← (~isSep)/parsed
+      :If 0 = ≢data ⋄ :Return ⋄ :EndIf
+
+      ⍝ Normalize column count across all rows (always keep widths as a vector)
+      ncols ← ⌈/≢¨data
+      data ← {ncols↑⍵,ncols⍴⊂''}¨ data
+      cells ← (≢data) ncols ⍴ ⊃,/data
+      widths ← ,⌈⌿≢¨cells
+
+      padRow ← {
+          padded ← widths {⍺↑⍵,⍺⍴' '}¨ ⍵
+          '⍝ │ ',(⊃{⍺,' │ ',⍵}/padded),' │'
+      }
+
+      top ← '⍝ ┌─',(⊃{⍺,'─┬─',⍵}/{⍵⍴'─'}¨widths),'─┐'
+      mid ← '⍝ ├─',(⊃{⍺,'─┼─',⍵}/{⍵⍴'─'}¨widths),'─┤'
+      bot ← '⍝ └─',(⊃{⍺,'─┴─',⍵}/{⍵⍴'─'}¨widths),'─┘'
+
+      box ,← ⊂top
+      box ,← ⊂padRow 1⊃data
+      :If 1 < ≢data
+          box ,← ⊂mid
+          box ,← padRow¨ 1↓data
+      :EndIf
+      box ,← ⊂bot
+    ∇
+
+    ∇ s ← CleanHTML s;pairs;e;v
+      ⍝ Replaces structural HTML tags with spaces and decodes named + numeric HTML entities
+      s ← '<br\s*/?>' ⎕R ' ' ⍠ 'IC' 1 ⊢ s
+      s ← '</(p|div|li|tr|h[1-6])>' ⎕R ' ' ⍠ 'IC' 1 ⊢ s
+      s ← '<[^>]+>' ⎕R '' ⊢ s
+
+      pairs ← ↑(
+          '&nbsp;'         ' '  ⋄ '&ensp;'         ' '
+          '&emsp;'         ' '  ⋄ '&thinsp;'       ' '
+          '&mdash;'        '—'  ⋄ '&ndash;'        '–'
+          '&hellip;'       '…'  ⋄ '&bull;'         '•'
+          '&lsquo;'        '‘'  ⋄ '&rsquo;'        '’'
+          '&ldquo;'        '“'  ⋄ '&rdquo;'        '”'
+          '&laquo;'        '«'  ⋄ '&raquo;'        '»'
+          '&VerticalLine;' '|'  ⋄ '&verbar;'       '|'
+          '&ast;'          '*'  ⋄ '&lowbar;'       '_'
+          '&grave;'        '`'  ⋄ '&tilde;'        '~'
+          '&rarr;'         '→'  ⋄ '&larr;'         '←'
+          '&uarr;'         '↑'  ⋄ '&darr;'         '↓'
+          '&harr;'         '↔'  ⋄ '&rArr;'         '⇒'
+          '&lArr;'         '⇐'  ⋄ '&uArr;'         '⇑'
+          '&dArr;'         '⇓'  ⋄ '&hArr;'         '⇔'
+          '&le;'           '≤'  ⋄ '&ge;'           '≥'
+          '&ne;'           '≠'  ⋄ '&equiv;'        '≡'
+          '&asymp;'        '≈'  ⋄ '&plusmn;'       '±'
+          '&times;'        '×'  ⋄ '&divide;'       '÷'
+          '&minus;'        '−'  ⋄ '&radic;'        '√'
+          '&infin;'        '∞'  ⋄ '&sum;'          '∑'
+          '&prod;'         '∏'  ⋄ '&isin;'         '∈'
+          '&notin;'        '∉'  ⋄ '&cap;'          '∩'
+          '&cup;'          '∪'  ⋄ '&sub;'          '⊂'
+          '&sup;'          '⊃'  ⋄ '&and;'          '∧'
+          '&or;'           '∨'  ⋄ '&not;'          '¬'
+          '&forall;'       '∀'  ⋄ '&exist;'        '∃'
+          '&empty;'        '∅'  ⋄ '&deg;'          '°'
+          '&copy;'         '©'  ⋄ '&reg;'          '®'
+          '&trade;'        '™'  ⋄ '&sect;'         '§'
+          '&lt;'           '<'  ⋄ '&gt;'           '>'
+          '&quot;'         '"'  ⋄ '&apos;'         ''''
+          '&amp;'          '&'
+      )
+
+      :For (e v) :In ↓pairs
+          s ← e ⎕R v ⊢ s
+      :EndFor
+
+      ⍝ Decode decimal (&#8212;) and hex (&#x2014;) numeric entities
+      s ← '&#(\d+);' ⎕R {⎕UCS ⍎2↓¯1↓⍵.Match} ⊢ s
+      s ← '&#x([0-9a-fA-F]+);' ⎕R {⎕UCS 16⊥¯1+'0123456789ABCDEF'⍳⎕C 3↓¯1↓⍵.Match} ⍠ 'IC' 1 ⊢ s
+    ∇
+
+    ∇ s ← StripInline s
+      ⍝ Strips Markdown inline emphasis/link syntax, escapes, and HTML entities
+      s ← '!\[([^\]]*)\]\([^\)]+\)' ⎕R '[Image: \1]' ⊢ s
+      s ← '\[([^\]]+)\]\(([^\)]+)\)' ⎕R '\1 (\2)' ⊢ s
+      s ← '(\*\*|__)(.*?)\1' ⎕R '\2' ⊢ s
+      s ← '(\*|_)(.*?)\1' ⎕R '\2' ⊢ s
+      s ← '`([^`]+)`' ⎕R '''\1''' ⊢ s
+      s ← '\\([\\`*_{}\[\]()#+\-.!|])' ⎕R '\1' ⊢ s
+      s ← CleanHTML s
+    ∇
+
+    Strip ← {('^[ \t]+|[ \t]+$' ⎕R '') ⍵}
+:EndNamespace
