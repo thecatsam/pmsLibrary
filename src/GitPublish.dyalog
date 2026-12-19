@@ -35,7 +35,7 @@ pandoc←'/opt/homebrew/Cellar/pandoc/3.14/bin/pandoc '
             :CONTINUE
         :EndIf 
         in← srcL,'src/∆F/',base 
-        ut← dstL,'∆F',base 
+        ut← dstL,'∆F/',base 
         :IF in Precedes ut 
             ⎕←'Up to date: ', base 
         :Else 
@@ -48,8 +48,7 @@ pandoc←'/opt/homebrew/Cellar/pandoc/3.14/bin/pandoc '
      :Else 
         C pandoc,'-f gfm -t html5 -s ∆F/README.md -o ∆F/README.html' 
          ⎕←'Generating    README.html from ∆F/README.md'
-         ⎕←'Generating ../README.html  from ∆F/README.md'
-        'cp ',in,' ',dstL,'/README.html'
+        'cp ',ut,' ',dstL,'∆F/README.html'
       :EndIf 
 
      :IF (in← srcL,'∆F.dyalog') Precedes (ut← dstL,'∆F.dyalog')
@@ -58,7 +57,7 @@ pandoc←'/opt/homebrew/Cellar/pandoc/3.14/bin/pandoc '
          ⎕CMD 'cp ',in,' ',ut
          ⎕← '*** Updated:  ../∆F.dyalog'
       :EndIf 
-      :IF (in← srcL,'src/README.md') Precedes (ut← dstL,'README.md')
+      :IF (in← srcL,'src/∆F/README.md') Precedes (ut← dstL,'README.md')
            ⎕←'Up to date: ../README.md'
       :Else 
           ⎕CMD 'cp ',in,' ',ut 
