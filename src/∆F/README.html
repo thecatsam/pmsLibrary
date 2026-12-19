@@ -189,13 +189,15 @@
 <body>
 <h1 id="f-formatted-string-literals-for-dyalog-apl">∆F: Formatted String
 Literals for Dyalog APL</h1>
-<p><strong>∆F</strong> (version 0.4.5) interprets <em>f-strings</em>,
-character vectors mixing literal text with embedded APL code fields. It
-evaluates the fields in the caller's environment, formats each field as
-a two-dimensional block, aligns the blocks at the top, pads shorter
-blocks with spaces underneath, and catenates them left to right into a
-single character matrix. <strong>∆F</strong> is inspired by Python
-f-strings, but comes with an APL array style and syntax.</p>
+<p><strong>∆F</strong> (version 0.4.5) is a tool that interprets APL
+<em>f-strings</em>, character vectors that mix multi-line literal text
+with embedded code, variables, and formatting instructions. It evaluates
+code in the caller's environment and formats each text, code, or spacing
+sequence (a <em>field</em>) as a two-dimensional block, aligns the
+blocks, and catenates them left to right into a single character matrix.
+Special <em>shortcuts</em> are available to handle boxing, dates and
+times, numerical formatting, and more. <strong>∆F</strong> is inspired
+by Python f-strings, but comes with an APL array style and syntax.</p>
 <p><strong>∆F</strong> is <code>⎕IO</code>- and
 <code>⎕ML</code>-independent; the examples below use <code>⎕IO←0</code>
 and <code>⎕ML←1</code>, but you can use whatever you wish.</p>
@@ -664,14 +666,13 @@ synonym for <code>`⍵</code> in every form.</p>
 <tr>
 <td><code>`⍵dd</code> or <code>⍹dd</code></td>
 <td>The <code>dd</code>-th argument after the f-string, i.e.
-<code>(⍵⊃⍨ dd+⎕IO)</code>. <code>dd</code> is a non-negative
-integer.</td>
+<code>(dd+⎕IO)⊃⍵</code>. <code>dd</code> is a non-negative integer,
+independent of index origin.</td>
 </tr>
 <tr>
 <td><code>`⍵</code> or <code>⍹</code></td>
-<td>The <em>next</em> argument: one more than the most recent omega
-expression to its left in the f-string, or argument 1 if there is
-none.</td>
+<td>The "next" argument: one more than the most recent omega expression
+to its left in the f-string, or argument 1 if there is none.</td>
 </tr>
 </tbody>
 </table>

@@ -1,10 +1,9 @@
 # ∆F: Formatted String Literals for Dyalog APL
 
-**∆F** (version 0.4.5) interprets *f-strings*, character vectors mixing literal
-text with embedded APL code fields. It evaluates the fields in the caller's
-environment, formats each field as a two-dimensional block, aligns the blocks
-at the top, pads shorter blocks with spaces underneath, and catenates them
-left to right into a single character matrix. 
+**∆F** (version 0.4.5) is a tool that interprets APL *f-strings*, character vectors that mix multi-line literal
+text with embedded code, variables, and formatting instructions. It evaluates code in the caller's
+environment and formats each text, code, or spacing sequence (a *field*) as a two-dimensional block, aligns the blocks, and catenates them
+left to right into a single character matrix. Special *shortcuts* are available to handle boxing, dates and times, numerical formatting, and more.
 **∆F** is inspired by Python f-strings, but comes with an APL array style and syntax.
 
 **∆F** is `⎕IO`- and `⎕ML`-independent; the examples below use `⎕IO←0` and `⎕ML←1`, but you can use whatever you wish.
@@ -376,8 +375,8 @@ Omega shortcuts select arguments after the f-string, independently of
 | Form | Meaning |
 | --- | --- |
 | `` `⍵0 `` or `⍹0` | The f-string itself. Explicit only. |
-| `` `⍵dd `` or `⍹dd` | The `dd`-th argument after the f-string, i.e. `(⍵⊃⍨ dd+⎕IO)`. `dd` is a non-negative integer. |
-| `` `⍵ `` or `⍹` | The *next* argument: one more than the most recent omega expression to its left in the f-string, or argument 1 if there is none. |
+| `` `⍵dd `` or `⍹dd` | The `dd`-th argument after the f-string, i.e. `(dd+⎕IO)⊃⍵`. `dd` is a non-negative integer, independent of index origin. |
+| `` `⍵ `` or `⍹` | The "next" argument: one more than the most recent omega expression to its left in the f-string, or argument 1 if there is none. |
 
 Omega expressions are counted textually, left to right across the whole
 f-string, including inside nested dfns. An explicit `` `⍵5 `` sets the
