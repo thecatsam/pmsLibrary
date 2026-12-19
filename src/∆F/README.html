@@ -189,15 +189,16 @@
 <body>
 <h1 id="f-formatted-string-literals-for-dyalog-apl">∆F: Formatted String
 Literals for Dyalog APL</h1>
-<p><strong>∆F</strong> (version 0.4.5) is a tool that interprets APL
-<em>f-strings</em>, character vectors that mix multi-line literal text
+<p><strong>∆F</strong> (version 0.5.1) is a tool that interprets APL
+<em>f-strings</em>— character vectors that mix multiline literal text
 with embedded code, variables, and formatting instructions. It evaluates
 code in the caller's environment and formats each text, code, or spacing
 sequence (a <em>field</em>) as a two-dimensional block, aligns the
 blocks, and catenates them left to right into a single character matrix.
 Special <em>shortcuts</em> are available to handle boxing, dates and
-times, numerical formatting, and more. <strong>∆F</strong> is inspired
-by Python f-strings, but comes with an APL array style and syntax.</p>
+times, numerical formatting, and more (using Dyalog utilities).
+<strong>∆F</strong> is inspired by Python f-strings, but comes with an
+APL array style and syntax.</p>
 <p><strong>∆F</strong> is <code>⎕IO</code>- and
 <code>⎕ML</code>-independent; the examples below use <code>⎕IO←0</code>
 and <code>⎕ML←1</code>, but you can use whatever you wish.</p>
@@ -235,7 +236,9 @@ For n=1, n×Pi=3.141592653589793
 
 <p>Multiline text is built with the newline escape <code>`◇</code>.
 Space fields such as <code>{ }</code> keep adjacent multiline fields in
-their own rectangles:</p>
+their own rectangles. Double quotes (<code>"like these"</code>) create
+character strings inside code fields, which look just like APL
+<em>dfns</em>:</p>
 <small>
 
 <pre><code>   ∆F &#39;Cats`◇Elephants`◇Monkeys{ }like`◇enjoy`◇eat{ }{&quot;toys.`◇tv.`◇fruit.&quot;}&#39;
@@ -244,9 +247,9 @@ Elephants enjoy tv.
 Monkeys   eat   fruit.</code></pre>
 </small>
 
-<p><code>$</code> is a shortcut for <code>⎕FMT</code>. Arguments after
-the f-string are referenced with omega shortcuts such as
-<code>`⍵1</code> and <code>`⍵2</code>:</p>
+<p><code>$</code> is a shortcut for <code>⎕FMT</code>.
+<strong>∆F</strong> arguments after the f-string are referenced with
+omega shortcuts such as <code>`⍵1</code> and <code>`⍵2</code>:</p>
 <small>
 
 <pre><code>   ∆F &#39;For n={ ⍪`⍵2 }, n×Pi={ `⍵1 $ ○`⍵2 }&#39; &#39;F7.5&#39; (1 2 3)
@@ -256,9 +259,9 @@ For n=1, n×Pi=3.14159
 </small>
 
 <p>The box shortcut <code>`B</code> boxes one field; the
-<code>box</code> option boxes every field. A code field ending in
-<code>↓</code> is self-documenting: its source is shown above its
-value.</p>
+<code>box</code> option (to <strong>∆F</strong>) boxes every field. A
+code field ending in <code>↓</code> is self-documenting: its source is
+shown above its value.</p>
 <small>
 
 <pre><code>   names←  ⍪&#39;Ted&#39; &#39;Mary&#39; &#39;Sam&#39;
@@ -278,7 +281,8 @@ demand, by default from <code>./MyDyalogLib</code>, then the
 <code>dfns</code> workspace, then <code>./</code>:</p>
 <small>
 
-<pre><code>   ∆F &#39;{ £.hex 57005 48879 51966}&#39;
+<pre><code>⍝  Call hex from the dfns workspace.
+   ∆F &#39;{ £.hex 57005 48879 51966}&#39;
  dead  beef  cafe</code></pre>
 </small>
 

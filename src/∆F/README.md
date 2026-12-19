@@ -1,6 +1,6 @@
 # ∆F: Formatted String Literals for Dyalog APL
 
-**∆F** (version 0.5.1) is a tool that interprets APL *f-strings**&mdash; character vectors that mix multiline literal
+**∆F** (version 0.5.1) is a tool that interprets APL *f-strings*&mdash; character vectors that mix multiline literal
 text with embedded code, variables, and formatting instructions. It evaluates code in the caller's
 environment and formats each text, code, or spacing sequence (a *field*) as a two-dimensional block, aligns the blocks, and catenates them
 left to right into a single character matrix. Special *shortcuts* are available to handle boxing, dates and times, numerical formatting, and more (using Dyalog utilities).
