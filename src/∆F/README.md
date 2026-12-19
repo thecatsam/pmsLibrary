@@ -1,9 +1,9 @@
 # ∆F: Formatted String Literals for Dyalog APL
 
-**∆F** (version 0.4.5) is a tool that interprets APL *f-strings*, character vectors that mix multi-line literal
+**∆F** (version 0.5.1) is a tool that interprets APL *f-strings**&mdash; character vectors that mix multiline literal
 text with embedded code, variables, and formatting instructions. It evaluates code in the caller's
 environment and formats each text, code, or spacing sequence (a *field*) as a two-dimensional block, aligns the blocks, and catenates them
-left to right into a single character matrix. Special *shortcuts* are available to handle boxing, dates and times, numerical formatting, and more.
+left to right into a single character matrix. Special *shortcuts* are available to handle boxing, dates and times, numerical formatting, and more (using Dyalog utilities).
 **∆F** is inspired by Python f-strings, but comes with an APL array style and syntax.
 
 **∆F** is `⎕IO`- and `⎕ML`-independent; the examples below use `⎕IO←0` and `⎕ML←1`, but you can use whatever you wish.
@@ -41,7 +41,7 @@ For n=1, n×Pi=3.141592653589793
 </small>
 
 Multiline text is built with the newline escape `` `◇ ``. Space fields such
-as `{ }` keep adjacent multiline fields in their own rectangles:
+as `{ }` keep adjacent multiline fields in their own rectangles. Double quotes (`"like these"`) create character strings inside code fields, which look just like APL *dfns*:
 
 <small>
 
@@ -53,7 +53,7 @@ Monkeys   eat   fruit.
 ```
 </small>
 
-`$` is a shortcut for `⎕FMT`. Arguments after the f-string are referenced
+`$` is a shortcut for `⎕FMT`. **∆F** arguments after the f-string are referenced
 with omega shortcuts such as `` `⍵1 `` and `` `⍵2 ``:
 
 <small>
@@ -66,7 +66,7 @@ For n=1, n×Pi=3.14159
 ```
 </small>
 
-The box shortcut `` `B `` boxes one field; the `box` option boxes every
+The box shortcut `` `B `` boxes one field; the `box` option (to **∆F**) boxes every
 field. A code field ending in `↓` is self-documenting: its source is shown
 above its value.
 
@@ -92,6 +92,7 @@ from `./MyDyalogLib`, then the `dfns` workspace, then `./`:
 <small>
 
 ```
+⍝  Call hex from the dfns workspace.
    ∆F '{ £.hex 57005 48879 51966}'
  dead  beef  cafe
 ```
