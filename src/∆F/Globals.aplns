@@ -1,7 +1,7 @@
-:Namespace  
-⍝  ∆FGlobals.aplns => nameless namespace
+﻿:Namespace  
+⍝  ∆FGlobals.aplns => nameless namespace    
 ⍝  =======================================================================
-⍝  GENERAL GLOBAL VARIABLES:
+⍝  GENERAL GLOBAL VARIABLES: 
 ⍝  These are treated as "installation-level" variables, not user-level variables.
 ⍝  Exported via ∆F.dyalog "loader" to FString via temp ns ⎕SE.∆F⍙Share.
 ⍝  See ∆F.dyalog for details.
@@ -17,8 +17,8 @@
     
     SRC_FI← '∆F/FString.aplns'                       ⍝  Typically, rendered as namespace FString as well
     ADD_∆F_TO_PATH←  1                               ⍝  If 1, adds FString to Dyalog ⎕PATH.
-    VERSION← 'v.0.4.5'                               ⍝  Version of ∆F package. Updated by ∆F_Publish.dyalog...
-⍝  Returns 20 if Dyalog 20, 19 if 19. (∆F package [now] requires Dyalog 20 or later)
+    VERSION← 'v.0.6.0'                               ⍝  Version of ∆F package. Updated via GitUpdate.dyalog 
+⍝  Returns 21 if Dyalog 21, 19 if 19. (∆F package [now] requires Dyalog 20 or later)
     APL_VERSION← ⊃⊃⌽'.'⎕VFI 1⊃'.' ⎕WG 'APLVersion' 
     
 ⍝  TRAP_ERRORS: If 0, turns off error trapping in ∆F utility.

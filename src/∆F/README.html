@@ -189,14 +189,14 @@
 <body>
 <h1 id="f-formatted-string-literals-for-dyalog-apl">∆F: Formatted String
 Literals for Dyalog APL</h1>
-<p><strong>∆F</strong> (version 0.5.1) is a tool that interprets APL
+<p><strong>∆F</strong> (version v.0.6.0) is a tool that interprets APL
 <em>f-strings</em>— character vectors that mix multiline literal text
 with embedded code, variables, and formatting instructions. It evaluates
 code in the caller's environment and formats each text, code, or spacing
 sequence (a <em>field</em>) as a two-dimensional block, aligns the
 blocks, and catenates them left to right into a single character matrix.
 Special <em>shortcuts</em> are available to handle boxing, dates and
-times, numerical formatting, and more (using Dyalog utilities).
+times, numerical formatting, and more, using Dyalog utilities.
 <strong>∆F</strong> is inspired by Python f-strings, but comes with an
 APL array style and syntax.</p>
 <p><strong>∆F</strong> is <code>⎕IO</code>- and
@@ -732,8 +732,8 @@ self-documenting field.</p>
 <p>Shortcuts are concise names for useful functions, valid in code
 fields outside quoted strings. They are ordinary APL functions under the
 covers: they can take left arguments, be composed, and be used with
-operators, as in <code>{(</code>B ⍳<code>⍵1) % </code>B
-⍳<code>⍵2}</code> or <code>{%/ </code>B∘⍳¨ <code>⍵1 </code>⍵2}`.</p>
+operators, as in <code>∆F'{(`B ⍳`⍵1) % `B ⍳`⍵2}' 10 11</code> or
+<code>∆F'{%/ `B∘⍳¨ `⍵1 `⍵2}' 10 11</code>.</p>
 <table>
 <thead>
 <tr>
@@ -880,12 +880,11 @@ each group on its own line.</p>
    ∆F &#39;The sun&#39;&#39;s core is at {`C sun_core}°C.&#39;
 The sun&#39;s core is at 15,000,000°C.</code></pre></li>
 <li><p><strong>Date-time</strong> (<code>`T</code>, alias
-<code>`D</code>) combines <code>⎕DT</code> and <code>1200⌶</code>. The
-right argument is one timestamp or several (for example a vector of
-timestamp vectors); trailing timestamp elements may be omitted and are
-treated as <code>0</code>. The left argument is a <code>1200⌶</code>
-template; see the Dyalog documentation for <code>1200⌶</code> for the
-template language.</p></li>
+<code>`D</code>) calls <code>⎕DT</code> on an APL timestamp. The right
+argument is one timestamp or several (for example a vector of timestamp
+vectors); trailing timestamp elements may be omitted and are treated as
+<code>0</code>. The left argument is a <code>⎕DT</code> template; see
+the Dyalog documentation for version 21.</p></li>
 </ul>
 <small>
 
@@ -989,7 +988,7 @@ wrapped text.</li>
 
 <h2 id="session-library">Session library</h2>
 <p><code>£</code> (alias <code>`L</code>) denotes a private namespace,
-<code>⎕SE.FString.userLibrary</code> when ∆F is loaded into
+<code>⎕SE.FString.userLibrary</code>, when ∆F is loaded into
 <code>⎕SE</code>, that persists for the APL session. Use it for
 utilities you want on hand in code fields, and for state that must
 survive between ∆F calls, without cluttering your own namespace.
@@ -1372,7 +1371,7 @@ take effect when ∆F is loaded. Edit that file and reload to change them.
 <tbody>
 <tr>
 <td><code>VERSION</code></td>
-<td><code>'v.0.4.5'</code></td>
+<td><code>'v.0.6.0'</code></td>
 <td>Package version.</td>
 </tr>
 <tr>
@@ -1495,14 +1494,15 @@ namespaces.</td>
 
 <h2 id="limitations-and-known-issues">Limitations and known issues</h2>
 <ul>
-<li><strong>Dyalog 20 or later is required.</strong> Keyword options and
-APL array notation parameters depend on it.</li>
+<li><strong>Dyalog 20 or later is required. (Version 21, if the Date or
+Time shortcut is used.)</strong> Keyword options and APL array notation
+parameters depend on it.</li>
 <li><strong>Reserved glyphs in code fields.</strong> Outside quoted
 strings, <code>$</code>, <code>%</code>, <code>£</code>, <code>⍹</code>,
 backtick sequences, and any enabled future-behaviour glyphs
 (<code>⍥</code>, <code>⊇</code>, <code>…</code>) always have their ∆F
-meanings. Enabling <code>⍥</code> in <code>FUTURES</code> replaces its
-standard Dyalog meaning inside code fields.</li>
+meanings. Enabling <code>⍥</code> in <code>FUTURES</code> (the default)
+replaces its standard Dyalog meaning inside code fields.</li>
 <li><strong>Cached calls do not rescan.</strong> Autoload is a scan-time
 side effect, so a cached call will not retry loading a library object
 that has since been deleted or replaced. Use <code>(cache: 0)</code> to
@@ -1518,7 +1518,7 @@ formatting, and informal interaction, not for bulk output in a hot
 loop.</li>
 </ul>
 <h2 id="copyright">Copyright</h2>
-<p>Copyright © 2025, 2026 Sam the Cat Foundation. ∆F version 0.5.0. All
+<p>Copyright © 2025, 2026 Sam the Cat Foundation. ∆F version 0.6.0. All
 rights reserved.</p>
 </body>
 </html>

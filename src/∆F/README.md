@@ -1,9 +1,9 @@
 # ∆F: Formatted String Literals for Dyalog APL
 
-**∆F** (version 0.5.1) is a tool that interprets APL *f-strings*&mdash; character vectors that mix multiline literal
+**∆F** (version v.0.6.0) is a tool that interprets APL *f-strings*&mdash; character vectors that mix multiline literal
 text with embedded code, variables, and formatting instructions. It evaluates code in the caller's
 environment and formats each text, code, or spacing sequence (a *field*) as a two-dimensional block, aligns the blocks, and catenates them
-left to right into a single character matrix. Special *shortcuts* are available to handle boxing, dates and times, numerical formatting, and more (using Dyalog utilities).
+left to right into a single character matrix. Special *shortcuts* are available to handle boxing, dates and times, numerical formatting, and more, using Dyalog utilities.
 **∆F** is inspired by Python f-strings, but comes with an APL array style and syntax.
 
 **∆F** is `⎕IO`- and `⎕ML`-independent; the examples below use `⎕IO←0` and `⎕ML←1`, but you can use whatever you wish.
@@ -443,7 +443,7 @@ a vertical self-documenting field.
 Shortcuts are concise names for useful functions, valid in code fields
 outside quoted strings. They are ordinary APL functions under the covers:
 they can take left arguments, be composed, and be used with operators, as
-in `{(`B ⍳`⍵1) % `B ⍳`⍵2}` or `{%/ `B∘⍳¨ `⍵1 `⍵2}`.
+in ```∆F'{(`B ⍳`⍵1) % `B ⍳`⍵2}' 10 11``` or ```∆F'{%/ `B∘⍳¨ `⍵1 `⍵2}' 10 11```.
 
 | Shortcut | Name | Syntax | Meaning |
 | --- | --- | --- | --- |
@@ -497,11 +497,11 @@ Notes on individual shortcuts:
   The sun's core is at 15,000,000°C.
   ```
 
-- **Date-time** (`` `T ``, alias `` `D ``) combines `⎕DT` and `1200⌶`. The
+- **Date-time** (`` `T ``, alias `` `D ``) calls `⎕DT` on an APL timestamp. The
   right argument is one timestamp or several (for example a vector of
   timestamp vectors); trailing timestamp elements may be omitted and are
-  treated as `0`. The left argument is a `1200⌶` template; see the Dyalog
-  documentation for `1200⌶` for the template language.
+  treated as `0`. The left argument is a `⎕DT` template; see the Dyalog
+  documentation for version 21.
 
 <small>
 
@@ -608,7 +608,7 @@ The tool of thought for software solutions
 
 ## Session library
 
-`£` (alias `` `L ``) denotes a private namespace, `⎕SE.FString.userLibrary`
+`£` (alias `` `L ``) denotes a private namespace, `⎕SE.FString.userLibrary`,
 when ∆F is loaded into `⎕SE`, that persists for the APL session. Use it for
 utilities you want on hand in code fields, and for state that must survive
 between ∆F calls, without cluttering your own namespace. Reloading ∆F
@@ -888,7 +888,7 @@ shows the current values.
 
 | Global | Default | Meaning |
 | --- | --- | --- |
-| `VERSION` | `'v.0.4.5'` | Package version. |
+| `VERSION` | `'v.0.6.0'` | Package version. |
 | `ADD_∆F_TO_PATH` | `1` | Prepend the `FString` namespace to `⎕PATH` at load time. |
 | `TRAP_ERRORS` | `1` | Wrap errors from ∆F with a `∆F` message prefix, preserving the error number. `0` lets raw errors through, which can help debugging. |
 | `VERBOSE_RUNTIME` | `0` | Default for the `verbose` option. |
@@ -914,12 +914,13 @@ shows the current values.
 
 ## Limitations and known issues
 
-- **Dyalog 20 or later is required.** Keyword options and APL array
+- **Dyalog 20 or later is required. (Version 21, if the Date or Time shortcut is used.)** 
+Keyword options and APL array
   notation parameters depend on it.
 - **Reserved glyphs in code fields.** Outside quoted strings, `$`, `%`,
   `£`, `⍹`, backtick sequences, and any enabled future-behaviour glyphs
   (`⍥`, `⊇`, `…`) always have their ∆F meanings. Enabling
-  `⍥` in `FUTURES` replaces its standard Dyalog meaning inside code fields.
+  `⍥` in `FUTURES` (the default) replaces its standard Dyalog meaning inside code fields.
 - **Cached calls do not rescan.** Autoload is a scan-time side effect, so
   a cached call will not retry loading a library object that has since
   been deleted or replaced. Use `(cache: 0)` to force a rescan.
@@ -933,4 +934,4 @@ shows the current values.
 
 ## Copyright
 
-Copyright © 2025, 2026 Sam the Cat Foundation. ∆F version 0.5.0. All rights reserved.
+Copyright © 2025, 2026 Sam the Cat Foundation. ∆F version 0.6.0. All rights reserved.

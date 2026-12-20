@@ -498,11 +498,7 @@
          obj← ('HTML' html) (s,⍨ ⊂'Size') (15 35,⍨ ⊂'Posn') ('Coord' 'ScaledPixel')   
          1 0⍴⍬⊣ html RenderHtml obj    
       }  
-      ShowSymbols← {
-         ↑(
-            ('  Special: "⍹£`"       ⍝⍝ ⍹:omega-underscore, £:libra(ry), `:escape') 
-         )
-      } 
+      ShowSymbols← { ↑ ('  Special: ⍹ £ `'  ⋄ '  Futures: ', FUTURES\⍨1 0⍴⍨ 2×≢FUTURES  ) } 
       ShowAll← {   
          ⎕← 'Symbols:'
          ⎕← ShowSymbols⍬
