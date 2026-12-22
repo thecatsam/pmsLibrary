@@ -118,6 +118,7 @@
               c∊ lb_rb: (pfx, c) ∇ w⊣ ûsr.brC+← -/c= lb_rb              ⍝ Inc/dec ûsr.brC as appropriate
               c∊ qtsL:  (pfx, a) ∇ w⊣ a w← ûsr CFQS c w                 ⍝ Process quoted string.
               c= dol:   (pfx, scF) ∇ w                                  ⍝ $ => ⎕FMT 
+              c= pct:   (pfx, scA) ∇ w                                  ⍝ % => Above 
               c= esc:   (pfx, a) ∇ w⊣ a w← ûsr CFEsc w                  ⍝ `⍵, `⋄, `A, `B, etc.
               c= omUs:  (pfx, a) ∇ w⊣ a w← ûsr CFOm w                   ⍝ ⍹, alias to `⍵ (see CFEsc).
               c= libra: (pfx, ûsr libUtils.LibAuto w) ∇ w               ⍝ £ library.
@@ -126,13 +127,13 @@
             ⍝           ⊇ Select / Sane Indexing / Last
               c∊ FUTURES: w ∇⍨ pfx, scCD scEl scSel c⊃⍨ cd el rsu⍳ c    
               ~c∊ selfDoc: ⎕SIGNAL êCfLogic                             ⍝ If guard true, CFBrk leaked unknown char.
-            ⍝  '→', '↓' or '%'. See if a "regular" char/shortcut or self-defining code field
-              ûsr.brC> 1: w ∇⍨ pfx, c scA⊃⍨ c= pct                      ⍝ internal dfn => not SDCF
+            ⍝  '→', '↓'. See if a "regular" char or self-defining code field (SDCF)
+              ûsr.brC> 1: w ∇⍨ pfx, c                       ⍝ internal dfn => not SDCF
                p← +/∧\' '=w
-              rb≠ ⊃p↓w:  w ∇⍨ pfx, c scA⊃⍨ c= pct                       ⍝ not CF-final '}' => not SDCF
+              rb≠ ⊃p↓w:  w ∇⍨ pfx, c                       ⍝ not CF-final '}' => not SDCF
             ⍝  SDCF: SELF-DEFINING CODE FIELD--
                cfLit← AplQt ûsr.cfBeg↑⍨ ûsr.cfL+ p                      ⍝ Put CF-literal in quotes
-               fmtr← scA scM⊃⍨ c='→'                                    ⍝ vert (↓ or %) or horiz. (→) SDCF?
+               fmtr← scA scM⊃⍨ c='→'                                    ⍝ vert (↓) or horiz. (→) SDCF?
                (cfLit, fmtr, CFDfn pfx) (w↓⍨ p+1)                       ⍝ ==> RETURN!
             }   
             
@@ -238,8 +239,8 @@
          cfBrkList,← cd rsu el/⍨ cd rsu el ∊ FUTURES
          tfBrkList← esc lb                 
          lb_rb← lb rb ⋄ om_omUs← om omUs ⋄ sp_sq← sp sq ⋄   esc_lb_rb← esc lb rb  
-      ⍝  self-doc code field chars →↓% (only on rhs of cf, ignoring blanks)
-         selfDoc← ra da pct                                    
+      ⍝  self-doc code field chars →↓ (only on rhs of cf, ignoring blanks)
+         selfDoc← ra da                                    
          
       ⍝  Error constants and fns
          Ê← { ⍺← 11 ⋄ ⊂'EN' ⍺,⍥⊂ 'Message' ⍵ }
@@ -444,11 +445,9 @@
    ⍝       '⍺' ∆F anything  OR  ∆F⍨'⍺
    ⍝ Special options (⍺).
    ⍝  Documented...
-   ⍝    ∘ ∇⍨'help' | ∇⍨'help-w[ide]'
-   ⍝      Displays the help information in standard (wide) format; returns (1 0⍴0).
-   ⍝    ∘ ∇⍨'help-n[arrow]'
-   ⍝      Displays the help information in narrow format; returns:  (1 0⍴⍬).
-   ⍝    ∘ ∇⍨'parms'
+   ⍝    ∘ ∇⍨'help'  
+   ⍝      Displays the help information; returns (1 0⍴0).
+    ⍝    ∘ ∇⍨'parms'
    ⍝      Resets and returns parameters for £, `L shortcuts in multi-line form.
    ⍝    ∘ ∇⍨'parms-c'
    ⍝      Resets parameters and returns active parameters for £, `L options in compact form.
@@ -480,7 +479,7 @@
         '*'      ≡   val: 1 0⍴⍬⊣ ⎕← ShowAll⍬
       ⍝ If pfx of <val> not 'help', option error.
         'help'   ≢ 4↑val: ⎕SIGNAL êOpt 
-      ⍝ help | help-n[arrow] | help-w[ide]
+      ⍝ help 
          CLoadHtml← {                                                   ⍝ Conditionally load help html file, i.e. if not already loaded...
            22:: ⎕SIGNAL êHelpFi 
            0= ⎕NC ⍵: ⊢⎕THIS.helpHtml← ⊃⎕NGET HELP_HTML_FI 
@@ -492,11 +491,10 @@
             ⍬⊣ 'htmlObj' ⎕WC 'HTMLRenderer',⍥⊆ ⍵ 
          }  
          html← CLoadHtml 'helpHtml' 
-      ⍝ Screen widths determined by help subtype (wide or narrow).
-      ⍝ Is val 'help-n[arrow]' or 'help[-wide]' (wide is default).
-         s← (900 1000) (900 1350)⊃⍨ ~'-n'(1∘∊⍷)val   
-         obj← ('HTML' html) (s,⍨ ⊂'Size') (15 35,⍨ ⊂'Posn') ('Coord' 'ScaledPixel')   
-         1 0⍴⍬⊣ html RenderHtml obj    
+         s← 900 850        ⍝ Screen size (h w)
+         p←  15  35        ⍝ Start posn'
+         obj← ('HTML' html) ('Size'⊂⍛, s) ('Posn'⊂⍛, p) ('Coord' 'ScaledPixel')   
+         1 0⍴⍬ ⊣ html RenderHtml obj   
       }  
       ShowSymbols← { ↑ ('  Special: ⍹ £ `'  ⋄ '  Futures: ', FUTURES\⍨1 0⍴⍨ 2×≢FUTURES  ) } 
       ShowAll← {   
