@@ -156,7 +156,7 @@ If you already know GMP's `mpz_*` functions, these six conventions explain every
 |<small><code>{c}←&nbsp;{base}&nbsp;c.Set&nbsp;b</code> | Overwrite `c` with `b`; returns `c`. `b` may be an *mpz*, APL integer/whole float (≤34 digits), string (in `base`, default `10`), or boolean vector (≥2 bits, two's complement). <small>`b` must be a string if `base` (`base∊`2…62) is specified.</small> |
 | <small><code>c←&nbsp;{dest}&nbsp;gmpz.Coerce&nbsp;b</code> | If `b` is an *mpz* object, sets `c← b` (`c` is an *alias* to `b`). Otherwise,if `dest` is omitted, creates a **new** *mpz* `c← gmpz.New0`, using `c← dest` instead (if defined). Gives `c` the value of `b`. |
 | <small><code>d←&nbsp;c.Copy</code> | `d` is an *mpz* copying *mpz* `c` (the expression `d← c` only aliases). <small>Equivalent to `d← gmpz.New c`.</small> |
-| <small><code>int←&nbsp;c.IntL</code> | `c` as a signed C `long` <small>(64-bit Unix, 32-bit Windows)</small>. Signals `badIntÊ` if out of range. |
+| <small><code>int←&nbsp;c.Int</code> | `c` as a signed C `long` <small>(64-bit Unix, 32-bit Windows)</small>. Signals `badIntÊ` if out of range. |
 | <code>int←&nbsp;c.IntDF</code> | `c` as an APL decimal float with ≤34 digits, *i.e.* in ±(10³⁴−1). Signals `badIntÊ` if larger. |
 | <small><code>ok&nbsp;int←&nbsp;c.VFI</code> | Returns `1 n` if `c` fits in 34 decimal digits as a **whole** number<small>, else `0 0`. The result may be a decimal float. Never errors.  (See `c.IntDF`)</small> |
 | <small><code>f←&nbsp;c.Float</code> | Approximate IEEE double (`mpz_get_d`, 53-bit precision). Signals `badIntÊ` if `>1024` bits. |
@@ -389,7 +389,7 @@ Public entry points trap internal failures and re-signal `⎕DMX` at your call s
 | `badInitÊ` | 11 | `malloc` or `mpz_init` failed |
 | `badAplÊ` | 11 | Non-integer/vector APL value, `>34` digits, even `b` in `Jacobi`, or base outside `2…62` |
 | `badObjÊ` | 11 | Invalid integer string or freed/null `gmpz` pointer |
-| `badIntÊ` | 11 | Too big for target APL type (`IntL`: C `long`; `IntDF`: 34 digits; `Float`: 1024 bits) |
+| `badIntÊ` | 11 | Too big for target APL type (`Int`: C `long`; `IntDF`: 34 digits; `Float`: 1024 bits) |
 | `badBitsÊ` | 11 | `Bits← ` or `ImportBits` received non-boolean data |
 | `frozLenÊ` | 11 | Object passed to `Thaw` failed a length, shape, or depth check |
 | `frozDRÊ` | 11 | Object passed to `Thaw` has an invalid data representation |
@@ -580,11 +580,11 @@ The table is the binding table `mpzTable` from the APL source. For further infor
 | `Gcd` | gcd |  | P P P |  |
 | `GcdU` | gcd_ui |  | P P UL |  |
 | `GetStr` | get_str |  | =0C[] I4 P | You provide buffer based on `SizeInBase`. Handles null termination automatically |
-| `GetU` | get_ui | U8 | P |  |
+| `GetU` | get_ui | UL | P | Return U8 on Mac, Linux; U4 on Windows.  |
 | `ImportU4` | import |  | P U8 I4 U8 I4 U8 <U4[] |  |
 | `ImportI4` | import |  | P U8 I4 U8 I4 U8 <I4[] |  |
 | `Init` | init |  | P | To zero (void) |
-| `GetI` | get_si | IL | P | Raw get; valid only if IntFits (see IntL) |
+| `GetI` | get_si | IL | P | Raw get; valid only if IntFits (see Int) |
 | `Invert` | invert | I4 | P P P | Modular inverse: rop = a^-1 mod m |
 | `FitsL` | fits_slong_p | I4 | P | mpz_fits_slong_p returns int, not I8 |
 | `Jacobi` | jacobi | I4 | P P | Jacobi symbol (a/b) -> returns -1, 0, 1 |
@@ -643,6 +643,7 @@ The table is the binding table `mpzTable` from the APL source. For further infor
 | `RandClear` | randclear |  | P* | Prefix \_\_gmp\_.<br>**ADVANCED USERS** |
 * **P** is a gmpz pointer *only*.
 * **P\*** is a random state object pointer *only*.
+* **UL** is our local descriptor for a U8 on Mac/Linux, U4 on Windows.
 
 <a id="licence"></a>
 

@@ -55,7 +55,7 @@
 ⍝    (e.g. c.Copy.SetBit 5). Only New/New0/Copy and the shy rem/st/rso results are new objects.
 ⍝    Create / Set    ⎕NEW gmpz [obj | (obj base)]    gmpz.New0    {base} gmpz.New obj    {base} c.Set b    c.Copy
 ⍝                    c.Thaw
-⍝    Value out       ⌷c   c.IntL   c.IntDF   c.VFI   c.Float   c.GetInBase n   {base} gmpz.Get b   c.Signum   c.ptr
+⍝    Value out       ⌷c   c.Int   c.IntDF   c.VFI   c.Float   c.GetInBase n   {base} gmpz.Get b   c.Signum   c.ptr
 ⍝                    c.Freeze
 ⍝    Size            c.StrLen   c.StrLenInBase n   c.BitLen
 ⍝    Arithmetic      {a} c.Add|Sub|Mul|Div|Gcd|Lcm b      rem← {a} c.DivRem b      m c.Res b
@@ -143,7 +143,7 @@
 ⍝    5.  Types (IsMpz, Int, Int Str, Bool)   13.  Comparison
 ⍝    6.  Construction, Set, Copy, Free       14.  Random: Rand, RandB, RandSeed
 ⍝    7.  Scratch objects and _Dyad_          15.  Statics initialisation (call)
-⍝    8.  Value access (⌷, IntL, IntDF,       16.  ∆Z operator
+⍝    8.  Value access (⌷, Int, IntDF,       16.  ∆Z operator
 ⍝        VFI, GetInBase, Get, sizes)
 ⍝
 ⍝  NOTES FOR MAINTAINERS
@@ -420,13 +420,13 @@
          'Gcd'         'gcd'            ''            'P P P'
          'GcdU'        'gcd_ui'         ''            'P P UL'
          'GetStr'      'get_str'        ''            '=0C[] I4 P' ⍝ Handle null termination automatically
-         'GetU'        'get_ui'         'U8'          'P'
+         'GetU'        'get_ui'         'UL'          'P'          ⍝ Returns U8 Unix/Mac, U4 Windows
          'ImportU4'    'import'         ''            'P U8 I4 U8 I4 U8 <U4[]'
          'ImportI4'    'import'         ''            'P U8 I4 U8 I4 U8 <I4[]'
          'Init'        'init'           ''            'P'      ⍝ To zero (void)
          'GetL'        'get_si'         'IL'          'P'      ⍝ Raw get; valid only if FitsL (see GetL)
          'Invert'      'invert'         'I4'          'P P P'  ⍝ Modular inverse: rop = a^-1 mod m (returns non-zero if exists)
-         'FitsL'     'fits_slong_p'   'I4'          'P'      ⍝ mpz_fits_slong_p returns int, not I8
+         'FitsL'       'fits_slong_p'   'I4'          'P'      ⍝ mpz_fits_slong_p returns int, not I8
          'Jacobi'      'jacobi'         'I4'          'P P'    ⍝ Jacobi symbol (a/b) -> returns -1, 0, 1
          'Lcm'         'lcm'            ''            'P P P'
          'LcmU'        'lcm_ui'         ''            'P P UL'
@@ -775,7 +775,7 @@
    ⍝:EndSection Support Operators
    
 ⍝ ───────────────────────────────────────────────────────────────────────────────
-   ⍝:Section Value Access: ⌷, ptr, Signum, IntL, IntDF, VFI, GetInBase, Get, sizes
+   ⍝:Section Value Access: ⌷, ptr, Signum, Int, IntDF, VFI, GetInBase, Get, sizes
    ⍝ ───────────────────────────────────────────────────────────────────────────────
    ⍝  Allow user access to the string form of the mpz.
    ⍝  If a is a gmpz object in APL, then
@@ -822,9 +822,9 @@
          si← ×1⌷ RAW.MemCpyI2 (0 0) ptr 8 
       ∇
       
-   ⍝  int← c.IntL  — c as a signed C long (64-bit on Unix; 32-bit on Windows), as an APL integer (visible).
+   ⍝  int← c.Int  — c as a signed C long (64-bit on Unix; 32-bit on Windows), as an APL integer (visible).
    ⍝                  Errors: badIntÊ if the value does not fit. (Use IntDF for up to 34 digits.)
-      ∇ int← IntL ; ⎕TRAP
+      ∇ int← Int ; ⎕TRAP
        :Access Public
          ⎕TRAP← ∆TRAP
          :If 0= RAW.FitsL ⍙ptr ⋄ ⎕SIGNAL badIntÊ ⋄ :EndIf  
@@ -1150,7 +1150,7 @@
        :Access Public
          ⎕TRAP← ∆TRAP
          :If IsMpz num
-            num← num.IntL                                      ⍝ Issues its own error, if needed!
+            num← num.Int                                      ⍝ Issues its own error, if needed!
          :ElseIf IsStr num
             ok num← ⎕VFI num
             :If (1≠≢ok) ∨ ~∧/ok ⋄ ⎕SIGNAL facBadÊ ⋄ :EndIf  

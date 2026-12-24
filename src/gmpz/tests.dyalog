@@ -230,12 +230,12 @@
          ('New/Set/Copy' ⋄ '≡' ⋄ 'x← ⎕NEW gmpz 5 ⋄ ⌷x.Set x'                     ⋄ '5')
          ('New/Set/Copy' ⋄ '≡' ⋄ 'a← ⎕NEW gmpz 5 ⋄ b← a.Copy ⋄ b.Inc ⋄ (⌷b)(⌷a)' ⋄ ('6' '5'))
          ('New/Set/Copy' ⋄ '≡' ⋄ 'a← ⎕NEW gmpz 5 ⋄ b← a ⋄ b.Inc ⋄ ⌷a'            ⋄ '6')
-      ⍝ ── 3. Value Out: ⌷ / ptr / IntL / IntDF / VFI ──────────────
+      ⍝ ── 3. Value Out: ⌷ / ptr / Int / IntDF / VFI ──────────────
          ('ValueOut'     ⋄ '≡' ⋄ '⌷⎕NEW gmpz 123'                                ⋄ '123')
          ('ValueOut'     ⋄ '1' ⋄ '0< (⎕NEW gmpz 123).ptr'                        ⋄ 1)
-         ('ValueOut'     ⋄ '≡' ⋄ '(⎕NEW gmpz 123).IntL'                          ⋄ 123)
-         ('ValueOut'     ⋄ '≡' ⋄ '⍕(⎕NEW gmpz ''9223372036854775807'').IntL'     ⋄ '9223372036854775807')
-         ('ValueOut'     ⋄ '≡' ⋄ '⍕(⎕NEW gmpz ''¯9223372036854775808'').IntL'    ⋄ '¯9223372036854775808')
+         ('ValueOut'     ⋄ '≡' ⋄ '(⎕NEW gmpz 123).Int'                          ⋄ 123)
+         ('ValueOut'     ⋄ '≡' ⋄ '⍕(⎕NEW gmpz ''9223372036854775807'').Int'     ⋄ '9223372036854775807')
+         ('ValueOut'     ⋄ '≡' ⋄ '⍕(⎕NEW gmpz ''¯9223372036854775808'').Int'    ⋄ '¯9223372036854775808')
          ('ValueOut'     ⋄ '≡' ⋄ '(⎕NEW gmpz 123).IntDF'                         ⋄ 123)
          ('ValueOut'     ⋄ '≡' ⋄ '⍕(⎕NEW gmpz big).IntDF'                        ⋄ '123456789012345678901234567890')
          ('ValueOut'     ⋄ '≡' ⋄ '⍕(⎕NEW gmpz (''¯'',big)).IntDF'                ⋄ '¯123456789012345678901234567890')
@@ -425,7 +425,7 @@
          ('IO=1'         ⋄ '≡' ⋄ 'c← ⎕NEW gmpz 10 ⋄ c.SetBit 2 0 ⋄ ⌷c'           ⋄ '8')
          ('IO=1'         ⋄ '≡' ⋄ 'c← ⎕NEW gmpz 10 ⋄ c.Flip 1 ⋄ ⌷c'               ⋄ '11')
          ('IO=1'         ⋄ '≡' ⋄ 'c← ⎕NEW gmpz 10 ⋄ (c.Iota 1)(c.Iota 0)(c.Scan 2 1)' ⋄ 2 1 2)
-         ('IO=1'         ⋄ '1' ⋄ 'c← ⎕NEW gmpz 0 ⋄ ∧/{v← (c.Rand 10).IntL ⋄ (1≤v)∧v≤10}¨⍳20' ⋄ 1)
+         ('IO=1'         ⋄ '1' ⋄ 'c← ⎕NEW gmpz 0 ⋄ ∧/{v← (c.Rand 10).Int ⋄ (1≤v)∧v≤10}¨⍳20' ⋄ 1)
          ('IO=1'         ⋄ '!' ⋄ '(⎕NEW gmpz 10).TestBit 0'                      ⋄ 3)
       ⍝ ── 13. Expected Error Paths (Mode '!' checks ⎕DMX.EN) ───────
          ('Errors'       ⋄ '!' ⋄ '(⎕NEW gmpz 5).Div 0'                           ⋄ 11)
@@ -440,7 +440,7 @@
          ('Errors'       ⋄ '!' ⋄ '''1.5'' (⎕NEW gmpz 0).Shift 3'                 ⋄ 11)
          ('Errors'       ⋄ '!' ⋄ '''abc'' (⎕NEW gmpz 0).Shift 3'                 ⋄ 11)
          ('Errors'       ⋄ '!' ⋄ '1.5 (⎕NEW gmpz 0).Shift 7'                     ⋄ 11)
-         ('Errors'       ⋄ '!' ⋄ '(⎕NEW gmpz ''9223372036854775808'').IntL'      ⋄ 11)
+         ('Errors'       ⋄ '!' ⋄ '(⎕NEW gmpz ''9223372036854775808'').Int'      ⋄ 11)
          ('Errors'       ⋄ '!' ⋄ '(⎕NEW gmpz (40⍴''9'')).IntDF'                  ⋄ 11)
          ('Errors'       ⋄ '!' ⋄ '(⎕NEW gmpz 2).Pow ¯1'                          ⋄ 11)
          ('Errors'       ⋄ '!' ⋄ '(⎕NEW gmpz ¯16).Pow ÷2'                        ⋄ 11)
@@ -522,17 +522,17 @@
    ∇ ok← TestRandomOps ; old; a; b; v1; v2; i; v; big
       big← '123456789012345678901234567890'
       old← gmpz.RandSeed 42
-      a← ⎕NEW gmpz 0 ⋄ v1← (a.Rand 1000000).IntL
+      a← ⎕NEW gmpz 0 ⋄ v1← (a.Rand 1000000).Int
       old← gmpz.RandSeed 42
-      b← ⎕NEW gmpz 0 ⋄ v2← (b.Rand 1000000).IntL
+      b← ⎕NEW gmpz 0 ⋄ v2← (b.Rand 1000000).Int
       ok← (old≡'42') ∧ (v1≡v2)
       :For i :In ⍳20
-         v← (a.Rand 10).IntL
+         v← (a.Rand 10).Int
          ok∧← (0≤v)∧ v<10
-         v← (a.RandB 8).IntL
+         v← (a.RandB 8).Int
          ok∧← (0≤v)∧ v<256
       :EndFor
-      ok∧← 0≡ (a.RandB 0).IntL
+      ok∧← 0≡ (a.RandB 0).Int
       a.Rand big
       ok∧← ¯1≡ a.Cmp big
    ∇

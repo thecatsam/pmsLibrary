@@ -135,6 +135,9 @@ with either:
 
    `∆F⍨ 'help'`    or    `'help' ∆F ⍬`
 
+The help information is displayed in an HTML document that can remain open independently.
+(Press the escape key, command-Q, or command-W to close the window).
+
 <p align="right"><sub><a href="#contents" title="Returns to top (TOC)">☰↑</a></sub></p>
 
 ## Call syntax
