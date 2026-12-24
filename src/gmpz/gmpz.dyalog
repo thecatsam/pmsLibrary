@@ -407,7 +407,6 @@
          'Cmp'         'cmp'            'I4'          'P P'    ⍝ <0, 0, >0
          'CmpI'        'cmp_si'         'I4'          'P IL'   ⍝ compare to a signed machine int
          'CmpAbs'      'cmpabs'         'I4'          'P P'    ⍝ compare absolute values
-         'UiPow'       'ui_pow_ui'      ''            'P UL UL' ⍝ rop← base*exp (both unsigned ints)
          'Div'         'fdiv_q'         ''            'P P P'  ⍝ Floored division
          'DivRemU'     'fdiv_qr_ui'     'UL'          'P P P UL'
          'DivRem'      'fdiv_qr'        ''            'P P P P'
@@ -415,7 +414,7 @@
          'DivU'        'fdiv_q_ui'      ''            'P P UL'
          'ExportU4'    'export'         ''            '>U4[] >U8 I4 U8 I4 U8 P' ⍝ Exports unsigned
          'ExportI4'    'export'         ''            '>I4[] >U8 I4 U8 I4 U8 P' ⍝ Exports signed
-         'Fac'         'fac_ui'         ''            'P UL'
+         'FacU'        'fac_ui'         ''            'P UL'
          'FRem'        'fdiv_r'         ''            'P P P'  ⍝ Floored remainder
          'FRemU'       'fdiv_r_ui'      ''            'P P UL' ⍝ ditto
          'Gcd'         'gcd'            ''            'P P P'
@@ -425,9 +424,9 @@
          'ImportU4'    'import'         ''            'P U8 I4 U8 I4 U8 <U4[]'
          'ImportI4'    'import'         ''            'P U8 I4 U8 I4 U8 <I4[]'
          'Init'        'init'           ''            'P'      ⍝ To zero (void)
-         'IntL'        'get_si'         'IL'          'P'      ⍝ Raw get; valid only if IntFits (see IntL)
+         'GetL'        'get_si'         'IL'          'P'      ⍝ Raw get; valid only if FitsL (see GetL)
          'Invert'      'invert'         'I4'          'P P P'  ⍝ Modular inverse: rop = a^-1 mod m (returns non-zero if exists)
-         'IntFits'     'fits_slong_p'   'I4'          'P'      ⍝ mpz_fits_slong_p returns int, not I8
+         'FitsL'     'fits_slong_p'   'I4'          'P'      ⍝ mpz_fits_slong_p returns int, not I8
          'Jacobi'      'jacobi'         'I4'          'P P'    ⍝ Jacobi symbol (a/b) -> returns -1, 0, 1
          'Lcm'         'lcm'            ''            'P P P'
          'LcmU'        'lcm_ui'         ''            'P P UL'
@@ -435,8 +434,8 @@
          'MulU'        'mul_ui'         ''            'P P UL'
          'Neg'         'neg'            ''            'P P'
          'NextPrime'   'nextprime'      ''            'P P'
-         'Pow'         'pow_ui'         ''            'P P UL'
-         'PowUU'       'ui_pow_ui'      ''            'P UL UL' ⍝ Both args UL
+         'PowU'        'pow_ui'         ''            'P P UL'
+         'UPowU'       'ui_pow_ui'      ''            'P UL UL' ⍝ Both args UL
          'PowM'        'powm'           ''            'P P P P' ⍝ Modular exponentiation: rop← base^exp mod mod
          'PrevPrime'   'prevprime'      'I4'          'P P'    ⍝ GMP ≥ 6.3. Returns 2 definitely, 1 probably prime, 0 if none (op ≤ 2)
          'ProbabPrime' 'probab_prime_p' 'I4'          'P I4'   ⍝ 2 definitely, 1 probably, 0 not
@@ -466,8 +465,8 @@
          'Com'         'com'            ''            'P P'    ⍝ bitwise NOT: -x-1 in two's-complement
          'PopCount'    'popcount'       'UL'          'P'      ⍝ number of 1 bits; UL_MAX if negative
          'HamDist'     'hamdist'        'UL'          'P P'    ⍝ differing bits; UL_MAX if signs differ
-         'Bin'         'bin_ui'         ''            'P P UL' ⍝ rop← C(n,k), n any integer, k unsigned
-         'Fib'         'fib_ui'         ''            'P UL'
+         'BinU'         'bin_ui'         ''            'P P UL' ⍝ rop← C(n,k), n any integer, k unsigned
+         'FibU'         'fib_ui'         ''            'P UL'
          'Primorial'   'primorial_ui'   ''            'P UL'   ⍝ product of the primes ≤ n
          'Sqrt'        'sqrt'           ''            'P P'    ⍝ the sqrt 
          'SqrtRem'     'sqrtrem'        ''            'P P P'  ⍝ root, remainder; op must be ≥ 0
@@ -828,8 +827,8 @@
       ∇ int← IntL ; ⎕TRAP
        :Access Public
          ⎕TRAP← ∆TRAP
-         :If 0= RAW.IntFits ⍙ptr ⋄ ⎕SIGNAL badIntÊ ⋄ :EndIf  
-         int← RAW.IntL ⍙ptr
+         :If 0= RAW.FitsL ⍙ptr ⋄ ⎕SIGNAL badIntÊ ⋄ :EndIf  
+         int← RAW.GetL ⍙ptr
       ∇
    ⍝  int← c.IntDF  — c as an APL integer in decimal-float form (⎕FR 1287): exact up to 34 digits (±(¯1+10*34)) (visible).
    ⍝                  Errors: badIntÊ if it has more digits than that. Uses ⎕VFI on the string form.
@@ -850,8 +849,8 @@
    ⍝ SizeInBase is exact or one too big, so 36 or more means at least 35 digits: skip ⎕VFI for those.
       ∇ (ok int)← ⍙TryDF  ; o; i
          (ok int)← 0 0  
-         :If RAW.IntFits ⍙ptr 
-            (ok int)← 1 (RAW.IntL ⍙ptr)
+         :If RAW.FitsL ⍙ptr 
+            (ok int)← 1 (RAW.GetL ⍙ptr)
          :ElseIf 36> RAW.SizeInBase ⍙ptr 10
             (o i)← ⎕VFI ⎕THIS.String 
             :If (∧/o)∧ 1=≢o ⋄ :Andif (|i)≤ I128_MAX 
@@ -921,16 +920,16 @@
       ∇
    ⍝ ⍙StrLenInBase base: private; base already validated.
    ⍝ SizeInBase is the true digit count, or 1 too many. To decide, compare |x| with base*n-1:
-   ⍝ do it in APL if x fits a C long (IntFits), else with an mpz (base*n-1 by UiPow).
+   ⍝ do it in APL if x fits a C long (FitsL), else with an mpz (base*n-1 by UPowU).
       ∇ len← ⍙StrLenInBase base ; n; p; v
          n← RAW.SizeInBase ⍙ptr base
-         :If RAW.IntFits ⍙ptr
-            v← RAW.IntL ⍙ptr
+         :If RAW.FitsL ⍙ptr
+            v← RAW.GetL ⍙ptr
             len← (n- (n>1)∧ (|v)< base*n-1) + v<0              ⍝ n=1 is exact (guards 0)
          :Else
             :Hold statHold 
                p← statics[0].ptr                               ⍝ class "scratch" mpz objects 
-               {}RAW.UiPow p base (n-1)                        ⍝ t← base*n-1
+               {}RAW.UPowU p base (n-1)                        ⍝ t← base*n-1
                len← (n- 0> RAW.CmpAbs ⍙ptr p) + ¯1= PSignum ⍙ptr
             :EndHold 
          :EndIf
@@ -1158,7 +1157,7 @@
             num← ⍬⍴num
          :EndIf
          :If ~IsUI num ⋄ ⎕SIGNAL facBadÊ ⋄ :EndIf              ⍝ also catches negatives, fractions, vectors
-         {}RAW.Fac ⍙ptr num
+         {}RAW.FacU ⍙ptr num
          mpz← ⎕THIS
       ∇
    ⍝:EndSection Arithmetic
@@ -1180,8 +1179,8 @@
             ⍙PowGU ⍙ptr eUI exp
          :ElseIf IsMpz a                                       ⍝ Dyadic with gmpz left arg: uses a.ptr
             ⍙PowGU a.ptr eUI exp
-         :ElseIf eUI ∧ IsUI a                                  ⍝ Dyadic small-int PowUU: no pointer needed
-            {}RAW.PowUU ⍙ptr a exp
+         :ElseIf eUI ∧ IsUI a                                  ⍝ Dyadic small-int UPowU: no pointer needed
+            {}RAW.UPowU ⍙ptr a exp
          :Else                                                 ⍝ Only case where Ptr0 writes into statics[0]
             :Hold statHold
                ⍙PowGU (Ptr0 a) eUI exp
@@ -1192,7 +1191,7 @@
    ⍝ ⍙PowGU - Pow's helper when a is a pointer (not a UI).
       ∇ ⍙PowGU (aP eUI exp) ; inv
          :If eUI
-            {}RAW.Pow ⍙ptr aP exp
+            {}RAW.PowU ⍙ptr aP exp
          :ElseIf IsNum exp ⋄ :Andif ×inv← ⍙PowGetEI exp
             :If ¯1= PSignum aP
                :If 1≠ 2|inv ⋄ ⎕SIGNAL powNegBaseÊ ⋄ :EndIf 
@@ -1324,7 +1323,7 @@
          :If ~IsUI k ⋄  ⎕SIGNAL badUIntÊ ⋄ :EndIf  
          :Hold statHold
             :If 900⌶⍬ ⋄ nP← ⍙ptr ⋄ :Else ⋄ nP← Ptr0 n ⋄ :EndIf
-            {}RAW.Bin ⍙ptr nP k
+            {}RAW.BinU ⍙ptr nP k
          :EndHold
          mpz← ⎕THIS
       ∇
@@ -1334,7 +1333,7 @@
          ⎕TRAP← ∆TRAP
          n← ToInt n
          :If ~IsUI n ⋄  ⎕SIGNAL badUIntÊ ⋄ :EndIf 
-         {}RAW.Fib ⍙ptr n
+         {}RAW.FibU ⍙ptr n
          mpz← ⎕THIS
       ∇
    ⍝ {c}← c.Primorial n  →  c← the product of all primes ≤ n (Primorial 0 and 1 are 1) (shy alias to c).  n: as Fib.
@@ -2025,7 +2024,7 @@
          attr← (
             RAW.Size ⍙ptr     ⋄ PSignum ⍙ptr 
             ⍙StrLenInBase 10  ⋄ ∆BitLenMin 
-            RAW.IntFits ⍙ptr  ⋄ ⊃⍙TryDF
+            RAW.FitsL ⍙ptr  ⋄ ⊃⍙TryDF
          ) 
       ∇
       

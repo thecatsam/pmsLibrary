@@ -40,13 +40,13 @@
             ⍝  Determine output mode based on opts.dfn and execute.
                :Select opts.dfn  
                ⍝  0: Execute F-string
-                 :Case  0                                               ⍝ Executed code string refs args (as ⍵), not just ⊃⍵.
+                :Case  0                                                ⍝ Executed code string refs args (as ⍵), not just ⊃⍵.
                   result← opts ((⊃⎕RSI){ ⍺⍺⍎ ⍺ ScanFStr ⊃⍵⊣ ⎕EX 'opts' 'args'}) args 
                ⍝  1: Generate dfn code
-                 :Case  1       
-                  result← (⊃⎕RSI) ⍎ opts ScanFStr ⊃args
+                :Case  1       
+                  result← (⊃⎕RSI) ⍎ opts ScanFStr ⊃args                 ⍝ Return a true dfn!
                ⍝  ¯1: Generate source code for dfn
-                 :Case ¯1             
+                :Case ¯1             
                   opts.dfn← 1                                           ⍝ No distinction exists in ScanFStr                        
                   result← opts ScanFStr ⊃args  
                ⍝  Else: Run help or other special code
@@ -112,8 +112,8 @@
                ûsr.cfL+← 1+ p← CFBrk ⍵                                  ⍝ ûsr.cfL is set in ScanAll above.  1: '{'
               p= ≢⍵:  ⎕SIGNAL êBr                                       ⍝ Missing "}" => Error. 
                pfx← ⍺, p↑⍵ 
-               c←   p⌷⍵              
-               w←   (p+1)↓⍵ 
+               c← p⌷⍵              
+               w← (p+1)↓⍵ 
               (c= rb)∧ ûsr.brC≤ 1: (CFDfn pfx) w                        ⍝ Closing brace? Opt'lly Trim (CFDTrimR pfx) ==> and RETURN!!!
               c∊ lb_rb: (pfx, c) ∇ w⊣ ûsr.brC+← -/c= lb_rb              ⍝ Inc/dec ûsr.brC as appropriate
               c∊ qtsL:  (pfx, a) ∇ w⊣ a w← ûsr CFQS c w                 ⍝ Process quoted string.
@@ -128,9 +128,9 @@
               c∊ FUTURES: w ∇⍨ pfx, scCD scEl scSel c⊃⍨ cd el rsu⍳ c    
               ~c∊ selfDoc: ⎕SIGNAL êCfLogic                             ⍝ If guard true, CFBrk leaked unknown char.
             ⍝  '→', '↓'. See if a "regular" char or self-defining code field (SDCF)
-              ûsr.brC> 1: w ∇⍨ pfx, c                       ⍝ internal dfn => not SDCF
+              ûsr.brC> 1: w ∇⍨ pfx, c                                   ⍝ internal dfn => not SDCF
                p← +/∧\' '=w
-              rb≠ ⊃p↓w:  w ∇⍨ pfx, c                       ⍝ not CF-final '}' => not SDCF
+              rb≠ ⊃p↓w:  w ∇⍨ pfx, c                                    ⍝ not CF-final '}' => not SDCF
             ⍝  SDCF: SELF-DEFINING CODE FIELD--
                cfLit← AplQt ûsr.cfBeg↑⍨ ûsr.cfL+ p                      ⍝ Put CF-literal in quotes
                fmtr← scA scM⊃⍨ c='→'                                    ⍝ vert (↓) or horiz. (→) SDCF?
@@ -180,20 +180,20 @@
          ⍝   brC       -   running count of braces '{' lb, '}' rb. Set in dfn ScanAll.
          ⍝   cfL       -   code field running length (for SDCFs). Set in dfn ScanAll.
             ûsr← ⍺                                
-         ⍝  The "fingerprint" ûsr options: auto box dfn inline verbose. These are part of the cached value
+         ⍝  The "fingerPrint" ûsr options: auto box dfn inline verbose. These are part of the cached value
          ⍝  The option cache is NOT.
-            finger← ûsr.( auto box dfn inline verbose )  
+            fingerPrint← ûsr.( auto box dfn inline verbose )  
          ⍝  Validate all options passed in ûsr (⍺), which must be boolean.
-           11≠ ⎕DR finger, ûsr.cache: ⎕SIGNAL êOpt                      ⍝ User-set ôpts must be boolean
+           11≠ ⎕DR fingerPrint, ûsr.cache: ⎕SIGNAL êOpt                 ⍝ User-set ôpts must be boolean
             VTell← (⎕∘← )⍣ûsr.verbose                                   ⍝ Verbose option message (returns ⍵) 
-            key code← ûsr.cache fsc.Get ⍵ finger                        ⍝ Have we cached code ...  
-           ⍬≢ code: VTell code                                          ⍝ ... for this arg & fingerprint opts? 
+            key code← ûsr.cache fsc.Get ⍵ fingerPrint                   ⍝ Have we cached code ...  
+           ⍬≢ code: VTell code                                          ⍝ ... for this arg & fingerPrint opts? 
          ⍝  Shortcuts used explicitly (not just via esc+alphabetic). See ShortcutsLoad.
             scA scCD scEl scÐ scF scM scSel← ûsr.inline⊃ shortcuts.byVar 
             ûsr.(lîbObjs)← ⍬                                            ⍝ £ibrary shortcut "autoload" cache...
             ûsr.nl← ûsr.verbose⊃ nl nlVis                               ⍝ A newline escape (`⋄) maps onto nlVis if verbose mode.
             ûsr.flds← ⍬                                                 ⍝ output fields, each a CV (Char Vec)
-            ûsr.omC←  0                                                 ⍝ initialise omega counter to 0 (see `⍵)
+            ûsr.omC← 0                                                  ⍝ initialise omega counter to 0 (see `⍵)
             ûsr.auto∧← libUtils.pârms.auto                              ⍝ auto can usefully be 1 only if pârms.auto is 1.     
          ⍝  *** START THE SCAN ***                                      ⍝ ↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑
             flds← '' ScanAll⊢ fstr← ∊⍵                                  ⍝    fstr: char vec of vecs => char vec                    
@@ -234,7 +234,7 @@
       ⍝  Order "break" chars roughly by frequency, high to low.
       ⍝  We take dq to be high freq, but other quotes as low.
       ⍝                "  `   {  }  $   ⍹    →  ↓  %   £      '« (default)
-         cfBrkList←  ∪ dq esc lb rb dol omUs ra da pct libra, qtsL  
+         cfBrkList← ∪ dq esc lb rb dol omUs ra da pct libra, qtsL  
       ⍝  See defs of FUTURES, cd (⍥), el (…) rsu (⊇)
          cfBrkList,← cd rsu el/⍨ cd rsu el ∊ FUTURES
          tfBrkList← esc lb                 
@@ -244,20 +244,20 @@
          
       ⍝  Error constants and fns
          Ê← { ⍺← 11 ⋄ ⊂'EN' ⍺,⍥⊂ 'Message' ⍵ }
-         êBr←         Ê 'Unpaired brace "{"'
-         êQt←         Ê 'Unpaired quote in code field' 
-         êCfLogic←    Ê 'A logic error has occurred processing a code field'
-         êOpt←        Ê 'Invalid option(s) in left argument. For help: ∆F⍨''help'''
-         êScBad←      Ê {'Sequence "`',⍵,'" does not represent a valid shortcut.'}
+         êBr← Ê 'Unpaired brace "{"'
+         êQt← Ê 'Unpaired quote in code field' 
+         êCfLogic← Ê 'A logic error has occurred processing a code field'
+         êOpt← Ê 'Invalid option(s) in left argument. For help: ∆F⍨''help'''
+         êScBad← Ê {'Sequence "`',⍵,'" does not represent a valid shortcut.'}
          T1← {
             t1← 'Sequence "`',⍵,'" not valid in code fields outside strings.'
             t2← 'Did you mean "',⍵,'"?'
             t1,nl,(17⍴''),t2 
          }
-         êEsc←        Ê T1 ⋄ ⎕EX 'T1'  
+         êEsc← Ê T1 ⋄ ⎕EX 'T1'  
          t1← 'Help file "',HELP_HTML_FI,'" not found in current directory (CD)'
          t2← 'CD: "','"',⍨⊃1 ⎕NPARTS ''
-         êHelpFi←  22 Ê t1,(⎕UCS 13),(17⍴''),t2 
+         êHelpFi← 22 Ê t1,(⎕UCS 13),(17⍴''),t2 
          ⎕EX 't1' 't2'
       :EndSection Constants
       
@@ -270,7 +270,7 @@
       ⍝    kk: key list; cc: code-string list;
       ⍝    max: max # of keys to maintain; keep: min to maintain as kk fills.
       ⍝  ======
-      ⍝  fsc.Get:   (key′ code)← ûsr.cache ∇ key← (arg finger)
+      ⍝  fsc.Get:   (key′ code)← ûsr.cache ∇ key← (arg fingerPrint)
       ⍝    key′ returned may be the <key> passed in OR ⍬.  (CV|⍬)
       ⍝  If ⍺≠0
       ⍝    - For key <key>, see if we have cached <code>, the fstr code equiv of the key.
@@ -318,7 +318,7 @@
          CFDfn← lb∘, ,∘(rb,om)        
          
       ⍝  AplQt:  Created an APL-style single-quoted string.
-         AplQt←  sq∘(⊣,⊣,⍨⊢⊢⍤/⍨1+=)   
+         AplQt← sq∘(⊣,⊣,⍨⊢⊢⍤/⍨1+=)   
          
       ⍝  TFEsc: esc_seq← nl ∇ fstr
       ⍝    nl: current newline char;  fstr: starts with the char after the escape
@@ -365,7 +365,7 @@
          ⍝  lW:    the total length of w scanned SO FAR
          ⍝  Returns (quoted string, lW: total length of w scanned)
             Scan← {   
-               a lW ← ⍺       
+               a lW← ⍺       
               0= ≢⍵: ⍺  
                p← CFSBrk ⍵  
               p= ≢⍵: ⎕SIGNAL êQt 
@@ -445,9 +445,9 @@
    ⍝       '⍺' ∆F anything  OR  ∆F⍨'⍺
    ⍝ Special options (⍺).
    ⍝  Documented...
-   ⍝    ∘ ∇⍨'help'  
+   ⍝    ∘ ∇⍨'help'
    ⍝      Displays the help information; returns (1 0⍴0).
-    ⍝    ∘ ∇⍨'parms'
+   ⍝    ∘ ∇⍨'parms'
    ⍝      Resets and returns parameters for £, `L shortcuts in multi-line form.
    ⍝    ∘ ∇⍨'parms-c'
    ⍝      Resets parameters and returns active parameters for £, `L options in compact form.
@@ -479,7 +479,7 @@
         '*'      ≡   val: 1 0⍴⍬⊣ ⎕← ShowAll⍬
       ⍝ If pfx of <val> not 'help', option error.
         'help'   ≢ 4↑val: ⎕SIGNAL êOpt 
-      ⍝ help 
+      ⍝ help
          CLoadHtml← {                                                   ⍝ Conditionally load help html file, i.e. if not already loaded...
            22:: ⎕SIGNAL êHelpFi 
            0= ⎕NC ⍵: ⊢⎕THIS.helpHtml← ⊃⎕NGET HELP_HTML_FI 
@@ -491,10 +491,11 @@
             ⍬⊣ 'htmlObj' ⎕WC 'HTMLRenderer',⍥⊆ ⍵ 
          }  
          html← CLoadHtml 'helpHtml' 
-         s← 900 850        ⍝ Screen size (h w)
-         p←  15  35        ⍝ Start posn'
+         s← 900 850                                                     ⍝ Screen size (h w)
+         p← 15  35                                                      ⍝ Start posn'
          obj← ('HTML' html) ('Size'⊂⍛, s) ('Posn'⊂⍛, p) ('Coord' 'ScaledPixel')   
-         1 0⍴⍬ ⊣ html RenderHtml obj   
+         _← html RenderHtml obj⊣ htmlObj← ⍬                             ⍝ Make htmlObj local!  
+         1 0⍴0⊣  ⍞⊣ ⍞← 'To return to session, press [RETURN] '
       }  
       ShowSymbols← { ↑ ('  Special: ⍹ £ `'  ⋄ '  Futures: ', FUTURES\⍨1 0⍴⍨ 2×≢FUTURES  ) } 
       ShowAll← {   
@@ -572,7 +573,7 @@
                src← ⍵,'_src'                                            ⍝ Is there a src literal for the fn? 
               2=⎕NC src: ⎕OR src
                s← 61 ⎕ATX ⍵                                             ⍝ src str in
-               b←  (⊂f↓⍨ 2+'←'⍳⍨ f← ⊃s), 1↓ s                           ⍝ body
+               b← (⊂f↓⍨ 2+'←'⍳⍨ f← ⊃s), 1↓ s                            ⍝ body
                src snk← ↓⍉↑(
                   ( '''[^'']*'''         ⋄ '\0' )                       ⍝ Quotes
                   ( '\h*⍝.*'             ⋄ ''   )                       ⍝ comments
@@ -618,7 +619,7 @@
             ok← 0 
          :EndIf  
       ∇
-      ∇ {libAuto}←  LoadLibAuto (libFi libAuto)
+      ∇ {libAuto}← LoadLibAuto (libFi libAuto)
            ; how
          how← ' from "',libFi,'" into "','"',⍨∆THIS 
          :If libAuto=0
@@ -655,7 +656,7 @@
             fn_ns← ⎕THIS 
          ⍝ Conditionally augment ⎕PATH, adding fn_ns to the BEGINNING of ⎕PATH.
             :If ADD_∆F_TO_PATH  
-               Add2Path←  {  
+               Add2Path← {  
                   R← ('(\s|^)',⍵,'(\s|$)') ⎕R ' '
                   ⍵, ' ', R ⊣ ⍺
                }⍥('⎕se' '\s+' ⎕R'\u&' ' ' ⍠1)∘⍕ 
@@ -665,7 +666,7 @@
             0 1 ⎕EXPORT¨ (⎕NL ¯3 ¯4) (⊂'∆F')   
             HttpCommand← ⎕NULL                                          ⍝ Will be a namespace after first use (see `G). 
          ⍝ Sets shortcuts: namespace with global shortcut table and related
-            shortcuts←  ShortcutsLoad '∆F/Shortcuts.aplf'  
+            shortcuts← ShortcutsLoad '∆F/Shortcuts.aplf'  
             LoadHelp HELP_HTML_FI
             LIB_AUTO← LoadLibAuto LIB_SRC_FI LIB_AUTO 
             ShowGlobalsIf VERBOSE_RUNTIME

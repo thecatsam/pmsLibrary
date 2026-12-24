@@ -96,7 +96,8 @@
          :Else ⋄ in Copy ut ⋄ ⎕← '*** Updated: ../README.md'
          :EndIf  
          Ruler 2
-         ⍞← ']load ∆F '
+         ⎕← ']load ∆F '
+         ⎕←  UCMD 'load ∆F'
       ⍝:EndSection ∆F 
       
    :ElseIf 'gmpz'≡arg

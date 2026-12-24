@@ -26,6 +26,7 @@ When *not* to use *gmpz*: when your values fit in native APL integers, native ar
 - [10. Referenced Constants](#constants)
 - [Appendix A: Worked Examples](#appendix-a)
 - [Appendix B: Benchmarks](#appendix-b)
+- [Appendix C: Direct Calls to GMP's Integer Routines](#appendix-c)
 - [Licence](#licence)
 
 <a id="setup"></a>
@@ -524,6 +525,124 @@ Public entry points trap internal failures and re-signal `⎕DMX` at your call s
 
 
 </small></small>
+
+<a id="appendix-c"></a>
+
+## **Appendix C: Direct Calls to GMP's Integer Routines**
+
+Every GMP integer routine *gmpz* binds is callable directly through the public `gmpz.RAW` namespace, for anything the method layer does not wrap — or when you want the raw call with no conversion or checking in between. The APL name is the first column of the table below, so `Add` in the table is `gmpz.RAW.Add`. Arguments are passed exactly as in C, destination first, and a routine with no return type leaves its result in the first `mpz` argument:
+
+```apl
+      a← gmpz.New '123456789' 
+      b← gmpz.New '987654321' 
+      c← gmpz.New0
+      {}gmpz.RAW.Add c.ptr a.ptr b.ptr      ⍝ c ← a + b  
+      ⌷c
+1111111110
+   ⍝  Cmp returns a properly signed I4, not necc. ¯1, 0, 1.
+      ×gmpz.RAW.Cmp a.ptr b.ptr           ⍝ ×Cmp is like APL × (signum)
+¯1
+```
+
+The minimum you need to know about pointers:
+
+- `c.ptr` is the raw C address of the object's internal *mpz_t*. It is managed entirely by *gmpz*: the object allocates, initialises, clears, and frees it. Never call `RAW.Init`, `RAW.Clear`, or `RAW.Free` on a managed pointer, and never use a pointer after its object has been deleted.
+- Every `P` argument must be the `.ptr` of a live *gmpz* object (the destination included — create it first with `gmpz.New`/`gmpz.New0`), except for the random routines.
+- Random routines `URandomM`, `URandomB`, and the `Rand…` rows at the end of the table, use a random state object pointer *gmp_randstate_t*, not an *mpz_t*. To initialise, `rso← gmpz.RSNew seed_long`, then pass `rso.ptr` as required (e.g. as the 2nd arg to `URandomM` and `URandomB`).
+- **Warning!** Keep the APL objects themselves referenced for as long as you use their pointers; a bare pointer does not keep its object alive. Once the object goes out of scope, the pointer is invalid or worse!
+- There is no conversion and no checking at this level: operands must already be `mpz` pointers or machine integers of the stated type, and a wrong pointer will corrupt memory or crash the session. In particular, `UL`/`IL` are C `unsigned`/`signed long` — 64-bit on Unix, 32-bit on Windows — while `U8`/`I8` are always 64-bit, `I4` is a C `int`, and `F8` is a C `double`.
+- As in C, the destination may generally be one of the operands (`{}gmpz.RAW.Add a.ptr a.ptr b.ptr` is `a+←b`), and routines whose names end in `U` take an unsigned machine integer as the last operand instead of an `mpz`.
+
+The table is the binding table `mpzTable` from the APL source. For further information, check the **GMP** documentation.
+
+| APL name<br><small>(`gmpz.RAW.…`)</small> | GMP routine<br><small>(\_\_gmpz\_…)</small> | Returns | Arguments | Notes |
+|---|---|---|---|---|
+| `Abs` | abs |  | P P |  |
+| `Add` | add |  | P P P |  |
+| `AddMul` | addmul |  | P P P |  |
+| `AddMulU` | addmul_ui |  | P P UL |  |
+| `AddU` | add_ui |  | P P UL |  |
+| `Clear` | clear |  | P |  |
+| `Cmp` | cmp | I4 | P P | <0, 0, >0. Use ×…Cmp… for Signum |
+| `CmpI` | cmp_si | I4 | P IL | compare to a signed machine int |
+| `CmpAbs` | cmpabs | I4 | P P | compare absolute values |
+| `UPowU` | ui_pow_ui |  | P UL UL | rop← base*exp (both unsigned ints) |
+| `Div` | fdiv_q |  | P P P | Floored division |
+| `DivRemU` | fdiv_qr_ui | UL | P P P UL |  |
+| `DivRem` | fdiv_qr |  | P P P P |  |
+| `Divisible` | divisible_p | I4 | P P |  |
+| `DivU` | fdiv_q_ui |  | P P UL |  |
+| `ExportU4` | export |  | >U4[] >U8&nbsp;I4&nbsp;U8&nbsp;I4&nbsp;U8&nbsp;P | Exports unsigned |
+| `ExportI4` | export |  | >I4[] >U8 I4 U8 I4 U8 P | Exports signed |
+| `Fac` | fac_ui |  | P UL |  |
+| `FRem` | fdiv_r |  | P P P | Floored remainder |
+| `FRemU` | fdiv_r_ui |  | P P UL | Floored remainder |
+| `Gcd` | gcd |  | P P P |  |
+| `GcdU` | gcd_ui |  | P P UL |  |
+| `GetStr` | get_str |  | =0C[] I4 P | You provide buffer based on `SizeInBase`. Handles null termination automatically |
+| `GetU` | get_ui | U8 | P |  |
+| `ImportU4` | import |  | P U8 I4 U8 I4 U8 <U4[] |  |
+| `ImportI4` | import |  | P U8 I4 U8 I4 U8 <I4[] |  |
+| `Init` | init |  | P | To zero (void) |
+| `GetI` | get_si | IL | P | Raw get; valid only if IntFits (see IntL) |
+| `Invert` | invert | I4 | P P P | Modular inverse: rop = a^-1 mod m |
+| `FitsL` | fits_slong_p | I4 | P | mpz_fits_slong_p returns int, not I8 |
+| `Jacobi` | jacobi | I4 | P P | Jacobi symbol (a/b) -> returns -1, 0, 1 |
+| `Lcm` | lcm |  | P P P |  |
+| `LcmU` | lcm_ui |  | P P UL |  |
+| `Mul` | mul |  | P P P |  |
+| `MulU` | mul_ui |  | P P UL |  |
+| `Neg` | neg |  | P P |  |
+| `NextPrime` | nextprime |  | P P |  |
+| `PowU` | pow_ui |  | P P UL |  |
+| `UPowU` | ui_pow_ui |  | P UL UL | Both args UL |
+| `PowM` | powm |  | P P P P | Modular exponentiation: rop← base^exp mod mod |
+| `PrevPrime` | prevprime | I4 | P P | GMP ≥ 6.3. Returns 2 definitely, 1 probably prime, 0 if none (op ≤ 2) |
+| `ProbabPrime` | probab_prime_p | I4 | P I4 | 2 definitely, 1 probably, 0 not |
+| `Root` | root | I4 | P P UL | nonzero return ⇒ exact |
+| `Set` | set |  | P P |  |
+| `SetI` | set_si |  | P IL |  |
+| `SetStr` | set_str | I4 | P <0C1[] I4 | Handles null termination. |
+| `ShiftL` | mul_2exp |  | P P UL | Shift left by n bits |
+| `ShiftR` | tdiv_q_2exp |  | P P UL | Shift right by n bits, truncating toward zero |
+| `Size` | size | U8 | P |  |
+| `SizeInBase` | sizeinbase | U8 | P I4 | size_t: 64-bit on Win64 and Unix64 alike, so stays U8 |
+| `Sub` | sub |  | P P P |  |
+| `SubU` | sub_ui |  | P P UL |  |
+| `SubMul` | submul |  | P P P |  |
+| `SubMulU` | submul_ui |  | P P UL |  |
+| `TstBit` | tstbit | I4 | P UL | Look at the actual bits of an mpz (big integer) |
+| `SetBit` | setbit |  | P UL |  |
+| `ClrBit` | clrbit |  | P UL |  |
+| `Scan1` | scan1 | UL | P UL | UL_MAX if there is no such bit |
+| `Scan0` | scan0 | UL | P UL |  |
+| `ComBit` | combit |  | P UL | flip one bit (one's complement of that bit) |
+| `And` | and |  | P P P |  |
+| `Or` | ior |  | P P P | inclusive or |
+| `Xor` | xor |  | P P P |  |
+| `Com` | com |  | P P | bitwise NOT: -x-1 in two's-complement |
+| `PopCount` | popcount | UL | P | number of 1 bits; UL_MAX if negative |
+| `HamDist` | hamdist | UL | P P | differing bits; UL_MAX if signs differ |
+| `BinU` | bin_ui |  | P P UL | rop← C(n,k), n any integer, k unsigned |
+| `FibU` | fib_ui |  | P UL |  |
+| `Primorial` | primorial_ui |  | P UL | product of the primes ≤ n |
+| `Sqrt` | sqrt |  | P P | the sqrt |
+| `SqrtRem` | sqrtrem |  | P P P | root, remainder; op must be ≥ 0 |
+| `PerfectSquare` | perfect_square_p | I4 | P |  |
+| `PerfectPower` | perfect_power_p | I4 | P |  |
+| `GcdExt` | gcdext |  | P P P P P | g s t a b:  a*s + b*t = g |
+| `DivExact` | divexact |  | P P P | only valid if the division is exact |
+| `DivExactU` | divexact_ui |  | P P UL |  |
+| `Congruent` | congruent_p | I4 | P P P | a ≡ b (mod m) |
+| `GetD` | get_d | F8 | P | truncated double |
+| `ShiftRF` | fdiv_q_2exp |  | P P UL | shift right, FLOORED |
+| `URandomM` | urandomm |  | P P* P | random # < the ceiling.<br>**See note above.** |
+| `URandomB` | urandomb |  | P P* UL | Random # based on bits.<br>**See note above.** |
+| `RandInitDef` | randinit_default |  | P* | the default— Mersenne<br>Prefix _\_\_gmp\_.<br>**ADVANCED USERS.** |
+| `RandSeedU` | randseed_ui |  | P* UL | seed state with unsigned int. Prefix \_\_gmp\_.<br>**ADVANCED USERS.** |
+| `RandClear` | randclear |  | P* | Prefix \_\_gmp\_.<br>**ADVANCED USERS** |
+* **P** is a gmpz pointer *only*.
+* **P\*** is a random state object pointer *only*.
 
 <a id="licence"></a>
 

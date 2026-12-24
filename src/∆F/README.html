@@ -274,7 +274,7 @@ font-size: 130%;
 <body>
 <h1 id="f-formatted-string-literals-for-dyalog-apl">∆F: Formatted String
 Literals for Dyalog APL</h1>
-<p><strong>∆F</strong> (version v.0.6.0) is a tool that interprets APL
+<p><strong>∆F</strong> (version v.0.6.1) is a tool that interprets APL
 <em>f-strings</em>— character vectors that mix multiline literal text
 with embedded code, variables, and formatting instructions. It evaluates
 code in the caller's environment and formats each text, code, or spacing
@@ -287,6 +287,7 @@ APL array style and syntax.</p>
 <p><strong>∆F</strong> is <code>⎕IO</code>- and
 <code>⎕ML</code>-independent; the examples below use <code>⎕IO←0</code>
 and <code>⎕ML←1</code>, but you can use whatever you wish.</p>
+<p><a id="contents"></a></p>
 <h2 id="contents">Contents</h2>
 <ul>
 <li><a href="#quick-start">Quick start</a></li>
@@ -360,6 +361,8 @@ demand, by default searching in order <small>files in</small>
 <pre><code>⍝  Call hex from the dfns workspace.
    ∆F &#39;{ £.hex 57005 48879 51966}&#39;
  dead  beef  cafe</code></pre>
+<p align="right"><sub><a href="#contents" title="Returns to top (TOC)">☰↑</a></sub></p>
+
 <h2 id="install-and-load">Install and load</h2>
 <p>Download or clone <a
 href="https://github.com/thecatsam/f-string-apl">thecatsam/f-string-apl</a>
@@ -393,6 +396,8 @@ above intact.</p>
 <p>Display the in-APL help (via Dyalog's HtmlRenderer, falling back to
 Ride) with either:</p>
 <p><code>∆F⍨ 'help'</code> or <code>'help' ∆F ⍬</code></p>
+<p align="right"><sub><a href="#contents" title="Returns to top (TOC)">☰↑</a></sub></p>
+
 <h2 id="call-syntax">Call syntax</h2>
 <table>
 <thead>
@@ -459,6 +464,8 @@ applies.</p></li>
 <li><p>Code fields run in the caller's environment: names resolve there
 (and via <code>⎕PATH</code>), not inside <code>FString</code>.</p></li>
 </ul>
+<p align="right"><sub><a href="#contents" title="Returns to top (TOC)">☰↑</a></sub></p>
+
 <h2 id="options">Options</h2>
 <p>Options are given as the left argument to <strong>∆F</strong>, either
 positionally as a boolean vector or by keyword as a namespace in APL
@@ -553,6 +560,8 @@ into fields:</p>
 <p>Note that a code field returning a null value, such as
 <code>{""}</code>, still gets a (zero-width) box, while a null space
 field <code>{}</code> does not.</p>
+<p align="right"><sub><a href="#contents" title="Returns to top (TOC)">☰↑</a></sub></p>
+
 <h2 id="fields">Fields</h2>
 <p>An f-string is a sequence of three kinds of field. ∆F inserts no
 automatic spacing between fields; all spacing is under your control.</p>
@@ -712,6 +721,8 @@ whole f-string is itself an APL single-quoted literal, so every
 <p>Any other backtick in a text field or quoted string is literal. In a
 code field outside a quoted string, backtick sequences are shortcuts,
 described below.</p>
+<p align="right"><sub><a href="#contents" title="Returns to top (TOC)">☰↑</a></sub></p>
+
 <h2 id="arguments-and-omega-shortcuts">Arguments and omega
 shortcuts</h2>
 <p>Omega shortcuts select arguments after the f-string, independently of
@@ -763,6 +774,8 @@ rhinoceroses  rhinoceroses  rhinoceroses</code></pre>
 <pre><code>   bL bR← &#39;«»&#39;
    ∆F &#39;Our string {bL, `⍵0, bR} has {≢`⍵0} characters.&#39;
 Our string «Our string {bL, `⍵0, bR} has {≢`⍵0} characters» has 47 characters.</code></pre>
+<p align="right"><sub><a href="#contents" title="Returns to top (TOC)">☰↑</a></sub></p>
+
 <h2 id="self-documenting-code-fields">Self-documenting code fields</h2>
 <p>If the last non-space character of a code field is <code>→</code> or
 <code>↓</code>, the field is self-documenting: its source text is
@@ -777,6 +790,8 @@ Current employee: name → John Smith, age→ 34.
    ∆F &#39;Current employee: {name↓} {age↓}.&#39;
 Current employee:  name↓     age↓.
                   John Smith  34</code></pre>
+<p align="right"><sub><a href="#contents" title="Returns to top (TOC)">☰↑</a></sub></p>
+
 <h2 id="shortcuts">Shortcuts</h2>
 <p>Shortcuts are concise names for useful functions, valid in code
 fields outside quoted strings. They are ordinary APL functions under the
@@ -1007,6 +1022,8 @@ quote characters inside the wrapped text.</p>
           [1 0 0]
           [1 1 0]</code></pre></li>
 </ul>
+<p align="right"><sub><a href="#contents" title="Returns to top (TOC)">☰↑</a></sub></p>
+
 <h2 id="session-library">Session library</h2>
 <p><code>£</code> (alias <code>`L</code>) denotes a private namespace,
 <code>⎕SE.FString.userLibrary</code>, when ∆F is loaded into
@@ -1219,6 +1236,8 @@ notation and assign.</td>
 </tr>
 </tbody>
 </table>
+<p align="right"><sub><a href="#contents" title="Returns to top (TOC)">☰↑</a></sub></p>
+
 <h2 id="precomputed-dfns-and-caching">Precomputed dfns and caching</h2>
 <p>By default, ∆F caches the code generated for each f-string together
 with the options used (all options except <code>cache</code> itself), so
@@ -1273,6 +1292,8 @@ what an f-string compiles to, or for saving the generated code.
 Combining it with <code>(verbose: 1)</code> displays the source as well
 as returning it, with <code>`◇</code> newlines rendered visibly as
 <code>␤</code> in the returned text.</p>
+<p align="right"><sub><a href="#contents" title="Returns to top (TOC)">☰↑</a></sub></p>
+
 <h2 id="future-behaviours">Future behaviours</h2>
 <p>Three proposed APL behaviours are available inside code fields,
 controlled by the <code>FUTURES</code> load-time global, which defaults
@@ -1301,6 +1322,8 @@ left when given. The ellipses is <code>⎕UCS 8230</code>. See Adám B's <a
 href="https://dfns.dyalog.com/n_to.htm"><code>to</code>
 documentation</a> in the <em>dfns</em> workspace.</li>
 </ul>
+<p align="right"><sub><a href="#contents" title="Returns to top (TOC)">☰↑</a></sub></p>
+
 <h2 id="special-calls">Special calls</h2>
 <p>A character left argument selects a special call instead of an
 f-string evaluation. The right argument is ignored, matching is
@@ -1348,6 +1371,8 @@ objects are preserved.</td>
 </tr>
 </tbody>
 </table>
+<p align="right"><sub><a href="#contents" title="Returns to top (TOC)">☰↑</a></sub></p>
+
 <h2 id="load-time-configuration">Load time configuration</h2>
 <p>Installation-level settings live in <code>∆F/Globals.aplns</code> and
 take effect when ∆F is loaded. Edit that file and reload to change them.
@@ -1363,7 +1388,7 @@ take effect when ∆F is loaded. Edit that file and reload to change them.
 <tbody>
 <tr>
 <td><code>VERSION</code></td>
-<td><code>'v.0.6.0'</code></td>
+<td><code>'v.0.6.1'</code></td>
 <td>Package version.</td>
 </tr>
 <tr>
@@ -1482,6 +1507,8 @@ namespaces.</td>
 </tr>
 </tbody>
 </table>
+<p align="right"><sub><a href="#contents" title="Returns to top (TOC)">☰↑</a></sub></p>
+
 <h2 id="limitations-and-known-issues">Limitations and known issues</h2>
 <ul>
 <li><strong>Dyalog 20 or later is required. (Version 21, if the Date or
@@ -1507,6 +1534,8 @@ calls much faster, and <code>(dfn: 1)</code> avoids scanning entirely.
 formatting, and informal interaction, not for bulk output in a hot
 loop.</li>
 </ul>
+<p align="right"><sub><a href="#contents" title="Returns to top (TOC)">☰↑</a></sub></p>
+
 <h2 id="copyright">Copyright</h2>
 <p>Copyright © 2025, 2026 Sam the Cat Foundation. ∆F version 0.6.0. All
 rights reserved.</p>
@@ -1624,7 +1653,7 @@ font-size: 130%;
 <body>
 <h1 id="f-formatted-string-literals-for-dyalog-apl">∆F: Formatted String
 Literals for Dyalog APL</h1>
-<p><strong>∆F</strong> (version v.0.6.0) is a tool that interprets APL
+<p><strong>∆F</strong> (version v.0.6.1) is a tool that interprets APL
 <em>f-strings</em>— character vectors that mix multiline literal text
 with embedded code, variables, and formatting instructions. It evaluates
 code in the caller's environment and formats each text, code, or spacing
@@ -1637,6 +1666,7 @@ APL array style and syntax.</p>
 <p><strong>∆F</strong> is <code>⎕IO</code>- and
 <code>⎕ML</code>-independent; the examples below use <code>⎕IO←0</code>
 and <code>⎕ML←1</code>, but you can use whatever you wish.</p>
+<p><a id="contents"></a></p>
 <h2 id="contents">Contents</h2>
 <ul>
 <li><a href="#quick-start">Quick start</a></li>
@@ -1710,6 +1740,8 @@ demand, by default searching in order <small>files in</small>
 <pre><code>⍝  Call hex from the dfns workspace.
    ∆F &#39;{ £.hex 57005 48879 51966}&#39;
  dead  beef  cafe</code></pre>
+<p align="right"><sub><a href="#contents" title="Returns to top (TOC)">☰↑</a></sub></p>
+
 <h2 id="install-and-load">Install and load</h2>
 <p>Download or clone <a
 href="https://github.com/thecatsam/f-string-apl">thecatsam/f-string-apl</a>
@@ -1743,6 +1775,8 @@ above intact.</p>
 <p>Display the in-APL help (via Dyalog's HtmlRenderer, falling back to
 Ride) with either:</p>
 <p><code>∆F⍨ 'help'</code> or <code>'help' ∆F ⍬</code></p>
+<p align="right"><sub><a href="#contents" title="Returns to top (TOC)">☰↑</a></sub></p>
+
 <h2 id="call-syntax">Call syntax</h2>
 <table>
 <thead>
@@ -1809,6 +1843,8 @@ applies.</p></li>
 <li><p>Code fields run in the caller's environment: names resolve there
 (and via <code>⎕PATH</code>), not inside <code>FString</code>.</p></li>
 </ul>
+<p align="right"><sub><a href="#contents" title="Returns to top (TOC)">☰↑</a></sub></p>
+
 <h2 id="options">Options</h2>
 <p>Options are given as the left argument to <strong>∆F</strong>, either
 positionally as a boolean vector or by keyword as a namespace in APL
@@ -1903,6 +1939,8 @@ into fields:</p>
 <p>Note that a code field returning a null value, such as
 <code>{""}</code>, still gets a (zero-width) box, while a null space
 field <code>{}</code> does not.</p>
+<p align="right"><sub><a href="#contents" title="Returns to top (TOC)">☰↑</a></sub></p>
+
 <h2 id="fields">Fields</h2>
 <p>An f-string is a sequence of three kinds of field. ∆F inserts no
 automatic spacing between fields; all spacing is under your control.</p>
@@ -2062,6 +2100,8 @@ whole f-string is itself an APL single-quoted literal, so every
 <p>Any other backtick in a text field or quoted string is literal. In a
 code field outside a quoted string, backtick sequences are shortcuts,
 described below.</p>
+<p align="right"><sub><a href="#contents" title="Returns to top (TOC)">☰↑</a></sub></p>
+
 <h2 id="arguments-and-omega-shortcuts">Arguments and omega
 shortcuts</h2>
 <p>Omega shortcuts select arguments after the f-string, independently of
@@ -2113,6 +2153,8 @@ rhinoceroses  rhinoceroses  rhinoceroses</code></pre>
 <pre><code>   bL bR← &#39;«»&#39;
    ∆F &#39;Our string {bL, `⍵0, bR} has {≢`⍵0} characters.&#39;
 Our string «Our string {bL, `⍵0, bR} has {≢`⍵0} characters» has 47 characters.</code></pre>
+<p align="right"><sub><a href="#contents" title="Returns to top (TOC)">☰↑</a></sub></p>
+
 <h2 id="self-documenting-code-fields">Self-documenting code fields</h2>
 <p>If the last non-space character of a code field is <code>→</code> or
 <code>↓</code>, the field is self-documenting: its source text is
@@ -2127,6 +2169,8 @@ Current employee: name → John Smith, age→ 34.
    ∆F &#39;Current employee: {name↓} {age↓}.&#39;
 Current employee:  name↓     age↓.
                   John Smith  34</code></pre>
+<p align="right"><sub><a href="#contents" title="Returns to top (TOC)">☰↑</a></sub></p>
+
 <h2 id="shortcuts">Shortcuts</h2>
 <p>Shortcuts are concise names for useful functions, valid in code
 fields outside quoted strings. They are ordinary APL functions under the
@@ -2357,6 +2401,8 @@ quote characters inside the wrapped text.</p>
           [1 0 0]
           [1 1 0]</code></pre></li>
 </ul>
+<p align="right"><sub><a href="#contents" title="Returns to top (TOC)">☰↑</a></sub></p>
+
 <h2 id="session-library">Session library</h2>
 <p><code>£</code> (alias <code>`L</code>) denotes a private namespace,
 <code>⎕SE.FString.userLibrary</code>, when ∆F is loaded into
@@ -2569,6 +2615,8 @@ notation and assign.</td>
 </tr>
 </tbody>
 </table>
+<p align="right"><sub><a href="#contents" title="Returns to top (TOC)">☰↑</a></sub></p>
+
 <h2 id="precomputed-dfns-and-caching">Precomputed dfns and caching</h2>
 <p>By default, ∆F caches the code generated for each f-string together
 with the options used (all options except <code>cache</code> itself), so
@@ -2623,6 +2671,8 @@ what an f-string compiles to, or for saving the generated code.
 Combining it with <code>(verbose: 1)</code> displays the source as well
 as returning it, with <code>`◇</code> newlines rendered visibly as
 <code>␤</code> in the returned text.</p>
+<p align="right"><sub><a href="#contents" title="Returns to top (TOC)">☰↑</a></sub></p>
+
 <h2 id="future-behaviours">Future behaviours</h2>
 <p>Three proposed APL behaviours are available inside code fields,
 controlled by the <code>FUTURES</code> load-time global, which defaults
@@ -2651,6 +2701,8 @@ left when given. The ellipses is <code>⎕UCS 8230</code>. See Adám B's <a
 href="https://dfns.dyalog.com/n_to.htm"><code>to</code>
 documentation</a> in the <em>dfns</em> workspace.</li>
 </ul>
+<p align="right"><sub><a href="#contents" title="Returns to top (TOC)">☰↑</a></sub></p>
+
 <h2 id="special-calls">Special calls</h2>
 <p>A character left argument selects a special call instead of an
 f-string evaluation. The right argument is ignored, matching is
@@ -2698,6 +2750,8 @@ objects are preserved.</td>
 </tr>
 </tbody>
 </table>
+<p align="right"><sub><a href="#contents" title="Returns to top (TOC)">☰↑</a></sub></p>
+
 <h2 id="load-time-configuration">Load time configuration</h2>
 <p>Installation-level settings live in <code>∆F/Globals.aplns</code> and
 take effect when ∆F is loaded. Edit that file and reload to change them.
@@ -2713,7 +2767,7 @@ take effect when ∆F is loaded. Edit that file and reload to change them.
 <tbody>
 <tr>
 <td><code>VERSION</code></td>
-<td><code>'v.0.6.0'</code></td>
+<td><code>'v.0.6.1'</code></td>
 <td>Package version.</td>
 </tr>
 <tr>
@@ -2832,6 +2886,8 @@ namespaces.</td>
 </tr>
 </tbody>
 </table>
+<p align="right"><sub><a href="#contents" title="Returns to top (TOC)">☰↑</a></sub></p>
+
 <h2 id="limitations-and-known-issues">Limitations and known issues</h2>
 <ul>
 <li><strong>Dyalog 20 or later is required. (Version 21, if the Date or
@@ -2857,6 +2913,8 @@ calls much faster, and <code>(dfn: 1)</code> avoids scanning entirely.
 formatting, and informal interaction, not for bulk output in a hot
 loop.</li>
 </ul>
+<p align="right"><sub><a href="#contents" title="Returns to top (TOC)">☰↑</a></sub></p>
+
 <h2 id="copyright">Copyright</h2>
 <p>Copyright © 2025, 2026 Sam the Cat Foundation. ∆F version 0.6.0. All
 rights reserved.</p>
