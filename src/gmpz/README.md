@@ -1,4 +1,4 @@
-## ***gmpz***: Multiple-Precision Integers for Dyalog APL<br><small><small>Dec 2026 Edition (2026-12-10)</small></small>  
+## ***gmpz***: Multiple-Precision Integers for Dyalog APL<br><small><small>Dec 2026 Edition (2026-12-28)</small></small>  
 
 * An APL interface to the *GMP* library's ***mpz*** (multiple-precision integer) routines
 * Requires **Dyalog APL v20+** (64-bit; developed on v21) and **GMP 6.3+** (`libgmp`)
@@ -6,24 +6,25 @@
 
 APL's exact integers have some limitations. By default (`⎕FR=645`), you get about 15-16 exact digits; even with decimal floats available (`⎕FR=1287`), your limit is 34 exact digits.  Past those ceilings, arithmetic silently rounds — fine for most work, fatal for number theory, exact combinatorics, and cryptographic prototyping, where the whole point is that every digit is right.
 
-*gmpz* removes the ceiling, allowing operations on *millions* of digits. It wraps *GMP*'s *mpz* multiple precision integers for Dyalog APL: roughly ninety efficient methods covering arithmetic, number theory, bitwise operations, prime numbers, and random number generation. There are also the `∆Z` and `∆ZX` operators, which allow you to manipulate big integers in an APL style(`a +∆Z b`), with an optional reusable destination where efficiency and convenience converge. Core operations run at *GMP* speed; the APL wrappers cost some overhead, quantified clearly in Section 7A and Appendix B.
+*gmpz* removes the ceiling, allowing operations on *millions* of digits. It wraps *GMP*'s *mpz* multiple precision integers for Dyalog APL: roughly ninety efficient methods covering arithmetic, number theory, bitwise operations, prime numbers, and random number generation. There are also the `∆Z` and `∆ZX` operators, which allow you to manipulate big integers in an APL style(`a +∆Z b`), with an optional reusable destination where efficiency and convenience converge. Core operations run at *GMP* speed; the APL wrappers cost some overhead, quantified clearly in Section 8A and Appendix B.
 
 When *not* to use *gmpz*: when your values fit in native APL integers, native arithmetic is far faster and simpler. *gmpz* is for when they don't fit — or when you can't be sure they will.
 
 ## Contents
 
 - [0. Setup & Quick Start](#setup)
-- [1. How `gmpz` Maps C GMP to Dyalog APL](#mapping)
-- [2. Creating, Converting & Inspecting Values](#creating)
-- [3. Arithmetic, Powers & Roots](#arithmetic)
-- [4. Comparisons](#comparisons)
-- [5. Bits & Bitwise Logic](#bits)
-- [6. Primes, Number Theory & Random Numbers](#primes)
-- [7. `∆Z`, An Idiomatic *gmpz* Operator](#delta-z)
-  - [7A. `∆ZX`, a Higher-Performing Variant of `∆Z`](#delta-zx)
-- [8. Thread Safety & Multi-Core Isolates](#thread-safety)
-- [9. Errors](#errors)
-- [10. Referenced Constants](#constants)
+- [1. Styles](#styles)
+- [2. How `gmpz` Maps C GMP to Dyalog APL](#mapping)
+- [3. Creating, Converting & Inspecting Values](#creating)
+- [4. Arithmetic, Powers & Roots](#arithmetic)
+- [5. Comparisons](#comparisons)
+- [6. Bits & Bitwise Logic](#bits)
+- [7. Primes, Number Theory & Random Numbers](#primes)
+- [8. `∆Z`, An Idiomatic *gmpz* Operator](#delta-z)
+  - [8A. `∆ZX`, a Higher-Performing Variant of `∆Z`](#delta-zx)
+- [9. Thread Safety & Multi-Core Isolates](#thread-safety)
+- [10. Errors](#errors)
+- [11. Referenced Constants](#constants)
 - [Appendix A: Worked Examples](#appendix-a)
 - [Appendix B: Benchmarks](#appendix-b)
 - [Appendix C: Direct Calls to GMP's Integer Routines](#appendix-c)
@@ -59,22 +60,66 @@ Put the `gmpz/` folder where `]load` can see it (your working directory, or a fo
 ```apl
      ]load gmpz/gmpz            ⍝ Load gmpz
 [*GMPZ*]                         
-      a← gmpz.New '123456789'   ⍝ Set a← string int
-      b← 16 gmpz.New 'bee cafe' ⍝ Set b← base 16 int
-      ⌷b                        ⍝ See b in base 10.
-200198910
-   ⍝  Style 1: Efficient update in place
-      a.Add b                   ⍝ a+← b
-      a.Mul 2                   ⍝ a×← 2  ⍝ See also Shift
-      ⌷a                        ⍝ See a's new val 
-647311398     
-   ⍝  Style 2: ∆Z, an "apl-style" operator 
-      ⌷(¯1⌽∆Z a) -∆Z b          ⍝ ¯1⌽∆Z a ("binary shift") <=>  a÷ 2                            
-123456789                       ⍝ And we have our original value
-   ⍝  Move an mpz integer into APL as a set of bits  
-      ⊣bits← a.Bits              ⍝ 647311398 as APL bits
-0 1 0 0 1 1 0 1 0 0 1 0 1 0 1 0 0 1 1 0 0 0 0 0 0 1 0 0 1 1 0
+      a← gmpz.New '123456789'   ⍝ Set a from a base 10 string
+      b← 16 gmpz.New 'bee cafe' ⍝ Set b from a base 16 int
+      a.Mul b                   ⍝ a← a × b
+      ⌷a                        ⍝ See a as base 10 string
+24715914589899990
+      a.GetInBase 16            ⍝ See a as base 16 string
+57cefe4d6e0cd6
 ```
+
+<a id="styles"></a>
+
+## 1. **gmpz** Styles
+### 1A. **gmpz** *class method* style  
+```apl 
+   ⍝  Simple...
+   ⍝  Calculate ¯1+2*128
+      a← gmpz.New 2
+      a.Pow 128
+      ⌷a.Add ¯1
+340282366920938463463374607431768211455   
+     ¯1+2*128       ⍝ Usual APL: ⎕FR ⎕PP←1287 34
+3.402823669209384634633746074317682E38  
+   ⍝  Fancy...
+   ⍝  Calculate next prime after 2*4096, a rather big number!
+      a←(gmpz.New 2).Pow 4096   
+      a.NextPrime a 
+      ≢⎕← ⌷a                    ⍝ ⌷a: a => base 10 string 
+104438888141315250669175271071...436090243804708340403154192097
+1234                            ⍝ # of  decimal digits
+```
+
+### 1B. **gmpz** `∆Z` *operator* style for an APL "look"
+```apl
+   ⍝  Simple...
+   ⍝  Calculate ¯1+2*128
+      ⌷ ¯1+∆Z 2*∆Z 128
+340282366920938463463374607431768211455
+   ⍝  Fancy...
+   ⍝  Calculate next prime after 2*4096, a rather big number!
+      a← 2*∆Z 4096              ⍝ Set a to 2*4096 
+      ≢⎕← ⌷1○∆Z a               ⍝ (1○∆Z ⍵) returns ⍵.NextPrime 
+104438888141315250669175271071...436090243804708340403154192097
+1234                            ⍝ # of  decimal digits
+```
+
+> <small>In addition to monadic operator `[a] ⍺⍺ ∆Z b`, there's the dyadic operator `[a] ⍺⍺ ∆ZX c⊣ b`. See below.</small>
+
+### 1C. **gmpz** Bit Indexing Support
+```apl
+       a← gmpz.New '123456789'   ⍝ Set a← string int
+   ⍝  Move an mpz integer into APL as a set of bits  
+      ⊣bits← a.Bits             ⍝ 647311398 as APL bits
+0 1 0 0 1 1 0 1 0 0 1 0 1 0 1 0 0 1 1 0 0 0 0 0 0 1 0 0 1 1 0
+   ⍝  Manipulate bits of a in gmpz 
+      a.Bit[0 2 4]
+0 1 1
+      a.Bit[0 2 4]← a.Bit[1 2 3]
+      ⌷a
+123456772
+``` 
 
 > <small>**Notes**</small>
 > --- 
@@ -85,7 +130,7 @@ Put the `gmpz/` folder where `]load` can see it (your working directory, or a fo
 
 <a id="mapping"></a>
 
-## **1. How `gmpz` Maps C GMP to Dyalog APL**
+## **2. How `gmpz` Maps C GMP to Dyalog APL**
 
 If you already know GMP's `mpz_*` functions, these six conventions explain everything special in the APL wrapper: 
 
@@ -105,7 +150,7 @@ If you already know GMP's `mpz_*` functions, these six conventions explain every
      * *signed* boolean vectors (consisting of ***two*** or more `1`s and `0`s). Watch the signs: `1 1` is the integer `¯1`, `0 1` is  the integer `1`.
 6. **Two Styles&mdash; In-Place Methods vs. the `∆Z` operator**:  
    * Use *gmpz* methods (`a c.Add b`) inside loops to avoid the cost of implicit object allocation on every pass; the destination `c` must always be a valid *mpz* object.
-   * Use the `∆Z` operator (`a +∆Z b`) for easy-to-use, APL-style expressions. For most operands, `a` and `b` may be any valid object type. `∆Z` and its sister `∆ZX` are described in detail in section **7** below.
+   * Use the `∆Z` operator (`a +∆Z b`) for easy-to-use, APL-style expressions. For most operands, `a` and `b` may be any valid object type. `∆Z` and its sister `∆ZX` are described in detail in section **8.** below.
 
 > **Workspace & Resource Cautions**:
 > * **Aliases vs. Copies:** `b← a` creates a second reference to the *same* *mpz*; use `b← a.Copy` for an independent object.
@@ -128,8 +173,6 @@ If you already know GMP's `mpz_*` functions, these six conventions explain every
 > **Deliberate omissions.** Division is floored (`Div`/`DivRem`/`Res`), following APL semantics; there is no truncating (`mpz_tdiv_*`) or ceiling (`mpz_cdiv_*`) family. Porting C code that relies on truncation: take the floored quotient and add 1 when the remainder is non-zero and the operands' signs differ. There is no float input (`mpz_set_d`); construct from strings or integers. There is no vectorised form: vectors of *gmpz* objects work with `¨`, at per-element dispatch cost. `PowM` is **not** constant-time (*GMP*'s `mpz_powm`, not `mpz_powm_sec`); the RSA example in Appendix A is for teaching and prototyping, not production key handling.
 >
 > **Extending *gmpz*.** `gmpz.RAW` is public: every bound *GMP* routine is callable directly if you need something the method layer doesn't wrap. Adding a method is usually one row in the `RAW` table plus a short method copied from a neighbour (see `_Dyad_` and `Fib` in the source; the class header is the maintainer's manual).
->
-> One caveat: `IsMpz` accepts any scalar object and assumes it is a *gmpz* (a deliberate speed trade-off); passing another class's instance will fail later and obscurely. Where that risk matters, `IsMpz` could be replaced by `IsMpzX` (at a modest cost), which verifies that any passed class object is exactly a *gmpz* object.
 
 ---
 
@@ -160,6 +203,7 @@ If you already know GMP's `mpz_*` functions, these six conventions explain every
 | <code>int←&nbsp;c.IntDF</code> | `c` as an APL decimal float with ≤34 digits, *i.e.* in ±(10³⁴−1). Signals `badIntÊ` if larger. |
 | <small><code>ok&nbsp;int←&nbsp;c.VFI</code> | Returns `1 n` if `c` fits in 34 decimal digits as a **whole** number<small>, else `0 0`. The result may be a decimal float. Never errors.  (See `c.IntDF`)</small> |
 | <small><code>f←&nbsp;c.Float</code> | Approximate IEEE double (`mpz_get_d`, 53-bit precision). Signals `badIntÊ` if `>1024` bits. |
+| <small>`b← gmpz.IsMpz obj` | Returns `1` if `obj` is a gmpz; else `0`. <small> `obj` must be in classes 2 or 9.</small>|
 | <small><code>frozen←&nbsp;c.Freeze</code><br><code>{d}←&nbsp;d.Thaw&nbsp;frozen</code> | Fastest binary serialization: `Freeze` exports an object to APL without bit-unpacking or base conversion; `Thaw` restores the *value* of `c` in object `d`. <small>Ideal for reliably storing *mpz* objects between sessions and communicating with *isolates* or other processes. `frozen` consists of an integer and an integer vector; do not modify it. Also available via `⎕OR ∆Z`.</small> |
 | <small><code>str←&nbsp;{<small>aplMns</small>}&nbsp;c.GetInBase&nbsp;n</code> | `c` as a string in base `n` (2…62). Base 62 is compact and ASCII-safe for text files.<br><small>• If `aplMns=1` (the default), prefixes `'¯'` to negative numbers.<br>• If `aplMns=0`, prefixes `'-'` to negative numbers: `str` is guaranteed to contain only ASCII characters: `'¯',⎕D,⎕A,⎕C ⎕A`.</small> |
 | <small><code>str←&nbsp;{base}&nbsp;gmpz.Get&nbsp;b</code> | Convert `b` (any valid type) to a string in `base` (default 10). Always uses `'¯'` with negative numbers. |
@@ -176,7 +220,7 @@ If you already know GMP's `mpz_*` functions, these six conventions explain every
 
 <a id="arithmetic"></a>
 
-## **3. Arithmetic, Powers & Roots**
+## **4. Arithmetic, Powers & Roots**
 
 ```apl
    c← gmpz.New 0
@@ -211,7 +255,7 @@ If you already know GMP's `mpz_*` functions, these six conventions explain every
 
 <a id="comparisons"></a>
 
-## **4. Comparisons**
+## **5. Comparisons**
 
 Left argument `{a}` defaults to receiver `c`. If `b` fits in a signed C `long`, GMP's `cmp_si` fast path is used.
 
@@ -224,7 +268,7 @@ Left argument `{a}` defaults to receiver `c`. If `b` fits in a signed C `long`, 
 
 <a id="bits"></a>
 
-## **5. Bits & Bitwise Logic**
+## **6. Bits & Bitwise Logic**
 
 All bitwise operations emulate **infinite-width two's complement** notation: non-negative numbers have an infinite prefix of `0` bits; negative numbers, an infinite prefix of `1` bits. By default, bit operations return the *minimum* number of bits required. 
 
@@ -247,8 +291,8 @@ Positive bit indices honor the caller's `⎕IO`; negative indices always start a
 | <code>bits←&nbsp;c.Bit[ixs]</code><br><code>c.Bit[ixs]←&nbsp;vals</code> | **LSB first**. *Retrieves* or *sets* **one or more** bits of `c` following (extended) APL indexing conventions. Positive indices select bits from the least significant bit, bit `⎕IO`, up; negative indices (an extension) address from the most significant (sign) bit to the least: `c.Bit[¯1]` is the sign bit. Setting bits ***past*** `c.BitLen` is valid and will grow `c` if not redundant. <small>See examples at `Bits`.</small> |
 | <code>bits←&nbsp;c.Bits</code><br><code>c.Bits←&nbsp;bits</code> | **MSB first**. *Retrieves* or *sets* **all** the bits of `c` as if a two's-complement number with the most-significant (sign) bit first:<br><small>`c.Bits← 1` sets `c` to `¯1`; `a.Bits← 0 1 0 0 1` sets `c` to `9`.<br>`c.Bits ≡ ⌽c.Bit[⍳c.BitLen]` `⋄` `c.Bits[⎕IO] ≡ c.Bit[¯1]`</small> |
 | <code>bits←&nbsp;c.ExportBits&nbsp;w</code><br><code>{c}←&nbsp;c.ImportBits&nbsp;bits</code> | Export exactly `w` sign-extended bits (`w=0` uses `BitLen`, the minimum), or import bits (same as `c.Bits← bits`, returning `c`). |
-| <code>{c}←&nbsp;{a}&nbsp;c.And&nbsp;b</code><br><code>{c}←&nbsp;{a}&nbsp;c.Or&nbsp;b</code><br><code>{c}←&nbsp;{a}&nbsp;c.Xor&nbsp;b</code> | Bitwise `a ∧ b`<br>Bitwise `a ∨ b`<br>Bitwise `a ≠ b` |
-| <code>{c}←&nbsp;c.Com</code> | Bitwise ***not***: `¯1 − c`. |
+| <code>{c}←&nbsp;{a}&nbsp;c.And&nbsp;b</code><br><code>{c}←&nbsp;{a}&nbsp;c.Or&nbsp;b</code><br><code>{c}←&nbsp;{a}&nbsp;c.Xor&nbsp;b</code> | Bitwise `a ∧ b`<br>Bitwise `a ∨ b`<br>Bitwise `a ≠ b`<br><small>`∆Z` forms: `a ∧∘⊥∆Z b`, `a ∨∘⊥∆Z b`, `a ≠∘⊥∆Z b` (see §8).</small> |
+| <code>{c}←&nbsp;c.Com</code> | Bitwise ***not***: `¯1 − c`.<br><small>`∆Z` forms: `~∆Z b` and `~∘⊥∆Z b` (see §8).</small> |
 | <code>n←&nbsp;c.PopCount</code><br><code>n←&nbsp;{a}&nbsp;c.HamDist&nbsp;b</code> | Count of `1` bits in `c`, or Hamming distance between `a` and `b`. Returns `gmpz.INFINITY` (`UL_MAX`) when infinite (`c<0` for `PopCount`, or differing signs for `HamDist`). |
 | <code>bit←&nbsp;{a}&nbsp;c.TestBit&nbsp;n</code> | Read bit `n` of `a` (`⎕IO`-sensitive). Returns `0` or `1`. |
 | <code>{c}←&nbsp;c.SetBit&nbsp;n&nbsp;[val]</code> | Set bit `n` of `c` to `val` (`0` or `1`, default `1`; `⎕IO`-sensitive). Returns `c` for easy chaining. |
@@ -259,7 +303,7 @@ Positive bit indices honor the caller's `⎕IO`; negative indices always start a
 
 <a id="primes"></a>
 
-## **6. Primes, Number Theory & Random Numbers**
+## **7. Primes, Number Theory & Random Numbers**
 
 <small>
 
@@ -297,7 +341,7 @@ Positive bit indices honor the caller's `⎕IO`; negative indices always start a
 
 <a id="delta-z"></a>
 
-## **7. `∆Z`, An Idiomatic *gmpz* Operator**
+## **8. `∆Z`, An Idiomatic *gmpz* Operator**
 
 `∆Z` wraps `gmpz` methods in standard APL primitive syntax without modifying its operands. `∆Z` comes from mathematics *ℤ* or **Z**, which represents all the integers (from German *Zahlen* "numbers"), *i.e.* even really big ones.
 Every `gmpz` result is an *independent object* without side effects, making `∆Z` calls completely thread-safe, at the cost of some overhead. For convenience, `∆Z` is exported into the parent namespace (`##`) when `gmpz` loads. <small>See file **gmpz/examples** for code samples using `∆Z`.</small>
@@ -318,18 +362,19 @@ Every `gmpz` result is an *independent object* without side effects, making `∆
 | <code>a&nbsp;!∆Z&nbsp;b</code> | <small>APL Binomial:</small> `a!b`<br><small>GMP:</small> `b c.Bin a` | <code>!∆Z&nbsp;b</code> | Factorial `!b`<br>where `0≤ b ≤UL_MAX` |
 | | | <code>?∆Z&nbsp;b</code> | `b>0`: `Rand b`; `b<0`: `RandB \|b`; `b=0`: return seed |
 | <code>a&nbsp;*∆Z&nbsp;b</code> | `a*b`<br>`b∊0..UL_MAX`, or `b←÷n` | | |
-| <code>a&nbsp;&lt;∆Z&nbsp;b</code><br>`≤ ≥ > ≠`<br>`a =∆Z b` | <small>APL Boolean:</small> `a<b`.... <br>...<br><small>Test equality. </small>| <code>&lt;∆Z&nbsp;b</code><br><code>&gt;∆Z&nbsp;b</code> | Decrement (`b−1`)<br>Increment (`b+1`) |
-| | | <code>~∆Z&nbsp;b</code> | Bitwise NOT (`¯1 − b`) |
+| <code>a&nbsp;&lt;∆Z&nbsp;b</code><br>`≤ ≥ >`<br>`a =∆Z b`<br>`a ≠∆Z b` | <small>APL Boolean:</small> `a<b`.... <br><small>Likewise</small><br><small>Test equality.</small><br><small>Test inequality</small>| <code>&lt;∆Z&nbsp;b</code><br><code>&gt;∆Z&nbsp;b</code> | Decrement (`b−1`)<br>Increment (`b+1`) |
+| | | <code>~∆Z&nbsp;b</code><br><code>~∘⊥∆Z&nbsp;b</code> | Bitwise NOT (`¯1 − b`, `b.Com`).<br><small>The `∘⊥` form matches the dyadic logicals below; plain `~` is the same operation.</small> |
 | <code>a&nbsp;∨∆Z&nbsp;b</code><br><code>a&nbsp;∧∆Z&nbsp;b</code> | <small>GCD:</small> `a∨b`<br><small>LCM:</small> `a∧b` | | |
+| <code>a&nbsp;∧∘⊥∆Z&nbsp;b</code><br><code>a&nbsp;∨∘⊥∆Z&nbsp;b</code><br><code>a&nbsp;≠∘⊥∆Z&nbsp;b</code><br><br><br><br><br> | <small>Bitwise (logical) AND:</small> `a∧b` (`c.And`)<br><small>Bitwise OR:</small> `a∨b` (`c.Or`)<br><small>Bitwise XOR:</small> `a≠b` (`c.Xor`)<br><small>The `∘⊥` distinguishes the logical operations from plain `∨`/`∧` (GCD/LCM) and plain `≠` (comparison, above). Two's-complement, infinite sign extension, as in §6.</small> | | |
 | <code>a&nbsp;\|∆Z&nbsp;b</code> | Residue `a\|b` (`a` is modulus) | <code>\|&thinsp;∆Z&nbsp;b</code> | Absolute value |
 | <code>a&nbsp;⌽∆Z&nbsp;b</code> | Binary shift `b` by `a` bits (`Shift`). <small>Equiv. to `b×2*a`.</small> |||
 | <code>a&nbsp;⌈∆Z&nbsp;b</code><br><code>a&nbsp;⌊∆Z&nbsp;b</code> | Max `a⌈b`<br>Min `a⌊b` | | |
 | <code>a&nbsp;⊥∆Z&nbsp;b</code> | Decode <small>string `b` in base `a` into a new *mpz*:</small> <br>`a gmpz.New b` | <code>⊥∆Z&nbsp;b</code> | Decode <small>base-10 `b` into a new *mpz*:</small><br>`gmpz.New b` |
 | | | <code>⍎∆Z&nbsp;b</code> | Convert to ≤34-digit APL int.<br><small>See `IntDF`.</small> |
 | | | <code>⎕VFI&nbsp;∆Z&nbsp;b</code> | <small>See `VFI`.</small>
-| <code>a&nbsp;⊤∆Z&nbsp;b</code><br><code>a&nbsp;⍕∆Z&nbsp;b</code> | Encode/format <small>`b` as an APL string in base `a`:</small><br>`a gmpz.Get b`</small> | <code>⊤∆Z&nbsp;b</code><br><code>⍕∆Z&nbsp;b</code> | Encode/format <small>`b` as a base-10 APL string</small><br>`gmpz.Get b`|
-| <small><code>m&nbsp;\|∘×∆Z&nbsp;(a&nbsp;b)</code><br><code>a&nbsp;×∘\|∆Z&nbsp;(b&nbsp;m)</code> | Modular product (`MulM`)<br><small>APL Style:</small> `m\|a×b`<br><small>GMP Style:</small> `(a×b)\|⍨m` | | |
-| <small><code>m&nbsp;\|∘*&thinsp;∆Z&nbsp;(b&nbsp;e)</code><br><code>a&nbsp;\*∘\|&thinsp;∆Z&nbsp;(b&nbsp;m)</code> | Modular power (`PowM`)<br><small>APL Style:</small> `m\|b*e`<br><small>GMP Style:</small> `(a*b)\|⍨m` | | |
+| <code>a&nbsp;⊤∆Z&nbsp;b</code><br><code>a&nbsp;⍕∆Z&nbsp;b</code> | Encode/format <small>`b` as an APL string in base `a`:</small> `a gmpz.Get b`</small> | <code>⊤∆Z&nbsp;b</code><br><code>⍕∆Z&nbsp;b</code> | Encode/format <small>`b` as a base-10 APL string</small><br>`gmpz.Get b`|
+| <small><br><code>m&nbsp;\|∘×∆Z&nbsp;(a&nbsp;b)</code><br><code>a&nbsp;×∘\|∆Z&nbsp;(b&nbsp;m)</code> | Modular product (`MulM`)<br><small>APL Style:</small> `m\|a×b`<br><small>GMP Style:</small> `(a×b)\|⍨m` | | |
+| <small><br><code>m&nbsp;\|∘*&thinsp;∆Z&nbsp;(b&nbsp;e)</code><br><code>a&nbsp;\*∘\|&thinsp;∆Z&nbsp;(b&nbsp;m)</code> | Modular power (`PowM`)<br><small>APL Style:</small> `m\|b*e`<br><small>GMP Style:</small> `(a*b)\|⍨m` | | |
 | <small><code>a&nbsp;+∘×∆Z&nbsp;(b1&nbsp;b2)</code><br><code>a&nbsp;-∘×∆Z&nbsp;(b1&nbsp;b2)</code> | <small>AddMul:</small> `a + b1×b2`<br><small>SubMul:</small> `a − b1×b2` | | |
 | | | <code>⎕UCS&nbsp;∆Z&nbsp;b</code> | `gmpz` ↔ Unicode string via UTF-8 |
 | | | <code>⎕OR&nbsp;∆Z&nbsp;b</code> | `gmpz` ↔ Frozen array<br><small>(`Freeze` / `Thaw`)</small> |
@@ -341,13 +386,13 @@ Every `gmpz` result is an *independent object* without side effects, making `∆
 
 <a id="delta-zx"></a>
 
-### **7A. `∆ZX`, a Higher-Performing Variant of `∆Z`**
+### **8A. `∆ZX`, a Higher-Performing Variant of `∆Z`**
 
 `∆ZX` is a variant of  `∆Z`, *viz.* `∆Z`<small>e</small></small>`X`<small>tended</small></small>. 
 
 | Syntax | Details | Example |
-| :-----: | :------: | :------: | 
-| `r← a op ∆ZX c⊢ b`<br>`r← a (op ∆ZX c) b` | `c`<br><small>(a *gmpz* object)</small> | `r← 10 *∆ZX c⊢ 3`<br>`r← 10 (*∆ZX c) 3` |
+| :----- | :------: | :------ | 
+| `r← a op ∆ZX c⊢ b`<br>`r← a (op ∆ZX c) b` | `c` <small>(a *gmpz* object)</small> | `r← 10 *∆ZX c⊢ 3`<br>`r← 10 (*∆ZX c) 3` |
 
 `∆ZX` requires a right operand `c`, which is a *gmpz* object used in place of any dynamically allocated gmpz object `∆Z` might use. `∆ZX` is otherwise ***identical*** to `∆Z`. It sacrifices a bit of simplicity for performance closer to that of *gmpz* methods:
 * <small>`∆ZX`&mdash; across a range of benchmarks&mdash; takes about 1.6 times a direct *method* call for ordinary dyadic operations,  higher (about 3×) only for the cheapest monadic ops (`Neg`, `Inc`, `Com`, `Sqrt`), where there is almost no *GMP* work to hide the dispatch. `RandB`, at 1.93×, is not in that group, and string operands and heavy operations (`PowM`, `NextPrime`) sit near 1.0×, because parsing and *GMP* dominate.
@@ -359,7 +404,7 @@ Every `gmpz` result is an *independent object* without side effects, making `∆
 
 <a id="thread-safety"></a>
 
-## **8. Thread Safety & Multi-Core Isolates**
+## **9. Thread Safety & Multi-Core Isolates**
 
 * **Dyalog Threads (`&`)**: Internally-shared scratch buffers, RNG state (`Rand`, `RandB`, `RandSeed`), and `∆Z` expressions are thread-safe, using  Dyalog's `:Hold` where required. If two threads mutate the *same* `gmpz` instance concurrently, the user must guard that instance with `:Hold` or give each thread its own `Copy`.
 
@@ -378,7 +423,7 @@ Every `gmpz` result is an *independent object* without side effects, making `∆
       
 <a id="errors"></a>
 
-## **9. Errors**
+## **10. Errors**
       
 Public entry points trap internal failures and re-signal `⎕DMX` at your call site. Set `gmpz.DEBUG← 1` to trace allocations/frees of *mpz* objects; `DEBUG` sets each *mpz* object to display with its pointer address (think of it as a unique id), so you can see when each object is allocated and freed. `DEBUG← 2` will also trace when internal or user random state objects (`rso`'s) are allocated or freed. Finally, setting `DEBUG← 2` in the class file before loading will trace the loading (`⎕NA`) of each *mpz* "raw" method (function), as well as showing the allocation of three internal scratchpad *mpz* objects.
       
@@ -414,7 +459,7 @@ Public entry points trap internal failures and re-signal `⎕DMX` at your call s
 
 <a id="constants"></a>
 
-## **10. Referenced Constants**
+## **11. Referenced Constants**
 
 | Constant Name | Value | Notes |
 | :--- | :--- | :--- |

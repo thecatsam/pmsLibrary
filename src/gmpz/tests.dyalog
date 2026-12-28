@@ -10,6 +10,7 @@
       :EndIf
       gmpz← #.gmpz
    ∇
+   WIN← 'Windows'≡⎕SYSTEM.OS.Name
    LoadGmp
    CR← ⎕UCS 13
    CRt← CR, (4⍴' ')
@@ -144,7 +145,7 @@
       ⎕← 'GMPZ: EVALUATE CORRECT OPERATION OF gmpz METHODS'
       ⎕← '¯¯¯¯  ¯¯¯¯¯¯¯¯ ¯¯¯¯¯¯¯ ¯¯¯¯¯¯¯¯¯ ¯¯ ¯¯¯¯ ¯¯¯¯¯¯¯'
       ⎕← ' General Tests...'
-      ⎕← ' Results ',(1⌈count),'cycle',((1<1⌈count)/'es'),', ',ms,' ms: ',pass,' passed, ',fail,' failed, out of ',total,' checks.'
+      ⎕← ' Results ',(1⌈count),'cycle',((1<1⌈count)/'s'),', ',ms,' ms: ',pass,' passed, ',fail,' failed, out of ',total,' checks.'
       :If fail>0
          ⎕← 'Tip: Inspect full matrix with   ⎕ED ''gmpzTests.LAST_RESULTS'''
       :EndIf
@@ -451,7 +452,7 @@
          ('Errors'       ⋄ '!' ⋄ '(⎕NEW gmpz 2).PowM 2 ¯5'                       ⋄ 11)
          ('Errors'       ⋄ '!' ⋄ '(⎕NEW gmpz 0).Fac ¯1'                          ⋄ 11)
          ('Errors'       ⋄ '!' ⋄ '(⎕NEW gmpz 0).Fac ⎕NEW gmpz ¯1'                ⋄ 11)
-         ('Errors'       ⋄ '!' ⋄ '(⎕NEW gmpz 0).Fac 2*(gmpz.WIN⊃70 40)'          ⋄ 11)
+         ('Errors'       ⋄ '!' ⋄ '(⎕NEW gmpz 0).Fac 2*(WIN⊃70 40)'               ⋄ 11)
          ('Errors'       ⋄ '!' ⋄ '(⎕NEW gmpz 10).TestBit ¯1'                     ⋄ 3)
          ('Errors'       ⋄ '!' ⋄ '(⎕NEW gmpz 10).SetBit 1 2'                     ⋄ 11)
          ('Errors'       ⋄ '!' ⋄ '(⎕NEW gmpz 10).SetBit ¯1'                      ⋄ 3)

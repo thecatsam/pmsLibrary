@@ -37,7 +37,7 @@
 ⍝  ESCAPE_CHAR: Allows an installation to use a non-standard "escape" char.
 ⍝  ESCAPE_CHAR must be a scalar.
 ⍝  If ESCAPE_CHAR is omitted or null, the default will be '`'.
-⍝  Note ESCAPE_CHAR is a load-time variable, to take advantage of minor optimizations.
+⍝  Note ESCAPE_CHAR is a load-time variable, to take advantage of minor (load-time) optimizations.
     ESCAPE_CHAR← '`'
 ⍝
 ⍝  Quote pairs, i.e. beyond double quotes and single quotes.
@@ -53,7 +53,7 @@
         DE2: '„“'
         DE3: '‚‘'
         CH1: '《》'                        ⍝  Chinese
-        CH2: '「」'
+        CH2: '「」'                        ⍝  (Same as JP1)
     ) 
 ⍝  Note: The code can support all of these (and more) at the same time.
     QUOTES_SUPPLEMENTAL← QUOTE_STYLES.(FR1)          ⍝  May be null '' or ⍬.
@@ -65,7 +65,7 @@
 ⍝      refers to local copies of internal utilities in FString in the result.
 ⍝  May be overridden in ∆F via (inline: ⍵), where ⍵ is either 1 or 0.
 ⍝  There are occasions where INLINE_DEF mode results in marginally faster code, but
-⍝  in general with (verbose: 1), the code is very long and rather unreadable.
+⍝  in general, especially with (verbose: 1), the code is very long and rather unreadable.
     INLINE_DEF← 0 
     
 ⍝  FUTURES
