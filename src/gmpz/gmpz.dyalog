@@ -63,7 +63,7 @@
 ⍝    Powers          {a} c.Pow n | ÷n      {a} c.PowM (e m)      rc← {a} c.Invert m
 ⍝    Number theory   {a} c.Bin k   c.Fib n   c.Primorial n   rem← c.SqrtRem b   st← {a} c.GcdExt b   {a} c.DivExact b
 ⍝                    c.IsSquare   c.IsPower   bool← {a} c.Congruent (b m)
-⍝    Predicates      c.Even   c.Odd   c.Divisible b   c.ProbabPrime reps   {a} c.Jacobi b   (all visible 0/1/…)
+⍝    Predicates      c.Even   c.Odd   {a} c.Divisible b   c.ProbabPrime reps   {a} c.Jacobi b   (all visible 0/1/…)
 ⍝    Comparison      {a} c.Cmp|Lt|Le|Eq|Ne|Ge|Gt b
 ⍝    Primes          c.NextPrime n   c.PrevPrime n   c.PrevPrime2 n
 ⍝    Bits            h c.Shift b   h c.ShiftFloor b   {a} c.And|Or|Xor b   c.Com   c.PopCount   n← {a} c.HamDist b
@@ -83,6 +83,7 @@
 ⍝         – a character string           ('¯' is accepted as a minus sign)
 ⍝   -  Non-gmpz arguments are copied into three hidden scratch objects
 ⍝     (statics[0], statics[1], statics[2]) so GMP can use them.
+⍝     NOTE: Few functions use statics[2]-- limited to those which accept up to 3 args (modulo, etc.)
 ⍝      Never rely on the scratch objects' values.
 ⍝    - Methods that take only a right argument and construct a value from it (Fac, Rand,
 ⍝      RandB, NextPrime, PrevPrime) do not default it to the receiver; Neg, Abs, Inc and Dec
@@ -187,7 +188,7 @@
    ⎕IO ⎕ML ⎕PP ⎕FR ⎕DCT← 0 1 34 1287 0                         ⍝ Class-wide settings (see header)
    ⎕RL← ⍬ 2                                                    ⍝ Use the system entropy by default for "seeds"
  :Field Public  Shared          DEBUG← 0                       ⍝ 1: trace gmpz Alloc/Free.  2: also trace randState and ⎕NA bindings
-   
+ :Field Public  Shared          mpzTable   
    WIN← 'Windows'≡⎕SYSTEM.OS.Name
  :Field Private Shared ReadOnly ∆GMPZ← ⎕THIS                   ⍝ The class reference (used for ⎕NEW and class tests)
  :Field Private Shared ReadOnly ∆TRAP← 0 'E' 'DmxSig⍬'         ⍝ Standard ⎕TRAP for public methods: re-signal at caller
@@ -207,6 +208,7 @@
  :Field Public  Shared ReadOnly I128_MAX← ¯1+ 10* 34           ⍝ Largest 34-digit integer: Dyalog's decimal floats outreach GMP's long/UL
  :Field Public  Shared ReadOnly statHold← 'statics'            ⍝ Used for :HOLDing in main routines 
  :Field Public  Shared ReadOnly RAW← ()                        ⍝ Namespace holding all bound GMP and libc routines
+ :Field Public  Shared          rawDeclarations
  :Field Private Shared          rsShared← ⎕NULL                ⍝ Random # state var (a randState, created on first use)
    
 ⍝ Only one instance variable: the pointer to the gmpz integer.
@@ -321,14 +323,13 @@
 ⍝    Arg/Result  where   the namespace (here RAW, a :Field Shared) that receives
 ⍝                        the ⎕NA-bound functions. Pass a namespace, e.g. ().
 ⍝    Behavior:
-⍝      1. If `loadComplete` already exists in `where`, return.
-⍝      2. Probe a list of likely libgmp paths until one binds `Init`.
-⍝      3. Bind malloc / free / memcpy from libc (used to allocate mpz_t and to
+⍝      1. Probe a list of likely libgmp paths until one binds `Init`.
+⍝      2. Bind malloc / free / memcpy from libc (used to allocate mpz_t and to
 ⍝         peek at the sign field — see PSignum). All three must come from the
 ⍝         SAME libc: each candidate is tried in one trap, and any partial
 ⍝         bindings from a failed candidate are expunged first, so a later
 ⍝         candidate cannot be mixed with an earlier one.
-⍝      4. Bind each row of mpzTable as
+⍝      3. Bind each row of mpzTable as
 ⍝               apl_name RAW.⎕NA '<return_type> <gmpLib>|__gmpz_<gmpz_name> <signature>'
 ⍝         The <return_type> is omitted if (c-language) void.
 ⍝         The <signature> is in APL ⎕NA format, using pointers (P) and various integers.
@@ -336,10 +337,9 @@
 ⍝            cannot be bound (the offending entry is echoed to the session).
 ⍝ ───────────────────────────────────────────────────────────────────────────────
    ∇ {where}← LoadLib where
-        ; clib; field; gmpLibs; info; errs; nm; ok; pfx
+        ; clib; field; gmpLibs; mpzTable; info; errs; nm; ok; pfx
         ; gm; ret; sgn; sysLib; sysLibs; trueLongs
       :If 0=≢where ⋄ where← ⎕NS '' ⋄ :EndIf                    ⍝ ⍬ (or an empty value) → fresh namespace
-      → 0/⍨ where.⎕VGET ⊂'loadComplete' 0                      ⍝ Already exists and 1? Return!
       where.⎕DF 'gmpInt [gmp library]'     
       gmpLibs← (
          '/opt/homebrew/opt/gmp/lib/libgmp.dylib'              ⍝ macOS, Apple silicon (Homebrew)
@@ -377,6 +377,10 @@
          ⎕SIGNAL noGmpÊ
       :EndIf
       
+   ⍝ ----------------------------------------------------------------------------------⍝
+   ⍝ Special ⎕NA object type symbols:  UL, IL                                          ⍝
+   ⍝      UL (=> U8 unix, U4 windows), IL (=> I8 unix, I4 windows)                     ⍝
+   ⍝ ----------------------------------------------------------------------------------⍝
    ⍝ C long is 64-bits on Unix/macOS/Linux but 32-bits on Windows
    ⍝ so a C long must not be bound as a fixed I8/U8. The table
    ⍝ uses two placeholders for C longs, expanded at ]LOAD / ⎕FIX time by
@@ -413,6 +417,7 @@
          'DivRemU'     'fdiv_qr_ui'     'UL'          'P P P UL'
          'DivRem'      'fdiv_qr'        ''            'P P P P'
          'Divisible'   'divisible_p'    'I4'          'P P'
+         'DivisibleU'  'divisible_ui_p' 'I4'          'P UL' 
          'DivU'        'fdiv_q_ui'      ''            'P P UL'
          'ExportU4'    'export'         ''            '>U4[] >U8 I4 U8 I4 U8 P' ⍝ Exports unsigned
          'ExportI4'    'export'         ''            '>I4[] >U8 I4 U8 I4 U8 P' ⍝ Exports signed
@@ -490,6 +495,7 @@
          'RandClear'   'gmp_randclear'  ''            'P'      ⍝ gmp:
       ) 
       errs← 0
+   ⍝  Map UL and IL to their OS-dependent values (as valid ⎕NA types)
       trueLongs← ('U8' 'I8')  ('U4' 'I4') ⊃⍨ WIN               ⍝ OS-dependent 
    ⍝  Convert pseudo-types UL and IL to the OS-specific type
       :For field :In (2 3)
@@ -499,10 +505,12 @@
          ⎕← ' Name               ⎕NA rtype      |  fn_name  arguments'
          ⎕← ' ¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯       ¯¯¯¯¯         ¯¯¯¯¯¯¯  ¯¯¯¯¯¯¯¯¯'
       :EndIf 
+      rawDeclarations← ⍬      ⍝  :Field Public Shared rawDeclarations...
       :For (nm gm ret sgn) :In mpzTable
          :Trap 6 11 102
             pfx← 'gmpz_'/⍨ 'gmp_'≢4↑gm
             info← '|__', pfx, gm, ' ', sgn
+            rawDeclarations,←⊂ (15↑nm),' ⎕NA ''',(2↑ret),''' <lib>', info
             nm where.⎕NA ret,' ', gmpLib, info
             :If DEBUG≥2                                        ⍝ DEBUG
                ⎕← ' ',(18↑'''',nm,''''),' ⎕NA ''',(4↑ret),' [LIB]',info,''''
@@ -520,7 +528,7 @@
          ⎕← '*** ',' ***',⍨ 1 1⊃⊃gmpLoadÊ
          ⎕← 75⍴'*'
       :EndIf 
-      where.loadComplete← 0=errs                               ⍝ 0 after a failed load, so a re-load retries (e.g. after installing GMP 6.3+)
+      rawDeclarations← ⍪rawDeclarations
    ∇
    LoadLib RAW   
    
@@ -650,8 +658,8 @@
        :Access Public Instance
          ⎕TRAP← ∆TRAP
          mpz← ⎕THIS
-         :If IsMpz b ⋄ :Andif 900⌶⍬                            ⍝ Fast path 
-            :If ⍙ptr≠ bP← b.ptr ⋄ {}RAW.Set ⍙ptr bP ⋄ :Return ⋄  :EndIf 
+         :If ∆IsMpz b ⋄ :Andif 900⌶⍬                            ⍝ Fast path 
+            :If ⍙ptr≠ bP← b.ptr ⋄ {}RAW.Set ⍙ptr bP ⋄ :EndIf 
             :Return 
          :EndIf 
          dr← 80| ⎕DR b 
@@ -696,24 +704,26 @@
       ∇
       
    ⍝  c← {c} gmpz.Coerce b
-   ⍝     "Coerce" object b to a mpz.
+   ⍝     "Coerce" object b to an mpz.
    ⍝     ∘ If b is already an mpz,
    ⍝       set c as an alias of b;
    ⍝     ∘ Otherwise,
    ⍝       set c (create it if not passed in) to the value of int str, int, or boolean <b>
    ⍝     Return c.
    ⍝
-      ∇ mpz← {mpz} Coerce b; ⎕TRAP
+      ∇ c← {c} Coerce b; ⎕TRAP
        :Access Public Shared   
          ⎕TRAP← ∆TRAP
-         :If IsMpz b ⋄ mpz← b ⋄ :Return 
-         :ElseIf 900⌶⍬ ⋄ mpz← ⎕NEW ∆GMPZ 
+         :If 9.2=⎕NC ⊂,'b' ⋄ :AndIf ⎕THIS≡⍥⎕CLASS b  ⍝ ∆IsMpz 
+            c← b ⋄ :Return 
+         :ElseIf 900⌶⍬ ⋄ c← ⎕NEW ∆GMPZ 
          :EndIf 
-         mpz.Set b   
+         c.Set b   
       ∇
+
    ⍝  CoercePtr - Like Coerce, but returns a ptr to the object. Used internally only.
-      CoercePtr← {  ∆IsMpz ⍵: ⍵.ptr ⋄ ⍺← gmpz.New0 ⋄ (⍺.Set ⍵).ptr }
-      
+      CoercePtr← {  ∆IsMpz ⍵: ⍵.ptr ⋄ ⍺← gmpz.New0 ⋄ (⍺.Set ⍵).ptr } 
+             
    ⍝ Destructor: runs automatically when the object is expunged or goes out of scope.
       ∇ Free
          :Implements Destructor
@@ -1139,15 +1149,24 @@
          ⎕TRAP← ∆TRAP ⋄ :If 900⌶⍬ ⋄ a← ⎕THIS ⋄ :EndIf
          mpz← 1 RAW.DivExact _Dyad_ RAW.DivExactU a b
       ∇
-   ⍝  bool← c.Divisible b  -- Is c divisible by b?  Returns 0 or 1 (visible; c unchanged).
+   ⍝  bool← {a} c.Divisible b  -- Is {a} divisible by b?  Returns 0 or 1 (c is unchanged)
    ⍝  Unlike standard division functions which throw exceptions or crash on zero,
    ⍝  mpz_divisible_p explicitly accepts d = 0. Following mathematical rules, only 0 is considered divisible by 0.
-      ∇ bool← Divisible b ; bP; ⎕TRAP
+   ⍝  We can optimize the APL a tad more.
+      ∇ bool← {a} Divisible b ; aP; bP; ⎕TRAP
        :Access Public
-         ⎕TRAP← ∆TRAP
+         ⎕TRAP← ∆TRAP 
          :Hold statHold
-            bP← Ptr1 b
-            bool← 0≠ RAW.Divisible ⍙ptr bP
+            :If 900⌶⍬ ⋄  aP← ⍙ptr
+            :Else     ⋄  aP← Ptr0 a  
+            :EndIf
+            :If IsMpz b   
+               bool← 0≠ RAW.Divisible aP b.ptr 
+            :ElseIf IsUI b 
+               bool← 0≠ RAW.DivisibleU aP b 
+            :Else 
+               bool← 0≠ RAW.Divisible aP (Ptr1 b)
+            :EndIf 
          :EndHold
       ∇
    ⍝  {c}← c.Fac n   →  c← !n  (shy alias to c).  n must be a non-negative integer fitting in a
@@ -1707,7 +1726,7 @@
    ⍝   word (endian 1), so the buffer bytes are already MSB-first and 11 ⎕DR reads
    ⍝   them as the bit vector. (With order ¯1/endian 0 the bytes are little-endian
    ⍝   within each word, and a plain ⌽ does NOT undo that: ⎕DR is MSB-first within
-   ⍝   a byte but little-endian across bytes.)
+   ⍝   a byte but little-endian across bytes.) See doc on gmp export for details.
       ∇ bits← ExportBits width
            ; sgn; nbits; nlimbs; limbs; count; tPtr; ⎕TRAP
        :Access Public Instance
@@ -1728,7 +1747,7 @@
                :Else ⋄ nbits← 1+ RAW.SizeInBase tPtr 2         ⍝ magnitude bits + sign bit
                :EndIf
                nlimbs← ⌈nbits÷32
-               (limbs count)← RAW.ExportI4 nlimbs 0 1 4 1 0 tPtr
+               (limbs count)← RAW.ExportI4 nlimbs 0 1 4 1 0 tPtr ⍝ Here's the action!
             :EndHold
             limbs← ((nlimbs-count)⍴0),count↑limbs              ⍝ pad MSW side: count<nlimbs when
          ⍝ nbits≡1 (mod 32), and count=0 for x=¯1
@@ -1756,7 +1775,7 @@
             neg← ⊃bits ⋄ mag← ~⍣neg⊣ bits  
             limbs← 323 ⎕DR (0⍴⍨ 32| -≢mag), mag 
             {}RAW.ImportI4 ⍙ptr (≢limbs) 1 4 1 0 limbs
-            :If neg                                             ⍝ Fast two's complement
+            :If neg                                            ⍝ Fast two's complement
                {}RAW.Neg ⍙ptr ⍙ptr 
                {}RAW.SubU ⍙ptr ⍙ptr 1  
             :EndIf 
@@ -1774,52 +1793,53 @@
    ⍝ We avoid the term de/serialise to avoid Br vs Am spelling and because it's loooong.
    ⍝ frozen← c.Freeze — Fast binary serialization:  safe across )SAVE/)LOAD.
    ⍝    Returns a "frozen" object:
+   ⍝    a frozen has (a combined sign and length) followed by 4-byte tokens.
    ⍝      (sgn_ne@IS)(tokens@IV),
    ⍝          where IS is an int scalar, IV an int vector, where I includes booleans.
    ⍝      sgn_ne← (sgn×nE)
    ⍝          which contains the gmpz number's sign (sgn) and  expected # of tokens (nE) =
    ⍝          the # of tokens isn't essential, but provides a check when Thaw-ing.
-   ⍝          We use the expected # and zero out the possible extra token to avoid an
-   ⍝          extra copy of the tokens (1↓tokens).
-   ⍝          They can be different because when the last limb is split into two tokens,
-   ⍝          GMP's export will omit the last token, if it's 0. Since it's not copied in,
-   ⍝          APL's buffer may contain garbage for that token. We return it to 0.
-   ⍝          The performance is slightly faster and the extra word, well, inconsequential.
+   ⍝          Note that we tell APL (ExportI4) we are moving 4 bytes at a time, but we tell
+   ⍝          GMP to move 8 at a time, since this is fast and simple.
+   ⍝          This avoids a potential "missing" word that happens when transferring 4 at a time and
+   ⍝          the last  word (4 bytes) of an 8-byte integer happen to be 0.
    ⍝      tokens
    ⍝          the object as I4 tokens, each a half of a gmpz limb.
    ⍝ Note: Freeze and Thaw are not atomic. Use locking (:HOLD) where required...
    ⍝
-  ∇ frozen← Freeze ; sgn; nL; nE; tokens; ⎕TRAP
- :Access Public Instance
-   ⎕TRAP← ∆TRAP
-   :If 0= sgn← PSignum ⍙ptr
-      frozen← 0 ⍬
-   :Else
-      nL← RAW.Size ⍙ptr                                  ⍝ exact number of 64-bit limbs
-      nE← 2× nL                                          ⍝ expected I4 token count
-      (tokens nL)← RAW.ExportI4 nE 0 ¯1 8 0 0 ⍙ptr       ⍝ size=8 hits GMP native limb memcpy
-      frozen← (sgn× nE) tokens
-   :EndIf
-∇
-
-∇ {mpz}← Thaw frozen ; nA; snE; tokens; ⎕TRAP
- :Access Public Instance
-   ⎕TRAP← ∆TRAP
-   mpz← ⎕THIS
-   :If 2≠ ≢frozen ⋄ :Orif ¯2≠ ≡frozen                    ⍝ frozen of the form (NS NV)
-      ⎕SIGNAL frozLenÊ
-   :EndIf
-   snE tokens← frozen ⋄ nA← ≢tokens                      ⍝ snE is sign and expected num of I4 tokens
-   :If (nA≠ |snE)∨ 0≠ 2|nA ⋄ ⎕SIGNAL frozLenÊ            ⍝ must be an even count of I4 tokens
-   :ElseIf ~(80|⎕DR tokens)∊ 3 11 ⋄ ⎕SIGNAL frozDRÊ      ⍝ tokens are integer or boolean
-   :EndIf
-   :If 0≠ nA
-         {}RAW.ImportI4 ⍙ptr (nA÷2) ¯1 8 0 0 tokens
-         :If snE< 0 ⋄ {}RAW.Neg ⍙ptr ⍙ptr ⋄ :EndIf
-   :Else
-      {}RAW.SetI ⍙ptr 0
-   :EndIf
-∇
+      ∇ frozen← Freeze ; sgn; nL; nE; tokens; ⎕TRAP
+       :Access Public Instance
+         ⎕TRAP← ∆TRAP
+         :If 0= sgn← PSignum ⍙ptr
+            frozen← 0 ⍬
+         :Else
+            nL← RAW.Size ⍙ptr                                  ⍝ exact number of 64-bit limbs
+            nE← 2× nL                                          ⍝ expected I4 token count
+            (tokens nL)← RAW.ExportI4 nE 0 ¯1 8 0 0 ⍙ptr       ⍝ size=8 hits GMP native limb memcpy
+            frozen← (sgn× nE) tokens
+         :EndIf
+      ∇
+      
+   ⍝  Thaw-- reverse of Freeze. We move 2 integers (8 bytes) at a time across the
+   ⍝  APL to C transom. See discussion at Freeze.
+      ∇ {mpz}← Thaw frozen ; nA; snE; tokens; ⎕TRAP
+       :Access Public Instance
+         ⎕TRAP← ∆TRAP
+         mpz← ⎕THIS
+         :If 2≠ ≢frozen ⋄ :Orif ¯2≠ ≡frozen                    ⍝ frozen of the form (NS NV)
+            ⎕SIGNAL frozLenÊ
+         :EndIf
+         snE tokens← frozen ⋄ nA← ≢tokens                      ⍝ snE is sign and expected num of I4 tokens
+         :If (nA≠ |snE)∨ 0≠ 2|nA ⋄ ⎕SIGNAL frozLenÊ            ⍝ must be an even count of I4 tokens
+         :ElseIf ~(80|⎕DR tokens)∊ 3 11 ⋄ ⎕SIGNAL frozDRÊ      ⍝ tokens are integer or boolean
+         :EndIf
+         :If 0≠ nA
+            {}RAW.ImportI4 ⍙ptr (nA÷2) ¯1 8 0 0 tokens
+            :If snE< 0 ⋄ {}RAW.Neg ⍙ptr ⍙ptr ⋄ :EndIf
+         :Else
+            {}RAW.SetI ⍙ptr 0
+         :EndIf
+      ∇
    ⍝:EndSection Freeze (serialise) and Thaw (deserialise) Limbs Quickly without any APL-encoding
    
 ⍝ ───────────────────────────────────────────────────────────────────────────────
@@ -2044,13 +2064,20 @@
    ⍝  [3] bitLen:   Minimum bits needed
    ⍝  [4] intOk:    Does it fit in an int?
    ⍝  [5] dfIntOk:  Does it fit in a decimal float as an integer
+   ⍝ See also: AttrX
       ∇  attr← Attr
        :Access Public
          attr← (
             RAW.Size ⍙ptr     ⋄ PSignum ⍙ptr 
             ⍙StrLenInBase 10  ⋄ ⍙bitLenMin 
-            RAW.FitsL ⍙ptr  ⋄ ⊃⍙TryDF
+            RAW.FitsL ⍙ptr    ⋄ ⊃⍙TryDF
          ) 
+      ∇
+   ⍝ AttrX: Same as Attr, but returns a descriptive namespace, instead of a vector
+      ∇  attr← AttrX ; nms
+       :Access Public
+         nms← ↑'limbs' 'signum' 'strLen' 'bitLen' 'intOk' 'dfIntOk'
+         attr← () ⎕VSET nms Attr 
       ∇
       
    ⍝:EndSection Miscellany 
@@ -2156,13 +2183,13 @@
       ⎕ML← 1
       ⎕TRAP← gmpz.∆Z_Trap 
       nm← ⊃⍣(1=≢nm)⊢ nm← ∊⎕NR'fn'
-      ⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝
-      ⍝⍝⍝    MONADIC   ⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝ 
-      ⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝
+   ⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝
+   ⍝⍝⍝    MONADIC   ⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝
+   ⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝
       :If 900⌶⍬                                                ⍝ MONADIC
          :Select nm
-          :Case '-'    ⋄ res← (_c_New_ b) .Neg                 ⍝ gmpz.New 
-          :Case '|'    ⋄ res← (_c_New_ b) .Abs
+          :Case '-'    ⋄ res← (_c_New_ b)  .Neg                ⍝ gmpz.New 
+          :Case '|'    ⋄ res← (_c_New_ b)  .Abs
           :Case '×'    ⋄ res← _c_Coerce_b_ .Signum
           :Case '≢'    ⋄ res← _c_Coerce_b_ .StrLen
           :Case '⍎'    ⋄ res← _c_Coerce_b_ .IntDF
@@ -2170,22 +2197,26 @@
           :Case '!'    ⋄ res← _c_New0_     .Fac b
           :Case '<'    ⋄ res← (_c_New_ b)  .Dec     
           :Case '>'    ⋄ res← (_c_New_ b)  .Inc
-          :Caselist '~' '~∘⊥'   ⍝ Complement-- flip bits qua 2's complement
-                         res← (_c_New_ b)  .Com
+          :Caselist '~' '~∘⊥'                                  ⍝ Complement-- flip bits qua 2's complement
+            ⋄ res← (_c_New_ b)  .Com
           :Case '⊥'    ⋄ res← (_c_New_ b)
           :Caselist '⊤' '⍕' 
             ⋄ res← gmpz.Get b
           :Case '?'
             res← { i sgn← ⍵ 
-              sgn=1: _c_New0_.Rand b  ⋄ sgn=0:  _c_New_ gmpz.RSGet
-              i=1:  _c_New0_.RandB -b ⋄ _c_New0_.RandB b.Neg 
+              sgn=1: _c_New0_.Rand b  
+              sgn=0:  _c_New_ gmpz.RSGet
+              i=1:  _c_New0_.RandB -b 
+               _c_New0_.RandB b.Neg 
             }{  
-              gmpz.IsMpz b: 0 b.Signum ⋄ 0=⊃0⍴b: 1 (×b)
+              gmpz.IsMpz b: 0 b.Signum 
+              0=⊃0⍴b: 1 (×b)
                0 (b.Signum)⊣ b← _c_Coerce_b_ 
             } b
           :Case '○'    ⋄ res← _c_Coerce_b_ .ProbabPrime 0
           :Case '⎕VFI' ⋄ res← _c_Coerce_b_ .VFI
           :Case '⎕AT'  ⋄ res← _c_Coerce_b_ .Attr 
+          :Case '⎕ATX'  ⋄ res← _c_Coerce_b_ .AttrX 
           :Case '⎕UCS'
             :Select 80|⎕DR b
              :Case 6 ⋄ res← b.ExportUnicode
@@ -2200,7 +2231,7 @@
          :EndSelect
       :Else                                                    ⍝ DYADIC
       ⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝
-      ⍝⍝⍝    DYADIC   ⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝ 
+      ⍝⍝⍝    DYADIC   ⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝
       ⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝
          :Select nm
           :Case '⌷' ⋄ res← _c_Coerce_b_  .Bit[a]
@@ -2214,12 +2245,12 @@
              :Case '×'    ⋄ res← a c .Mul b
              :Case '÷'    ⋄ res← a c .Div b
              :Case '*'    ⋄ res← a c .Pow b
-             :Case '∧'    ⋄ res← a c .Lcm b    ⍝ Lcm  
-             :Case '∧∘⊥'  ⋄ res← a c .And b    ⍝ Logical And (boolean)
-             :Case '∨'    ⋄ res← a c .Gcd b    ⍝ Gcd
-             :Case '∨∘⊥'  ⋄ res← a c .Or  b    ⍝ Logical Or (boolean) 
-             :Case '≠'    ⋄ res← a c .Ne  b    ⍝ ≠
-             :Case '≠∘⊥'  ⋄ res← a c .Xor b    ⍝ Logical Xor (boolean)         
+             :Case '∧'    ⋄ res← a c .Lcm b                    ⍝ Lcm  
+             :Case '∧∘⊥'  ⋄ res← a c .And b                    ⍝ Logical And (boolean)
+             :Case '∨'    ⋄ res← a c .Gcd b                    ⍝ Gcd
+             :Case '∨∘⊥'  ⋄ res← a c .Or  b                    ⍝ Logical Or (boolean) 
+             :Case '≠'    ⋄ res← a c .Ne  b                    ⍝ ≠
+             :Case '≠∘⊥'  ⋄ res← a c .Xor b                    ⍝ Logical Xor (boolean)         
              :Case '|'    ⋄ res← a c .Res b
              :Case '<'    ⋄ res← a c .Lt b
              :Case '≤'    ⋄ res← a c .Le b
@@ -2265,7 +2296,7 @@
          ('_∆Z_'             ⋄  '∆Z'               ⋄ '∆ZX'               )
       )
       M2← 'gmpz' ⎕R  (⍕⎕THIS )
-      ok← ⊂##.⎕FX M2 mapIn ⎕R mapMon ⊢⎕NR '_∆Z_'                ⍝ Be sure ∆Z refers to this gmpz
+      ok← ⊂##.⎕FX M2 mapIn ⎕R mapMon ⊢⎕NR '_∆Z_'               ⍝ Be sure ∆Z refers to this gmpz
       ok,← ⊂##.⎕FX M2 mapIn ⎕R mapDy  ⊢⎕NR '_∆Z_'
    ∇ 
    Load_∆Z_Ops 

@@ -678,7 +678,7 @@
       ⎕← 'average rel (to method):  ∆ZX ',(⍕avgRel[1]),'   ∆Z ',(⍕avgRel[2])
       ⎕← 'geomean rel (to method):  ∆ZX ',(⍕geoRel[1]),'   ∆Z ',(⍕geoRel[2])
       ⎕← '--------------------------------'
-      ⎕← '*  (∆ZX rel) and (∆Z rel) are within 5% of each other; that''s negligible'
+      ⎕← '* For these items, (∆ZX rel) and (∆Z rel) are within 5% of each other-- a negligible difference!'
       bits← rowBits
       res← ⎕NS 'labels' 'bits' 'us' 'rel' 'avgRel' 'geoRel' 'table' 'minMs' 'maxOps'
    ∇

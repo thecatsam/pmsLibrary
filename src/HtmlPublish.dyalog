@@ -1,4 +1,4 @@
-∇ {force} HtmlPublish arg
+﻿∇ {force} HtmlPublish args
      ; base; in; lib; srcL; dstL; pandoc; skipMe; oldV; ut; version
      ; BaseName; BaseNames; Copy; CopyPan; NoDots; Precedes; Ruler
    
@@ -37,6 +37,8 @@
       FSC CS FS  ⍵  
    }
    
+   :FOR arg :IN ⊆args 
+    ⎕← '***** ',arg,' *****'
    :If '∆F'≡arg
       ⍝:Section ∆F 
          version← (⎕FIX '∆F/Globals.aplns').VERSION
@@ -119,6 +121,8 @@
    :Else
       'GitPublish arg must be ''∆F'' or ''gmpz''' ⎕SIGNAL 11 
    :EndIf
+
+   :EndFor 
    
    'Bye...'
    

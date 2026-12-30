@@ -76,16 +76,16 @@ Put the `gmpz/` folder where `]load` can see it (your working directory, or a fo
 ```apl 
    ⍝  Simple...
    ⍝  Calculate ¯1+2*128
-      a← gmpz.New 2
-      a.Pow 128
-      ⌷a.Add ¯1
+      a← gmpz.New 2             ⍝ 2
+      a.Pow 128                 ⍝ 2*128
+      ⌷a.Add ¯1                 ⍝ ¯1+2*128=> base 10 string
 340282366920938463463374607431768211455   
      ¯1+2*128       ⍝ Usual APL: ⎕FR ⎕PP←1287 34
 3.402823669209384634633746074317682E38  
    ⍝  Fancy...
    ⍝  Calculate next prime after 2*4096, a rather big number!
-      a←(gmpz.New 2).Pow 4096   
-      a.NextPrime a 
+      a←(gmpz.New 2).Pow 4096   ⍝ a← 2*4096
+      a.NextPrime a             ⍝ Find prime > rght arg a
       ≢⎕← ⌷a                    ⍝ ⌷a: a => base 10 string 
 104438888141315250669175271071...436090243804708340403154192097
 1234                            ⍝ # of  decimal digits
@@ -95,7 +95,7 @@ Put the `gmpz/` folder where `]load` can see it (your working directory, or a fo
 ```apl
    ⍝  Simple...
    ⍝  Calculate ¯1+2*128
-      ⌷ ¯1+∆Z 2*∆Z 128
+      ⌷ ¯1+∆Z 2*∆Z 128          ⍝ ¯1+2*128 in APL style
 340282366920938463463374607431768211455
    ⍝  Fancy...
    ⍝  Calculate next prime after 2*4096, a rather big number!
@@ -105,20 +105,25 @@ Put the `gmpz/` folder where `]load` can see it (your working directory, or a fo
 1234                            ⍝ # of  decimal digits
 ```
 
-> <small>In addition to monadic operator `[a] ⍺⍺ ∆Z b`, there's the dyadic operator `[a] ⍺⍺ ∆ZX c⊣ b`. See below.</small>
+> <small>In addition to monadic *operator* `[a] ⍺⍺ ∆Z b`, there's the dyadic *operator* `[a] ⍺⍺ ∆ZX c⊣ b`. See below.</small>
 
 ### 1C. **gmpz** Bit Indexing Support
 ```apl
-       a← gmpz.New '123456789'   ⍝ Set a← string int
+   ⍝  Bits and Bit[...]
+       a← gmpz.New '123456789'  ⍝ Set a← string int
+   ⍝  Use Bits to export (to APL) or set an entire object
+   ⍝  Use Bit[n1 n2...] to select/set bits n1 n2... of an object
    ⍝  Move an mpz integer into APL as a set of bits  
-      ⊣bits← a.Bits             ⍝ 647311398 as APL bits
-0 1 0 0 1 1 0 1 0 0 1 0 1 0 1 0 0 1 1 0 0 0 0 0 0 1 0 0 1 1 0
+      ⊣bits← a.Bits             ⍝ a as APL bits
+0 1 1 1 0 1 0 1 1 0 1 1 1 1 0 0 1 1 0 1 0 0 0 1 0 1 0 1
    ⍝  Manipulate bits of a in gmpz 
-      a.Bit[0 2 4]
+      a.Bit[0 1 2]              ⍝ First 3 (honours ⎕IO)
+1 0 1
+      a.Bit[¯1 ¯2 ¯3]           ⍝ Last 3 (always starts at ¯1)
 0 1 1
-      a.Bit[0 2 4]← a.Bit[1 2 3]
+      a.Bit[0 1 2] ←a.Bit[¯1 ¯2 ¯3]  ⍝ Copy last 3 into first 3!
       ⌷a
-123456772
+123456790
 ``` 
 
 > <small>**Notes**</small>
@@ -143,7 +148,7 @@ If you already know GMP's `mpz_*` functions, these six conventions explain every
    * `Res` takes the modulus on the left (`m c.Res b`, with `0 c.Res b` returning `b`), matching APL's `m|b`.
    * `a Pow ÷n` computes truncated integer `n`-th roots, just as APL `a*÷2` produces a square root. While redundant, `Sqrt` is also provided.
    * Bit indexing (`Bit`, `TestBit`, `SetBit`, `Flip`, `FlipTest`, `Iota`, `Scan`) and `Rand`/`RandB` (and their `∆Z` counterparts) deal with indexing, honouring the caller's `⎕IO`. Everything else is origin-independent.
-   * For most methods, when arguments (`a`, `b`) are specified, non-*mpz* objects are converted automatically using pre-allocated temporary *mpz's* for efficiency. Valid objects typically include:
+   * For ***most*** methods, when arguments (`a`, `b`) are specified, non-*mpz* objects are converted automatically using pre-allocated temporary *mpz's* for efficiency. Valid objects typically include:
      * *mpz* objects;
      * integer strings (`'¯123'`); 
      * unsigned and signed integers (used directly, in some cases); and
@@ -197,25 +202,24 @@ If you already know GMP's `mpz_*` functions, these six conventions explain every
 | <small><code>c←&nbsp;gmpz.New0</code> | Create `c`, a *new* *mpz* instance, initialized to `0`. <code>c←&nbsp;⎕NEW&nbsp;gmpz</code> is an alternative syntax. |
 | <small><code>c←&nbsp;{base}&nbsp;gmpz.New&nbsp;b</code> | Create instance `c` from object `b`. <small>See `c.Set` for object *types*. Option `base` (`base∊`2…62) is only valid with string right arguments. An alternative syntax is `a← ⎕NEW gmpz (value base)`.</small> |
 |<small><code>{c}←&nbsp;{base}&nbsp;c.Set&nbsp;b</code> | Overwrite `c` with `b`; returns `c`. `b` may be an *mpz*, APL integer/whole float (≤34 digits), string (in `base`, default `10`), or boolean vector (≥2 bits, two's complement). <small>`b` must be a string if `base` (`base∊`2…62) is specified.</small> |
-| <small><code>c←&nbsp;{dest}&nbsp;gmpz.Coerce&nbsp;b</code> | If `b` is an *mpz* object, sets `c← b` (`c` is an *alias* to `b`). Otherwise,if `dest` is omitted, creates a **new** *mpz* `c← gmpz.New0`, using `c← dest` instead (if defined). Gives `c` the value of `b`. |
-| <small><code>d←&nbsp;c.Copy</code> | `d` is an *mpz* copying *mpz* `c` (the expression `d← c` only aliases). <small>Equivalent to `d← gmpz.New c`.</small> |
-| <small><code>int←&nbsp;c.Int</code> | `c` as a signed C `long` <small>(64-bit Unix, 32-bit Windows)</small>. Signals `badIntÊ` if out of range. |
-| <code>int←&nbsp;c.IntDF</code> | `c` as an APL decimal float with ≤34 digits, *i.e.* in ±(10³⁴−1). Signals `badIntÊ` if larger. |
+| <small><code>c←&nbsp;{dest}&nbsp;gmpz.Coerce&nbsp;b</code> | Gives `c` the value of `b` (any object), the most efficient way it can.<br><small>If `b` is an *mpz* object,<br>&nbsp;&nbsp;(a) sets `c` as an **alias** to `b` (*i.e.*, `c←b`).<br>If `b` is ***not*** an *mpz* object,<br>&nbsp;&nbsp;(a) if `dest` is omitted, creates a **new** *mpz* `c← gmpz.New b`;<br>&nbsp;&nbsp;(b) if `dest` is present, `c← dest.Set b`; `c` and `dest` are aliases.</small> |
+| <small><code>d←&nbsp;c.Copy</code> | `d` is a **copy** of *mpz* `c` (the expression `d← c` only aliases). <small>Equivalent to `d← gmpz.New c`.</small> |
+| <small><code>int←&nbsp;c.Int</code> | `c` must contain a signed C `long` integer <small>(64-bit Unix, 32-bit Windows)</small>. Signals `badIntÊ` if out of range. |
+| <code>int←&nbsp;c.IntDF</code> | `c` must contain ≤34 digits; returns as an APL decimal float representing an integer exactly. Signals `badIntÊ` if larger. |
 | <small><code>ok&nbsp;int←&nbsp;c.VFI</code> | Returns `1 n` if `c` fits in 34 decimal digits as a **whole** number<small>, else `0 0`. The result may be a decimal float. Never errors.  (See `c.IntDF`)</small> |
 | <small><code>f←&nbsp;c.Float</code> | Approximate IEEE double (`mpz_get_d`, 53-bit precision). Signals `badIntÊ` if `>1024` bits. |
 | <small>`b← gmpz.IsMpz obj` | Returns `1` if `obj` is a gmpz; else `0`. <small> `obj` must be in classes 2 or 9.</small>|
 | <small><code>frozen←&nbsp;c.Freeze</code><br><code>{d}←&nbsp;d.Thaw&nbsp;frozen</code> | Fastest binary serialization: `Freeze` exports an object to APL without bit-unpacking or base conversion; `Thaw` restores the *value* of `c` in object `d`. <small>Ideal for reliably storing *mpz* objects between sessions and communicating with *isolates* or other processes. `frozen` consists of an integer and an integer vector; do not modify it. Also available via `⎕OR ∆Z`.</small> |
-| <small><code>str←&nbsp;{<small>aplMns</small>}&nbsp;c.GetInBase&nbsp;n</code> | `c` as a string in base `n` (2…62). Base 62 is compact and ASCII-safe for text files.<br><small>• If `aplMns=1` (the default), prefixes `'¯'` to negative numbers.<br>• If `aplMns=0`, prefixes `'-'` to negative numbers: `str` is guaranteed to contain only ASCII characters: `'¯',⎕D,⎕A,⎕C ⎕A`.</small> |
-| <small><code>str←&nbsp;{base}&nbsp;gmpz.Get&nbsp;b</code> | Convert `b` (any valid type) to a string in `base` (default 10). Always uses `'¯'` with negative numbers. |
+| <small><code>str←&nbsp;{<small>aplMns</small>}&nbsp;c.GetInBase&nbsp;n</code> | `c` as a string in base `n` (2…62). Base 62 is compact and ASCII-safe for text files.<br><small>• If `aplMns=1` (the default), prefixes `'¯'` to negative numbers.<br>• If `aplMns=0`, prefixes `'-'` to negative numbers: `str` is guaranteed to contain only ASCII characters: `'-',⎕D,⎕A,⎕C ⎕A` in any valid base.</small> |
+| <small><code>str←&nbsp;{base}&nbsp;gmpz.Get&nbsp;b</code> | Convert `b` (any valid type) to a string in `base` (default 10). Always indicates negative numbers with `'¯'`. |
 | <small><code>int←&nbsp;c.StrLen</code><br><code>int←&nbsp;c.StrLenInBase&nbsp;n</code> | Exact character count in base 10 or base `n` (2…62), including any minus sign, without building the string. |
 | <small><code>int←&nbsp;c.BitLen</code> | Minimum two's-complement bit width, *including the sign bit* (`BitLen` of `0` is 1; `BitLen` of `8` is 5 <small>[bits `0 1 0 0 0]`</small>; `BitLen` of `¯8` is 4 <small>[bits `1 0 0 0`]</small>). Equals `≢c.Bits`. |
 | <small><code>int←&nbsp;c.Signum</code> | Sign of `c`: `¯1`, `0`, or `1`. |
 | <small><code>bool←&nbsp;c.Even</code><br><code>bool←&nbsp;c.Odd</code> | Parity tests for *mpz* `c`. Returns `1` or `0`. |
-| <small><code>{c}←&nbsp;c.ImportUnicode&nbsp;s</code><br><code>s←&nbsp;c.ExportUnicode</code> | Transforms an APL char vector (or `⎕UCS` integer vector) into an *mpz* integer via UTF-8, or (in reverse) exports it back to an APL char vector. |
+| <small><code>{c}←&nbsp;c.ImportUnicode&nbsp;s</code><br><code>s←&nbsp;c.ExportUnicode</code> | Transforms an arbitrary APL char vector (or `⎕UCS` integer vector) into an *mpz* integer `c` via UTF-8, or (in reverse) exports `c` back to an APL char vector. |
 | <small><code>int←&nbsp;c.ptr</code> | Raw C address of the internal (*mpz_t*) pointer. Managed entirely by ***gmpz***. Internal/advanced use only. |
-| <small>`c.Attr` | Provides convenient attributes of an *mpz* (here, ⎕IO=0):<br><small>[0] # limbs (ints) &emsp;&emsp;&emsp; [1] signum <br>[2] strlen base 10 &emsp;&emsp;&emsp;[3] bitlen <br>[4] int (⎕DR=326)&emsp;&emsp;&emsp;[5] int (⎕DR=1287) </small><br>`c.Attr[1 3 5]` accesses attributes `1`, `3`, and `5` (when `⎕IO=0`).<br><small><i>Attr is a convenience snapshot, not a fast path:</i> all six attributes are computed on every call; computing the string length [2] and the large (1287) integer [5] elements dominates its cost. For interactive inspection and logging, it is ideal; inside loops, use the individual methods (`Signum`, `BitLen`, `StrLen`, …) and compute only what you need.</small>|
+| <small>`ints← c.Attr`<br>`ns← c.AttrX` | Provides convenient attributes of an *mpz* (here, ⎕IO=0):<br><small>[0] `limbs`: # limbs (ints) &emsp;&emsp;&emsp;[1] `signum` <br>[2] `strLen:` len in base 10 &emsp;&emsp;[3] `bitLen` <br>[4] `intOk`: fits (⎕DR=326)&ensp;&emsp;&emsp;[5] `dfIntOk`: fits (⎕DR=1287) <br>`Attr` returns an integer vector; `AttrX` returns a namespace "dictionary". <small><i>`Attr` and `AttrX` are a convenience, not a fast path:</i> all six attributes are computed on every call; computing `strLen` [2] and `dfIntOk` [5] dominates its cost. For interactive inspection and logging, it is ideal; inside loops, use the individual methods (`Signum`, `BitLen`, `StrLen`, …) and compute only what you need.</small>|
    
-
 ---
 
 <a id="arithmetic"></a>
@@ -240,7 +244,7 @@ If you already know GMP's `mpz_*` functions, these six conventions explain every
 | <code>rem←&nbsp;{a}&nbsp;c.DivRem&nbsp;b</code> | Sets `c← ⌊a÷b` and returns **new** *mpz* `rem← b\|a`. Signals `divZÊ` if `b=0`. |
 | <code>{c}← m&nbsp;c.Res&nbsp;b</code> | `c← m\|b` (`m` required). Floored residue (sign follows `m`); `0 c.Res b` returns `b`. |
 | <code>{c}← {a}&nbsp;c.DivExact&nbsp;b</code> | `c← a ÷ b`. Fast exact division—valid *only* when `b` divides `a` evenly. Signals `divZÊ` if `b=0`. |
-| <code>bool←&nbsp;c.Divisible&nbsp;b</code> | `1` if `b` divides `c`, else `0` (`0` is divisible by `0`). `c` is unchanged. |
+| <code>bool←&nbsp;{a}&nbsp;c.Divisible&nbsp;b</code> | `1` if `b` divides `a`, else `0` (`0` is divisible by `0`). `c` is unchanged. |
 | <code>{c}← {a}&nbsp;c.Gcd&nbsp;b</code><br><code>{c}← {a}&nbsp;c.Lcm&nbsp;b</code> | `c← a∨b` (greatest common divisor, `≥0`)<br>`c← a∧b` (least common multiple, `≥0`). |
 | <code>{c}← {a}&nbsp;c.Pow&nbsp;n</code> | `c← a*n`. `n` must be an APL **integer** in [`0`, `UL_MAX`]. <small>Powers with larger exponents would likely overrun available memory anyway.</small> |
 | <code>{c}← {a}&nbsp;c.Pow&nbsp;÷n</code> | `c← ⌊a*÷n` (`n`-th root, truncated toward `0`). `n` must be a positive integer (`1 ≤ n ≤ UL_MAX`); even roots of negative `a` signal `powNegBaseÊ`. |
@@ -363,7 +367,7 @@ Every `gmpz` result is an *independent object* without side effects, making `∆
 | | | <code>?∆Z&nbsp;b</code> | `b>0`: `Rand b`; `b<0`: `RandB \|b`; `b=0`: return seed |
 | <code>a&nbsp;*∆Z&nbsp;b</code> | `a*b`<br>`b∊0..UL_MAX`, or `b←÷n` | | |
 | <code>a&nbsp;&lt;∆Z&nbsp;b</code><br>`≤ ≥ >`<br>`a =∆Z b`<br>`a ≠∆Z b` | <small>APL Boolean:</small> `a<b`.... <br><small>Likewise</small><br><small>Test equality.</small><br><small>Test inequality</small>| <code>&lt;∆Z&nbsp;b</code><br><code>&gt;∆Z&nbsp;b</code> | Decrement (`b−1`)<br>Increment (`b+1`) |
-| | | <code>~∆Z&nbsp;b</code><br><code>~∘⊥∆Z&nbsp;b</code> | Bitwise NOT (`¯1 − b`, `b.Com`).<br><small>The `∘⊥` form matches the dyadic logicals below; plain `~` is the same operation.</small> |
+| | | <code>~∆Z&nbsp;b</code><br><code>~∘⊥∆Z&nbsp;b</code> | Bitwise NOT (`¯1−b`, `b.Com`).<br><small>The `∘⊥` form matches the dyadic logicals below; plain `~` is the same operation.</small> |
 | <code>a&nbsp;∨∆Z&nbsp;b</code><br><code>a&nbsp;∧∆Z&nbsp;b</code> | <small>GCD:</small> `a∨b`<br><small>LCM:</small> `a∧b` | | |
 | <code>a&nbsp;∧∘⊥∆Z&nbsp;b</code><br><code>a&nbsp;∨∘⊥∆Z&nbsp;b</code><br><code>a&nbsp;≠∘⊥∆Z&nbsp;b</code><br><br><br><br><br> | <small>Bitwise (logical) AND:</small> `a∧b` (`c.And`)<br><small>Bitwise OR:</small> `a∨b` (`c.Or`)<br><small>Bitwise XOR:</small> `a≠b` (`c.Xor`)<br><small>The `∘⊥` distinguishes the logical operations from plain `∨`/`∧` (GCD/LCM) and plain `≠` (comparison, above). Two's-complement, infinite sign extension, as in §6.</small> | | |
 | <code>a&nbsp;\|∆Z&nbsp;b</code> | Residue `a\|b` (`a` is modulus) | <code>\|&thinsp;∆Z&nbsp;b</code> | Absolute value |
@@ -427,6 +431,8 @@ Every `gmpz` result is an *independent object* without side effects, making `∆
       
 Public entry points trap internal failures and re-signal `⎕DMX` at your call site. Set `gmpz.DEBUG← 1` to trace allocations/frees of *mpz* objects; `DEBUG` sets each *mpz* object to display with its pointer address (think of it as a unique id), so you can see when each object is allocated and freed. `DEBUG← 2` will also trace when internal or user random state objects (`rso`'s) are allocated or freed. Finally, setting `DEBUG← 2` in the class file before loading will trace the loading (`⎕NA`) of each *mpz* "raw" method (function), as well as showing the allocation of three internal scratchpad *mpz* objects.
       
+<small>
+
 | Error Name | `EN` | Cause |
 | :--- | :---: | :--- |
 | `noGmpÊ` | 22 | `libgmp` or `libc` shared library not found |
@@ -455,20 +461,26 @@ Public entry points trap internal failures and re-signal `⎕DMX` at your call s
 | `randSeedÊ` / `randStateÊ` | 11 | Invalid seed (`<0` or `>UL_MAX`) or RNG state allocation failure |
 | `unknownÊ` | 11 | Unsupported primitive glyph passed to `∆Z` |
 
+</small>
+
 ---
 
 <a id="constants"></a>
 
 ## **11. Referenced Constants**
 
+<small>
+
 | Constant Name | Value | Notes |
 | :--- | :--- | :--- |
 | `INFINITY`<br>`INF` | `UL_MAX` | Maximum-possible index.<br>See `Iota`, `Scan`, and `⍳∆Z`. |
-| `UL_MAX` | `UI64_MAX` <small>on mac/linux</small><br>`UI32_MAX` <small>on windows</small> | Largest C-<small>language</small> *unsigned* "long integer" |
-| `IL_MAX` | `¯1+ 2* 63` <small>on mac/linux</small><br>`¯1+ 2* 31` <small>on windows</small> | Largest C-<small>language</small> *signed* "long integer" |
-| `UI64_MAX` | `¯1+ 2* 64` | Largest 64-bit unsigned integer |
-| `UI32_MAX` | `¯1+ 2* 32` | Largest 32-bit unsigned integer |
-| `I128_MAX` | `¯1+ 10* 34` | 34 decimal digits: largest exact APL integer <small>(`⎕FR=1287`)</small>. |
+| `UL_MAX` | <code>UI64_MAX</code>:&nbsp;<small>mac/linux</small><br>`UI32_MAX`: <small>windows</small> | Largest C-<small>language</small> *unsigned* "long integer" |
+| `IL_MAX` | `¯1+2*63`: <small>mac/linux</small><br>`¯1+2*31`: <small>windows</small> | Largest C-<small>language</small> *signed* "long integer" |
+| `UI64_MAX` | `¯1+2*64` | Largest 64-bit unsigned integer |
+| `UI32_MAX` | `¯1+2*32` | Largest 32-bit unsigned integer |
+| `I128_MAX` | `¯1+10* 34` | 34 decimal digits: largest exact APL integer <small>(`⎕FR=1287`)</small>. |
+
+</small>
 
 <a id="appendix-a"></a>
 
@@ -575,7 +587,7 @@ Public entry points trap internal failures and re-signal `⎕DMX` at your call s
 
 ## **Appendix C: Direct Calls to GMP's Integer Routines**
 
-Every GMP integer routine *gmpz* binds is callable directly through the public `gmpz.RAW` namespace, for anything the method layer does not wrap — or when you want the raw call with no conversion or checking in between. The APL name is the first column of the table below, so `Add` in the table is `gmpz.RAW.Add`. Arguments are passed exactly as in C, destination first, and a routine with no return type leaves its result in the first `mpz` argument:
+Every GMP integer routine *gmpz* binds may be called directly through the public `gmpz.RAW` namespace, for anything the method layer does not wrap — or when you want the raw call with no conversion or checking in between. The APL methods may be listed via `gmpz.RAW.⎕NL ¯2` and the calling parameters from *GMP* documentation. For example, `gmpz.RAW.Add` is passed three pointers to *gmpz* objects, as shown in the example below. Arguments are passed exactly as in C, destination first, and a routine with no return type leaves its result in the first `mpz` argument:
 
 ```apl
       a← gmpz.New '123456789' 
@@ -589,106 +601,17 @@ Every GMP integer routine *gmpz* binds is callable directly through the public `
 ¯1
 ```
 
+> To use the `gmpz.RAW` functions, you must know the **GMP** calling conventions and object types, being especially careful to specify pointers to `mpz`  and `rso` (random state) objects *correctly*. To do otherwise can easily end your APL session. See `gmpz.rawDeclarations` for a table of the RAW method declarations. For further information, check the **GMP** documentation. 
+
 The minimum you need to know about pointers:
 
 - `c.ptr` is the raw C address of the object's internal *mpz_t*. It is managed entirely by *gmpz*: the object allocates, initialises, clears, and frees it. Never call `RAW.Init`, `RAW.Clear`, or `RAW.Free` on a managed pointer, and never use a pointer after its object has been deleted.
 - Every `P` argument must be the `.ptr` of a live *gmpz* object (the destination included — create it first with `gmpz.New`/`gmpz.New0`), except for the random routines.
 - Random routines `URandomM`, `URandomB`, and the `Rand…` rows at the end of the table, use a random state object pointer *gmp_randstate_t*, not an *mpz_t*. To initialise, `rso← gmpz.RSNew seed_long`, then pass `rso.ptr` as required (e.g. as the 2nd arg to `URandomM` and `URandomB`).
-- **Warning!** Keep the APL objects themselves referenced for as long as you use their pointers; a bare pointer does not keep its object alive. Once the object goes out of scope, the pointer is invalid or worse!
-- There is no conversion and no checking at this level: operands must already be `mpz` pointers or machine integers of the stated type, and a wrong pointer will corrupt memory or crash the session. In particular, `UL`/`IL` are C `unsigned`/`signed long` — 64-bit on Unix, 32-bit on Windows — while `U8`/`I8` are always 64-bit, `I4` is a C `int`, and `F8` is a C `double`.
-- As in C, the destination may generally be one of the operands (`{}gmpz.RAW.Add a.ptr a.ptr b.ptr` is `a+←b`), and routines whose names end in `U` take an unsigned machine integer as the last operand instead of an `mpz`.
+- **Warning!** Keep the APL objects themselves referenced for as long as you use their pointers; a bare pointer does not keep its object alive. Once the object goes out of scope, its storage is returned to the operating system.
+- There is no conversion and no checking at this level: operands must already be `mpz` pointers or machine integers of the stated type, and a wrong pointer will corrupt memory or crash the session. In particular, `UL`/`IL` (our own convention, not Dyalog's) are C `unsigned`/`signed long` — 64-bit on **Unix**, 32-bit on **Windows** — while `U8`/`I8` are always 64-bit, `I4` is a C `int`, and `F8` is a C `double`.
+- As in C, the destination may generally be one of the operands&mdash; `{}gmpz.RAW.Add a.ptr a.ptr b.ptr` is `a+←b`&mdash;, and routines whose names end in `U` take an unsigned machine integer as the last operand instead of an `mpz`. (See the table for related conventions.)
 
-The table is the binding table `mpzTable` from the APL source. For further information, check the **GMP** documentation.
-
-| APL name<br><small>(`gmpz.RAW.…`)</small> | GMP routine<br><small>(\_\_gmpz\_…)</small> | Returns | Arguments | Notes |
-|---|---|---|---|---|
-| `Abs` | abs |  | P P |  |
-| `Add` | add |  | P P P |  |
-| `AddMul` | addmul |  | P P P |  |
-| `AddMulU` | addmul_ui |  | P P UL |  |
-| `AddU` | add_ui |  | P P UL |  |
-| `Clear` | clear |  | P |  |
-| `Cmp` | cmp | I4 | P P | <0, 0, >0. Use ×…Cmp… for Signum |
-| `CmpI` | cmp_si | I4 | P IL | compare to a signed machine int |
-| `CmpAbs` | cmpabs | I4 | P P | compare absolute values |
-| `UPowU` | ui_pow_ui |  | P UL UL | rop← base*exp (both unsigned ints) |
-| `Div` | fdiv_q |  | P P P | Floored division |
-| `DivRemU` | fdiv_qr_ui | UL | P P P UL |  |
-| `DivRem` | fdiv_qr |  | P P P P |  |
-| `Divisible` | divisible_p | I4 | P P |  |
-| `DivU` | fdiv_q_ui |  | P P UL |  |
-| `ExportU4` | export |  | >U4[] >U8&nbsp;I4&nbsp;U8&nbsp;I4&nbsp;U8&nbsp;P | Exports unsigned |
-| `ExportI4` | export |  | >I4[] >U8 I4 U8 I4 U8 P | Exports signed |
-| `Fac` | fac_ui |  | P UL |  |
-| `FRem` | fdiv_r |  | P P P | Floored remainder |
-| `FRemU` | fdiv_r_ui |  | P P UL | Floored remainder |
-| `Gcd` | gcd |  | P P P |  |
-| `GcdU` | gcd_ui |  | P P UL |  |
-| `GetStr` | get_str |  | =0C[] I4 P | You provide buffer based on `SizeInBase`. Handles null termination automatically |
-| `GetU` | get_ui | UL | P | Return U8 on Mac, Linux; U4 on Windows.  |
-| `ImportU4` | import |  | P U8 I4 U8 I4 U8 <U4[] |  |
-| `ImportI4` | import |  | P U8 I4 U8 I4 U8 <I4[] |  |
-| `Init` | init |  | P | To zero (void) |
-| `GetI` | get_si | IL | P | Raw get; valid only if IntFits (see Int) |
-| `Invert` | invert | I4 | P P P | Modular inverse: rop = a^-1 mod m |
-| `FitsL` | fits_slong_p | I4 | P | mpz_fits_slong_p returns int, not I8 |
-| `Jacobi` | jacobi | I4 | P P | Jacobi symbol (a/b) -> returns -1, 0, 1 |
-| `Lcm` | lcm |  | P P P |  |
-| `LcmU` | lcm_ui |  | P P UL |  |
-| `Mul` | mul |  | P P P |  |
-| `MulU` | mul_ui |  | P P UL |  |
-| `Neg` | neg |  | P P |  |
-| `NextPrime` | nextprime |  | P P |  |
-| `PowU` | pow_ui |  | P P UL |  |
-| `UPowU` | ui_pow_ui |  | P UL UL | Both args UL |
-| `PowM` | powm |  | P P P P | Modular exponentiation: rop← base^exp mod mod |
-| `PrevPrime` | prevprime | I4 | P P | GMP ≥ 6.3. Returns 2 definitely, 1 probably prime, 0 if none (op ≤ 2) |
-| `ProbabPrime` | probab_prime_p | I4 | P I4 | 2 definitely, 1 probably, 0 not |
-| `Root` | root | I4 | P P UL | nonzero return ⇒ exact |
-| `Set` | set |  | P P |  |
-| `SetI` | set_si |  | P IL |  |
-| `SetStr` | set_str | I4 | P <0C1[] I4 | Handles null termination. |
-| `ShiftL` | mul_2exp |  | P P UL | Shift left by n bits |
-| `ShiftR` | tdiv_q_2exp |  | P P UL | Shift right by n bits, truncating toward zero |
-| `Size` | size | U8 | P |  |
-| `SizeInBase` | sizeinbase | U8 | P I4 | size_t: 64-bit on Win64 and Unix64 alike, so stays U8 |
-| `Sub` | sub |  | P P P |  |
-| `SubU` | sub_ui |  | P P UL |  |
-| `SubMul` | submul |  | P P P |  |
-| `SubMulU` | submul_ui |  | P P UL |  |
-| `TstBit` | tstbit | I4 | P UL | Look at the actual bits of an mpz (big integer) |
-| `SetBit` | setbit |  | P UL |  |
-| `ClrBit` | clrbit |  | P UL |  |
-| `Scan1` | scan1 | UL | P UL | UL_MAX if there is no such bit |
-| `Scan0` | scan0 | UL | P UL |  |
-| `ComBit` | combit |  | P UL | flip one bit (one's complement of that bit) |
-| `And` | and |  | P P P |  |
-| `Or` | ior |  | P P P | inclusive or |
-| `Xor` | xor |  | P P P |  |
-| `Com` | com |  | P P | bitwise NOT: -x-1 in two's-complement |
-| `PopCount` | popcount | UL | P | number of 1 bits; UL_MAX if negative |
-| `HamDist` | hamdist | UL | P P | differing bits; UL_MAX if signs differ |
-| `BinU` | bin_ui |  | P P UL | rop← C(n,k), n any integer, k unsigned |
-| `FibU` | fib_ui |  | P UL |  |
-| `Primorial` | primorial_ui |  | P UL | product of the primes ≤ n |
-| `Sqrt` | sqrt |  | P P | the sqrt |
-| `SqrtRem` | sqrtrem |  | P P P | root, remainder; op must be ≥ 0 |
-| `PerfectSquare` | perfect_square_p | I4 | P |  |
-| `PerfectPower` | perfect_power_p | I4 | P |  |
-| `GcdExt` | gcdext |  | P P P P P | g s t a b:  a*s + b*t = g |
-| `DivExact` | divexact |  | P P P | only valid if the division is exact |
-| `DivExactU` | divexact_ui |  | P P UL |  |
-| `Congruent` | congruent_p | I4 | P P P | a ≡ b (mod m) |
-| `GetD` | get_d | F8 | P | truncated double |
-| `ShiftRF` | fdiv_q_2exp |  | P P UL | shift right, FLOORED |
-| `URandomM` | urandomm |  | P P* P | random # < the ceiling.<br>**See note above.** |
-| `URandomB` | urandomb |  | P P* UL | Random # based on bits.<br>**See note above.** |
-| `RandInitDef` | randinit_default |  | P* | the default— Mersenne<br>Prefix _\_\_gmp\_.<br>**ADVANCED USERS.** |
-| `RandSeedU` | randseed_ui |  | P* UL | seed state with unsigned int. Prefix \_\_gmp\_.<br>**ADVANCED USERS.** |
-| `RandClear` | randclear |  | P* | Prefix \_\_gmp\_.<br>**ADVANCED USERS** |
-* **P** is a gmpz pointer *only*.
-* **P\*** is a random state object pointer *only*.
-* **UL** is our local descriptor for a U8 on Mac/Linux, U4 on Windows.
 
 <a id="licence"></a>
 
